@@ -351,7 +351,7 @@ of values (subtype ordering included), hash consistency with `eqv`, `combine`/`e
 | Sealed trait / enum algebras (`enum Tree[F[_]] { case Leaf(values: F[String]); case Branch(size: Int, left: Tree[F], right: Tree[F]) }`) for FunctorK / ContravariantK / InvariantK, recursive ones included | Scala 3 only (`cats-tagless-data`) | Yes (Scala 2 + 3) | Parity (Improvement on Scala 2) |
 | Case-class algebra fields nesting `F` in a type with several arguments (`Kleisli[F, A, B]`, `EitherT[F, E, A]`, `OptionT[F, A]`, `Tuple2K[F, Option, A]`, `EitherK[List, F, A]`, `FunctionK[F, Option]`, `Cokleisli[F, A, B]`) | Yes (`cats-tagless-data`, through the `FunctorK` & co. of `[F[_]] =>> T[F]`) | Yes | Parity (was rejected) |
 | `F` nested in trait algebra members (`EitherT[F, E, A]` results, `Cokleisli[F, A, B]` parameters, other algebras, builder-style self references), varargs element by element | Yes | Yes | Parity |
-| Algebras with extra type parameters (`AlgWithExtraTP[F, T]`) | Yes | Scala 3 (type lambda `[F[_]] =>> Alg[F, T]`); Scala 2: Gap (Hearth, `docs/research/hearth-gap-cats-tagless-trait-algebras.md` item 5) | Parity on Scala 3 / Gap on Scala 2 |
+| Algebras with extra type parameters (`AlgWithExtraTP[F, T]`) | Yes | Yes, through a named alias (`type L[F[_]] = AlgWithExtraTP[F, String]`): on Scala 2 as the explicit type argument (`derived[L]`), on Scala 3 from the expected type (`val f: FunctorK[L] = derived`) or the type lambda `[F[_]] =>> AlgWithExtraTP[F, String]`. Not supported: Scala 2 type lambdas (kind-projector), the Scala 3 alias as the explicit type argument (Hearth gap) | Parity (differences: see the forms) |
 | Refined algebras with type members (`AlgWithTypeMember.Aux[F, String]`, `AlgWithTypeBound`, `AlgWithAbstractTypeClass`) | Yes | No (Hearth: anonymous instances of refined types, item 4) | Gap |
 | Dependent method types (`def dependent[A](f: DepFn[A])(out: f.Out)`) | Yes | No (Hearth, item 3) | Gap |
 | By-name parameter of a method type parameter (`def defer[A](x: => A): F[A]`) in SemigroupalK | Yes | Yes | Parity |
@@ -673,7 +673,7 @@ types).
 | User-provided codecs of ADT leaves with a discriminator | Yes (encode/decode the whole leaf object) | Yes (same) | Parity |
 | Codecs of case objects (`derived[Leaf.type]`) | Yes (any JSON object or `null` is the object, which is its `nullValue`) | Yes (same) | Parity |
 | Field names and ADT leaf names with operators and spaces (`kebab-case`, `US/Alaska`, `` ` x ` ``) | Yes | Yes | Parity |
-| Case classes nested in a trait, with default values (`trait T { case class U(a: Int = 1) }; object T extends T`) | Yes | Scala 2: yes. Scala 3: fails when a value-type integration (refined, newtype, neotype, iron) is on the classpath (Hearth bug) | Gap (Scala 3) |
+| Case classes nested in a trait, with default values (`trait T { case class U(a: Int = 1) }; object T extends T`) | Yes | Yes | Parity |
 | Java enums nested in a Java class (`Thread.State`) | Yes | Yes | Parity |
 | `nullValue` / `default` semantics (`None`, empty collections, `null` and `[]`/`{}` of a collection field → field default, user-provided field codecs receive the field default) | Yes | Yes (except: with `checkFieldDuplication = false`, a repeated key's decoder gets the field default, not the value read for the earlier occurrence) | Parity |
 
@@ -1661,6 +1661,6 @@ cases of ScalaMock 7.6.3's own suite in `mock/src/test/scala/hearth/kindlings/mo
 | Overloads, polymorphic/curried methods, bounds, `ClassTag`, varargs, by-name/implicit/default parameters, operators | Yes | Yes | Parity |
 | Abstract `val`s (default value, no expectation) | Yes | Yes | Parity (fixed: a strict mock used to throw on construction) |
 | Concrete members mocked | Yes | No (keep their implementation) | Difference (by design) |
-| Members typed with an inner type of the mocked trait | Yes | Scala 3: yes. Scala 2: no | Gap on Scala 2 (Hearth, `docs/research/hearth-gap-anonymous-instance-inner-types.md`) |
+| Members typed with an inner type of the mocked trait | Yes | Yes | Parity |
 | `mockFunction` / `stubFunction`, call log, new `stubs` API, ZIO/cats-effect integrations, Java proxy mocks | Yes | No | Not ported |
 | Scala.js / Scala Native | JS (macro backend) | Yes | Improvement |
