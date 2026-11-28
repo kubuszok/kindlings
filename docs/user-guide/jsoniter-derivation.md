@@ -269,6 +269,10 @@ jsoniter-scala passes the value read for an earlier duplicate of the key instead
 error for a value of another JSON type in a field with a default value says `or null` (`expected '{' or null`), which
 Kindlings' does not (`expected '{'`).
 
+When the config is known at compile time, a default value which does not depend on other parameters is evaluated on
+every decode, also when the field is present (as in jsoniter-scala, which starts each field with its default). Keep
+default expressions free of side effects. With a runtime config, a default is evaluated only when the field is absent.
+
 | Collection or map field with a non-empty default value | `[]` / `{}` | JSON `null` | absent |
 |--------------------------------------------------------|-------------|-------------|--------|
 | default config (as jsoniter-scala) | the default value | the default value | the default value |
