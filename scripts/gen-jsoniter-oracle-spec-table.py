@@ -42,7 +42,7 @@ spec_groups = [
    + [("standardTypes", "JUStandardTypes"), ("stringTop", "String"), ("bigIntTop", "BigInt"),
       ("bigDecimalTop", "BigDecimal"), ("nonCaseClass", "JUNonCaseClass"), ("javaTypes", "JUJavaTypes"),
       ("uuidTop", "java.util.UUID"), ("uuidMap", "Map[java.util.UUID, Int]"), ("javaEnums", "JUJavaEnums"),
-      ("javaEnumTop", "java.util.concurrent.TimeUnit"), ("javaEnumMap", "Map[java.util.concurrent.TimeUnit, Int]")]
+      ("javaEnumTop", "java.util.concurrent.TimeUnit"), ("nestedJavaEnumTop", "java.lang.Thread.State"), ("javaEnumMap", "Map[java.util.concurrent.TimeUnit, Int]")]
    + ENUM_CASES
    + [("cardRankList", "List[JUCardRank.CardRank]"), ("cardRankMap", "Map[JUCardRank.CardRank, Int]"),
       ("birdList", "List[JUBird.Bird]"), ("birdMap", "Map[JUBird.Bird, Int]"),
@@ -68,7 +68,6 @@ spec_groups = [
       ("defaults", "JUDefaults"), ("defaults2", "JUDefaults2"), ("defaults3", "JUDefaults3"),
       ("sharedEmptyMutableDefaults", "JUSharedEmptyMutableDefaults"),
       ("polymorphicDefaults", "JUPolymorphicDefaults[Int, String]"),
-      
       ("iterablesWithDefaults", "JUIterablesWithDefaults"), ("transient", "JUTransient"),
       ("noneValues", "JUNoneValues"), ("noneValuesList", "List[JUNoneValues]"), ("skipUnknown", "JUSkipUnknown"),
       ("required32", "JURequired32"), ("requiredAfterOptional", "JURequiredAfterOptionalFields"),

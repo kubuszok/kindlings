@@ -59,6 +59,8 @@ object JuUpstream {
     lazy val javaEnums: JsonValueCodec[JUJavaEnums] = JsonCodecMaker.make[JUJavaEnums](CodecMakerConfig)
     lazy val javaEnumTop: JsonValueCodec[java.util.concurrent.TimeUnit] =
       JsonCodecMaker.make[java.util.concurrent.TimeUnit](CodecMakerConfig)
+    lazy val nestedJavaEnumTop: JsonValueCodec[java.lang.Thread.State] =
+      JsonCodecMaker.make[java.lang.Thread.State](CodecMakerConfig)
     lazy val javaEnumMap: JsonValueCodec[Map[java.util.concurrent.TimeUnit, Int]] =
       JsonCodecMaker.make[Map[java.util.concurrent.TimeUnit, Int]](CodecMakerConfig)
     lazy val enums: JsonValueCodec[JUEnums] = JsonCodecMaker.make[JUEnums](CodecMakerConfig)
