@@ -1,9 +1,12 @@
 # Hearth gap: `CaseClass` does not decompose Scala 3 generic tuples
 
-Status: **OPEN** (worked around in Kindlings). Found 2026-11-28 with Hearth `0.4.5-18-g99ac2ae-SNAPSHOT`, while adding
-tuples with more than 22 elements to pureconfig-derivation and sconfig-derivation.
+Status: **OPEN as a support request** (worked around in Kindlings). Found 2026-11-28 with Hearth
+`0.4.5-18-g99ac2ae-SNAPSHOT`, while adding tuples with more than 22 elements to pureconfig-derivation and
+sconfig-derivation. Since Hearth `0.4.5-29-g7665242-SNAPSHOT` the failure mode below is gone (per the Hearth changelog): `CaseClass.parse` of a
+`*:` chain or a 22+ tuple returns a clean `Left`, and tuples are never an `Enum` (also on Scala 3.8+, where `*:` is
+sealed). Decomposing them is still left to Kindlings' `GenericTuples`.
 
-## What is wrong
+## What was wrong (before 0.4.5-29)
 
 On Scala 3, `Type[A].isTuple` is `true` for every subtype of `Tuple` (`EmptyTuple`, `H *: T`, tuples with more than 22
 elements, which Scala 3 represents as `*:` chains and builds as `TupleXXL` at runtime), but `CaseClass.parse[A]` only
@@ -32,6 +35,5 @@ before `CaseClass.parse`. jsoniter-derivation does the same in its own `CodecMac
 
 ## What Hearth could do
 
-Either make `CaseClass.parse` return `Left` for tuples that are not `TupleN` (so that rules can yield cleanly), or
-support them as it supports named tuples (a synthetic constructor with `_1`..`_N` parameters built through
+(Done in 0.4.5-29: `CaseClass.parse` returns `Left` for tuples that are not `TupleN`.) Still wanted: support them as it supports named tuples (a synthetic constructor with `_1`..`_N` parameters built through
 `Tuple.fromArray` above 22 elements, as `UntypedMethodsScala3`'s named-tuple constructor already does).

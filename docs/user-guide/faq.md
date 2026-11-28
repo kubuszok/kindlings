@@ -157,7 +157,7 @@ compiler only knows the constants of a Java enum read from a class file (any JDK
 compilation refers to one of them. A `case class Config(mode: AccessMode)` codec in a module that never writes
 `AccessMode.READ` then failed with this message; once a constant was referred to, the constants came in a different
 order (the referred ones first), which changed the order-dependent outputs (cats `Order`, tapir enumerations,
-generators). Kindlings now completes the constants itself and uses their declaration order. On 0.4.0, refer to every
+generators). Kindlings now makes Hearth list every constant, in declaration order. On 0.4.0, refer to every
 constant of the enum somewhere in the module (for example `val _ = AccessMode.values().toList ++ List(AccessMode.READ,
 AccessMode.WRITE, AccessMode.EXECUTE)`). Scala 2.13 is not affected.
 
