@@ -7,6 +7,7 @@ import hearth.fp.effect.*
 import hearth.fp.syntax.*
 import hearth.std.*
 
+import hearth.kindlings.jsoniterderivation.JsoniterConfig
 import hearth.kindlings.jsoniterderivation.internal.runtime.JsoniterDerivationUtils
 import com.github.plokhotnyuk.jsoniter_scala.core.JsonReader
 
@@ -88,13 +89,29 @@ trait DecoderHandleAsEnumRuleImpl {
               }
             }
             .map { allDispatchers =>
-              val wrapperDispatchers = allDispatchers.toList.flatMap(_._1)
+              val wrapperLeaves = allDispatchers.toList.flatMap(_._1)
+              val wrapperDispatchers: List[(Expr[String], Expr[JsonReader], Expr[A]) => Expr[A]] =
+                wrapperLeaves.map { case (leafName, decode) =>
+                  (typeName: Expr[String], reader: Expr[JsonReader], elseExpr: Expr[A]) =>
+                    Expr.quote {
+                      if (Expr.splice(leafName) == Expr.splice(typeName)) Expr.splice(decode(reader))
+                      else Expr.splice(elseExpr)
+                    }
+                }
               // Leaves with user-provided codecs re-read the whole object (see deriveChildDecoderInline).
               val markLeaves: Expr[Boolean] = Expr(childrenList.exists { case (_, child) =>
                 import child.Underlying as ChildType
                 hasUserCodecAsLeaf[ChildType]
               })
-              val inlineDispatchers = allDispatchers.toList.flatMap(_._2)
+              val inlineLeaves = allDispatchers.toList.flatMap(_._2)
+              val inlineDispatchers: List[(Expr[String], Expr[JsonReader], Expr[Boolean], Expr[A]) => Expr[A]] =
+                inlineLeaves.map { case (leafName, decode) =>
+                  (typeName: Expr[String], reader: Expr[JsonReader], afterOpen: Expr[Boolean], elseExpr: Expr[A]) =>
+                    Expr.quote {
+                      if (Expr.splice(leafName) == Expr.splice(typeName)) Expr.splice(decode(reader, afterOpen))
+                      else Expr.splice(elseExpr)
+                    }
+                }
               val stringDispatchers = allDispatchers.toList.flatMap(_._3)
               val enumIdDispatchers = allDispatchers.toList.flatMap(_._4)
 
@@ -226,6 +243,33 @@ trait DecoderHandleAsEnumRuleImpl {
                 dctx.evaluatedConfig match {
                   case Some(c) =>
                     val readObject: Expr[A] = c.discriminatorFieldName match {
+                      case Some(field) if c.requireDiscriminatorFirst && !childrenList.exists { case (_, child) =>
+                            import child.Underlying as ChildType
+                            hasUserCodecAsLeaf[ChildType]
+                          } =>
+                        // As `JsonCodecMaker`: the discriminator's key and value are read into the reader's char buffer
+                        // and compared in place - no `String` allocated, no dispatch function. (A leaf with a
+                        // user-provided codec re-reads the whole object from a mark: `readWithDiscriminator` below.)
+                        val reader = dctx.reader
+                        def dispatch(valueLen: Expr[Int]): Expr[A] =
+                          inlineLeaves.foldRight(inlineError) { case ((leafName, decode), elseExpr) =>
+                            Expr.quote {
+                              if (Expr.splice(reader).isCharBufEqualsTo(Expr.splice(valueLen), Expr.splice(leafName)))
+                                Expr.splice(decode(reader, Expr(false)))
+                              else Expr.splice(elseExpr)
+                            }
+                          }
+                        Expr.quote {
+                          if (!Expr.splice(reader).isNextToken('{'.toByte))
+                            Expr.splice(reader).decodeError("expected '{'")
+                          if (
+                            !Expr
+                              .splice(reader)
+                              .isCharBufEqualsTo(Expr.splice(reader).readKeyAsCharBuf(), Expr.splice(Expr(field)))
+                          ) Expr.splice(reader).decodeError(Expr.splice(Expr("expected key: \"" + field + "\"")))
+                          val valueLen = Expr.splice(reader).readStringAsCharBuf()
+                          Expr.splice(dispatch(Expr.quote(valueLen)))
+                        }
                       case Some(field) =>
                         Expr.quote {
                           JsoniterDerivationUtils
@@ -240,11 +284,25 @@ trait DecoderHandleAsEnumRuleImpl {
                             )
                         }
                       case None =>
+                        // As `JsonCodecMaker`: the leaf key is read into the reader's char buffer and compared with
+                        // the leaf names in place - no `String` allocated for the key, no dispatch function.
+                        val reader = dctx.reader
+                        def dispatch(keyLen: Expr[Int]): Expr[A] =
+                          wrapperLeaves.foldRight(wrapperError(Expr.quote(null: String))) {
+                            case ((leafName, decode), elseExpr) =>
+                              Expr.quote {
+                                if (Expr.splice(reader).isCharBufEqualsTo(Expr.splice(keyLen), Expr.splice(leafName)))
+                                  Expr.splice(decode(reader))
+                                else Expr.splice(elseExpr)
+                              }
+                          }
                         Expr.quote {
-                          JsoniterDerivationUtils.readWrapped[A](
-                            Expr.splice(dctx.reader),
-                            Expr.splice(notStringOrObjectError)
-                          )(Expr.splice(wrapperFn))
+                          if (!Expr.splice(reader).isNextToken('{'.toByte))
+                            Expr.splice(reader).decodeError(Expr.splice(notStringOrObjectError))
+                          val keyLen = Expr.splice(reader).readKeyAsCharBuf()
+                          val value = Expr.splice(dispatch(Expr.quote(keyLen)))
+                          if (!Expr.splice(reader).isNextToken('}'.toByte)) Expr.splice(reader).objectEndOrCommaError()
+                          value
                         }
                     }
                     stringFn match {
@@ -335,11 +393,13 @@ trait DecoderHandleAsEnumRuleImpl {
       }
     }
 
+    /** A wrapper-mode leaf decoder: the leaf's name and its decoding (of the value under the leaf's key). */
     @scala.annotation.nowarn("msg=is never used|unused explicit parameter")
     private def deriveChildDecoder[A: DecoderCtx, ChildType: Type](
         childName: String
-    ): MIO[(Expr[String], Expr[JsonReader], Expr[A]) => Expr[A]] = {
+    ): MIO[(Expr[String], Expr[JsonReader] => Expr[A])] = {
       implicit val JsonReaderT: Type[JsonReader] = CTypes.JsonReader
+      val leafName = enumLeafNameExpr[A, ChildType](childName, dctx.config, dctx.evaluatedConfig)
 
       // A non-abstract sealed base as its own leaf: deriving it recursively would be this codec.
       val baseAsLeaf: Option[ProductType[ChildType]] =
@@ -348,33 +408,24 @@ trait DecoderHandleAsEnumRuleImpl {
       if (baseAsLeaf.isDefined)
         DecoderHandleAsCaseClassRule
           .decodeProduct[ChildType](baseAsLeaf.get)(using dctx.nest[ChildType](dctx.reader))
-          .map { decodedExpr => (typeNameExpr: Expr[String], _: Expr[JsonReader], elseExpr: Expr[A]) =>
-            Expr.quote {
-              if (
-                Expr.splice(enumLeafNameExpr[A, ChildType](childName, dctx.config, dctx.evaluatedConfig)) == Expr
-                  .splice(typeNameExpr)
-              )
-                Expr.splice(decodedExpr).asInstanceOf[A]
-              else Expr.splice(elseExpr)
-            }
+          .map { decodedExpr =>
+            (leafName, (_: Expr[JsonReader]) => Expr.quote(Expr.splice(decodedExpr).asInstanceOf[A]))
           }
       else
         summonJsonValueCodecCached[ChildType] match {
           case Right(codecExpr) =>
             Log.info(s"Found implicit JsonValueCodec[$childName], using it") >>
-              MIO.pure { (typeNameExpr: Expr[String], readerExpr: Expr[JsonReader], elseExpr: Expr[A]) =>
-                Expr.quote {
-                  if (
-                    Expr.splice(enumLeafNameExpr[A, ChildType](childName, dctx.config, dctx.evaluatedConfig)) == Expr
-                      .splice(typeNameExpr)
-                  )
-                    Expr
-                      .splice(codecExpr)
-                      .decodeValue(Expr.splice(readerExpr), Expr.splice(codecExpr).nullValue)
-                      .asInstanceOf[A]
-                  else
-                    Expr.splice(elseExpr)
-                }
+              MIO.pure {
+                (
+                  leafName,
+                  (readerExpr: Expr[JsonReader]) =>
+                    Expr.quote {
+                      Expr
+                        .splice(codecExpr)
+                        .decodeValue(Expr.splice(readerExpr), Expr.splice(codecExpr).nullValue)
+                        .asInstanceOf[A]
+                    }
+                )
               }
 
           case Left(_) =>
@@ -382,104 +433,110 @@ trait DecoderHandleAsEnumRuleImpl {
             Expr.singletonOf[ChildType] match {
               case Some(singleton) =>
                 Log.info(s"Using singleton for $childName") >>
-                  MIO.pure { (typeNameExpr: Expr[String], readerExpr: Expr[JsonReader], elseExpr: Expr[A]) =>
-                    Expr.quote {
-                      if (
-                        Expr.splice(
-                          enumLeafNameExpr[A, ChildType](childName, dctx.config, dctx.evaluatedConfig)
-                        ) == Expr.splice(typeNameExpr)
-                      ) {
-                        // Consume the inner empty object {} written by EncoderHandleAsSingletonRule
-                        JsoniterDerivationUtils.readSingletonObject(Expr.splice(readerExpr))
-                        Expr.splice(singleton).asInstanceOf[A]
-                      } else
-                        Expr.splice(elseExpr)
-                    }
+                  MIO.pure {
+                    (
+                      leafName,
+                      (readerExpr: Expr[JsonReader]) =>
+                        Expr.quote {
+                          // Consume the inner empty object {} written by EncoderHandleAsSingletonRule
+                          JsoniterDerivationUtils.readSingletonObject(Expr.splice(readerExpr))
+                          Expr.splice(singleton).asInstanceOf[A]
+                        }
+                    )
                   }
               case None =>
                 // No singleton - derive via full rules chain
                 deriveDecoderRecursively[ChildType](using dctx.nest[ChildType](dctx.reader)).flatMap { decodedExpr =>
                   dctx.getHelper[ChildType].map {
                     case Some(helper) =>
-                      (typeNameExpr: Expr[String], readerExpr: Expr[JsonReader], elseExpr: Expr[A]) => {
-                        val helperCallExpr = helper(readerExpr, dctx.config)
-                        Expr.quote {
-                          if (
-                            Expr
-                              .splice(
-                                enumLeafNameExpr[A, ChildType](childName, dctx.config, dctx.evaluatedConfig)
-                              ) == Expr.splice(
-                              typeNameExpr
-                            )
-                          )
-                            Expr.splice(helperCallExpr).asInstanceOf[A]
-                          else
-                            Expr.splice(elseExpr)
-                        }
-                      }
-
+                      (
+                        leafName,
+                        (readerExpr: Expr[JsonReader]) =>
+                          Expr.quote(Expr.splice(helper(readerExpr, dctx.config)).asInstanceOf[A])
+                      )
                     case None =>
                       // No helper registered (e.g., built-in types like String, Int) — use the derived expression directly
-                      (typeNameExpr: Expr[String], _: Expr[JsonReader], elseExpr: Expr[A]) =>
-                        Expr.quote {
-                          if (
-                            Expr
-                              .splice(
-                                enumLeafNameExpr[A, ChildType](childName, dctx.config, dctx.evaluatedConfig)
-                              ) == Expr.splice(
-                              typeNameExpr
-                            )
-                          )
-                            Expr.splice(decodedExpr).asInstanceOf[A]
-                          else
-                            Expr.splice(elseExpr)
-                        }
+                      (leafName, (_: Expr[JsonReader]) => Expr.quote(Expr.splice(decodedExpr).asInstanceOf[A]))
                   }
                 }
             }
         }
     }
 
-    /** Derive an inline child decoder for discriminator mode. Uses decodeCaseClassFieldsInline to read fields from an
-      * already-opened object.
+    /** An inline (discriminator-mode) leaf decoder: the leaf's name and its decoding of the rest of the object (given
+      * `afterOpen`, see `JsoniterDerivationUtils.readWithDiscriminator`). Uses decodeCaseClassFieldsInline to read
+      * fields from an already-opened object.
       */
     @scala.annotation.nowarn("msg=is never used|unused explicit parameter")
     private def deriveChildDecoderInline[A: DecoderCtx, ChildType: Type](
         childName: String
-    ): MIO[(Expr[String], Expr[JsonReader], Expr[Boolean], Expr[A]) => Expr[A]] = {
+    ): MIO[(Expr[String], (Expr[JsonReader], Expr[Boolean]) => Expr[A])] = {
       implicit val JsonReaderT: Type[JsonReader] = CTypes.JsonReader
       implicit val BooleanT: Type[Boolean] = CTypes.Boolean
-
-      def matches(typeNameExpr: Expr[String]): Expr[Boolean] = Expr.quote {
-        Expr.splice(enumLeafNameExpr[A, ChildType](childName, dctx.config, dctx.evaluatedConfig)) == Expr.splice(
-          typeNameExpr
-        )
-      }
+      val leafName = enumLeafNameExpr[A, ChildType](childName, dctx.config, dctx.evaluatedConfig)
 
       if (hasUserCodecAsLeaf[ChildType]) {
         // As in jsoniter-scala: a user-provided codec of a leaf reads the whole object (discriminator included).
         val codecExpr = summonJsonValueCodecCached[ChildType].toOption.get
-        MIO.pure { (typeNameExpr: Expr[String], readerExpr: Expr[JsonReader], _: Expr[Boolean], elseExpr: Expr[A]) =>
-          Expr.quote {
-            if (Expr.splice(matches(typeNameExpr)))
-              JsoniterDerivationUtils
-                .readWholeObjectWith(Expr.splice(readerExpr), Expr.splice(codecExpr))
-                .asInstanceOf[A]
-            else Expr.splice(elseExpr)
-          }
+        MIO.pure {
+          (
+            leafName,
+            (readerExpr: Expr[JsonReader], _: Expr[Boolean]) =>
+              Expr.quote {
+                JsoniterDerivationUtils
+                  .readWholeObjectWith(Expr.splice(readerExpr), Expr.splice(codecExpr))
+                  .asInstanceOf[A]
+              }
+          )
         }
       } else
         ProductType.asLeaf[ChildType] match {
+          case Some(cc) if SingletonValue.unapply(Type[ChildType]).isEmpty && dctx.evaluatedConfig.isDefined =>
+            // The config is known at compile time: the leaf's fields are read by the optimized decoder (the whole read
+            // loop, not a call of a runtime helper), in a cached `def` of its own so that the sealed trait's decoder
+            // does not grow with the leaves (bytecode size, JIT limits).
+            implicit val JsoniterConfigT: Type[JsoniterConfig] = CTypes.JsoniterConfig
+            val cacheKey = s"jsoniter-inline-leaf-decode:${Type[ChildType].plainPrint}"
+            val defBuilder =
+              ValDefBuilder.ofDef2[JsonReader, JsoniterConfig, ChildType](s"decode_leaf_${Type[ChildType].shortName}")
+            for {
+              cacheState <- dctx.cache.get
+              _ <-
+                if (defBuilder.isBuilt(cacheState, cacheKey)) MIO.pure(())
+                else
+                  for {
+                    _ <- dctx.cache.forwardDeclare(cacheKey, defBuilder)
+                    _ <- MIO.scoped { rs =>
+                      rs(dctx.cache.buildCachedWith(cacheKey, defBuilder) { case (_, (readerExpr, configExpr)) =>
+                        rs(
+                          DecoderHandleAsCaseClassRule
+                            .decodeCaseClassFieldsInline[ChildType](cc)(using
+                              dctx.nest[ChildType](readerExpr).nestInCache(readerExpr, configExpr)
+                            )
+                            .map(_(Expr(false)))
+                        )
+                      })
+                    }
+                  } yield ()
+              callerOpt <- dctx.cache.get2Ary[JsonReader, JsoniterConfig, ChildType](cacheKey)
+            } yield {
+              val caller = callerOpt.get
+              (
+                leafName,
+                (readerExpr: Expr[JsonReader], _: Expr[Boolean]) =>
+                  Expr.quote(Expr.splice(caller(readerExpr, dctx.config)).asInstanceOf[A])
+              )
+            }
+
           case Some(cc) if SingletonValue.unapply(Type[ChildType]).isEmpty =>
             DecoderHandleAsCaseClassRule
               .decodeCaseClassFieldsInline[ChildType](cc)(using dctx.nest[ChildType](dctx.reader))
-              .map {
-                inlineDecode =>
-                  (typeNameExpr: Expr[String], _: Expr[JsonReader], afterOpenExpr: Expr[Boolean], elseExpr: Expr[A]) =>
-                    Expr.quote {
-                      if (Expr.splice(matches(typeNameExpr))) Expr.splice(inlineDecode(afterOpenExpr)).asInstanceOf[A]
-                      else Expr.splice(elseExpr)
-                    }
+              .map { inlineDecode =>
+                (
+                  leafName,
+                  (_: Expr[JsonReader], afterOpenExpr: Expr[Boolean]) =>
+                    Expr.quote(Expr.splice(inlineDecode(afterOpenExpr)).asInstanceOf[A])
+                )
               }
 
           case _ =>
@@ -490,13 +547,9 @@ trait DecoderHandleAsEnumRuleImpl {
                 Log.info(s"Using singleton for inline child $childName") >>
                   MIO.pure {
                     (
-                        typeNameExpr: Expr[String],
-                        readerExpr: Expr[JsonReader],
-                        afterOpenExpr: Expr[Boolean],
-                        elseExpr: Expr[A]
-                    ) =>
-                      Expr.quote {
-                        if (Expr.splice(matches(typeNameExpr))) {
+                      leafName,
+                      (readerExpr: Expr[JsonReader], afterOpenExpr: Expr[Boolean]) =>
+                        Expr.quote {
                           JsoniterDerivationUtils.readInlineObjectWithoutFields(
                             Expr.splice(readerExpr),
                             true,
@@ -505,15 +558,13 @@ trait DecoderHandleAsEnumRuleImpl {
                             Expr.splice(afterOpenExpr)
                           )
                           Expr.splice(singleton).asInstanceOf[A]
-                        } else Expr.splice(elseExpr)
-                      }
+                        }
+                    )
                   }
               case None =>
                 // Non-singleton, non-case-class: fall back to wrapper-style decoder
-                deriveChildDecoder[A, ChildType](childName).map {
-                  wrapper =>
-                    (typeNameExpr: Expr[String], readerExpr: Expr[JsonReader], _: Expr[Boolean], elseExpr: Expr[A]) =>
-                      wrapper(typeNameExpr, readerExpr, elseExpr)
+                deriveChildDecoder[A, ChildType](childName).map { case (leafName, decode) =>
+                  (leafName, (readerExpr: Expr[JsonReader], _: Expr[Boolean]) => decode(readerExpr))
                 }
             }
         }

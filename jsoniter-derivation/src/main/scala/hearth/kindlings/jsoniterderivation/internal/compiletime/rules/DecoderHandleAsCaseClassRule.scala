@@ -364,6 +364,25 @@ trait DecoderHandleAsCaseClassRuleImpl {
       }
   }
 
+  /** Where the reader is when the optimized decoder of a case class starts (see `decodeCaseClassFieldsOptimized`). */
+  sealed private[compiletime] trait ObjectStart
+  private[compiletime] object ObjectStart {
+
+    /** Before the object (`{` not read yet). */
+    case object Fresh extends ObjectStart
+
+    /** An ADT leaf in discriminator mode with `requireDiscriminatorFirst`: right after the discriminator's value. A
+      * later discriminator key is a duplicate (with `checkFieldDuplication`) or skipped.
+      */
+    case object AfterDiscriminator extends ObjectStart
+
+    /** An ADT leaf in discriminator mode without `requireDiscriminatorFirst` (the object is re-read from its start):
+      * right after the `{`. The first discriminator key is skipped, a later one is a duplicate (with
+      * `checkFieldDuplication`) or skipped.
+      */
+    case object AfterOpen extends ObjectStart
+  }
+
   /** The most keys whose hashes the decoder searches itself (see `decodeCaseClassFieldsOptimized`). */
   private val MaxKeysHashedInDecoder = 64
 
@@ -485,7 +504,8 @@ trait DecoderHandleAsCaseClassRuleImpl {
       */
     @scala.annotation.nowarn("msg=is never used|unused explicit parameter|Non local returns")
     private def decodeCaseClassFieldsOptimized[A: DecoderCtx](
-        caseClass: ProductType[A]
+        caseClass: ProductType[A],
+        objectStart: ObjectStart = ObjectStart.Fresh
     ): MIO[Expr[A]] = {
       implicit val StringT: Type[String] = CTypes.String
       implicit val IntT: Type[Int] = CTypes.Int
@@ -512,7 +532,9 @@ trait DecoderHandleAsCaseClassRuleImpl {
       NonEmptyList.fromList(nonTransientFields) match {
         case None =>
           // Zero non-transient fields (zero-param or all-@transientField)
-          decodeObjectWithoutFields[A](caseClass, fieldsList)
+          if (objectStart == ObjectStart.Fresh) decodeObjectWithoutFields[A](caseClass, fieldsList)
+          else
+            decodeInlineObjectWithoutFields[A](caseClass, fieldsList).map(_(Expr(objectStart == ObjectStart.AfterOpen)))
 
         case Some(fields) =>
           implicit val BooleanT: Type[Boolean] = CTypes.Boolean
@@ -626,12 +648,17 @@ trait DecoderHandleAsCaseClassRuleImpl {
               }
 
               val lenVar = ValDefs.createVar[Int](Expr(-1), "_l")
-              // `alwaysEmitDiscriminator`: ADT leaf codecs accept (and skip) the discriminator they write
+              // `alwaysEmitDiscriminator`: ADT leaf codecs accept (and skip) the discriminator they write; in
+              // discriminator mode the discriminator was read by the sealed trait's decoder (see `ObjectStart`)
               val discriminatorKey: Option[String] =
-                if (config.alwaysEmitDiscriminator && hasSealedParent[A]) config.discriminatorFieldName else None
+                if (objectStart != ObjectStart.Fresh) config.discriminatorFieldName
+                else if (config.alwaysEmitDiscriminator && hasSealedParent[A]) config.discriminatorFieldName
+                else None
               val discriminatorPresentVar: ValDefs[Option[(Expr[Boolean], Expr[Boolean] => Expr[Unit])]] =
                 if (discriminatorKey.isDefined && config.checkFieldDuplication)
-                  ValDefs.createVar[Boolean](Expr(false), "_discriminator_present").map(Some(_))
+                  ValDefs
+                    .createVar[Boolean](Expr(objectStart == ObjectStart.AfterDiscriminator), "_discriminator_present")
+                    .map(Some(_))
                 else ValDefsTraverse.pure(None)
               val combined = allFieldVars.map2(lenVar.map2(discriminatorPresentVar)((l, d) => (l, d))) {
                 case (fieldInfos, ((lenGet, lenSet), discriminatorPresent)) =>
@@ -761,18 +788,41 @@ trait DecoderHandleAsCaseClassRuleImpl {
 
                     val afterLoopAll: Expr[Unit] = foldExprUnits(fieldInfos.map(_._5(fieldMap)))
 
-                    Expr.quote {
-                      if (!Expr.splice(readerExpr).isNextToken('{'.toByte))
-                        Expr.splice(readerExpr).decodeError("expected '{'")
-                      if (!Expr.splice(readerExpr).isNextToken('}'.toByte)) {
-                        Expr.splice(readerExpr).rollbackToken()
-                        while (Expr.splice(lenGetter) < 0 || Expr.splice(readerExpr).isNextToken(','.toByte)) {
-                          Expr.splice(lenSetter(Expr.quote(Expr.splice(readerExpr).readKeyAsCharBuf())))
-                          Expr.splice(dispatch)
-                        }
-                        if (!Expr.splice(readerExpr).isCurrentToken('}'.toByte))
-                          Expr.splice(readerExpr).objectEndOrCommaError()
+                    val readKeys: Expr[Unit] = Expr.quote {
+                      while (Expr.splice(lenGetter) < 0 || Expr.splice(readerExpr).isNextToken(','.toByte)) {
+                        Expr.splice(lenSetter(Expr.quote(Expr.splice(readerExpr).readKeyAsCharBuf())))
+                        Expr.splice(dispatch)
                       }
+                      if (!Expr.splice(readerExpr).isCurrentToken('}'.toByte))
+                        Expr.splice(readerExpr).objectEndOrCommaError()
+                    }
+                    val readObject: Expr[Unit] = objectStart match {
+                      case ObjectStart.Fresh =>
+                        Expr.quote {
+                          if (!Expr.splice(readerExpr).isNextToken('{'.toByte))
+                            Expr.splice(readerExpr).decodeError("expected '{'")
+                          if (!Expr.splice(readerExpr).isNextToken('}'.toByte)) {
+                            Expr.splice(readerExpr).rollbackToken()
+                            Expr.splice(readKeys)
+                          }
+                        }
+                      case ObjectStart.AfterOpen =>
+                        Expr.quote {
+                          if (!Expr.splice(readerExpr).isNextToken('}'.toByte)) {
+                            Expr.splice(readerExpr).rollbackToken()
+                            Expr.splice(readKeys)
+                          }
+                        }
+                      case ObjectStart.AfterDiscriminator =>
+                        // (the `,` after the discriminator is read here: the sentinel skips it on the first key)
+                        Expr.quote {
+                          if (Expr.splice(readerExpr).isNextToken(','.toByte)) Expr.splice(readKeys)
+                          else if (!Expr.splice(readerExpr).isCurrentToken('}'.toByte))
+                            Expr.splice(readerExpr).objectEndOrCommaError()
+                        }
+                    }
+                    Expr.quote {
+                      Expr.splice(readObject)
                       Expr.splice(afterLoopAll)
                       Expr.splice(constructExpr)
                     }
@@ -809,6 +859,14 @@ trait DecoderHandleAsCaseClassRuleImpl {
           val err = CodecDerivationError.TransientFieldMissingDefault(name, Type[A].prettyPrint)
           return Log.error(err.message) >> MIO.fail(err)
         }
+
+      // The config is known at compile time: the optimized decoder, continuing the object whose discriminator the
+      // sealed trait's decoder read (`requireDiscriminatorFirst` decides where the reader is: `afterOpen` is constant).
+      dctx.evaluatedConfig.foreach { config =>
+        val objectStart =
+          if (config.requireDiscriminatorFirst) ObjectStart.AfterDiscriminator else ObjectStart.AfterOpen
+        return decodeCaseClassFieldsOptimized[A](caseClass, objectStart).map(decoded => (_: Expr[Boolean]) => decoded)
+      }
 
       val nonTransientFields = fieldsList.filterNot { case (_, p) => isTransientParam[A](p, dctx.evaluatedConfig) }
 
