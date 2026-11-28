@@ -146,6 +146,10 @@ object JuUpstream {
       JsonCodecMaker.make[JUSharedEmptyMutableDefaults](CodecMakerConfig)
     lazy val polymorphicDefaults: JsonValueCodec[JUPolymorphicDefaults[Int, String]] =
       JsonCodecMaker.make[JUPolymorphicDefaults[Int, String]](CodecMakerConfig)
+    lazy val nestedUser: JsonValueCodec[JUNestedDefaults.User] =
+      JsonCodecMaker.make[JUNestedDefaults.User](CodecMakerConfig)
+    lazy val nestedBox: JsonValueCodec[JUNestedDefaults.Box[Int]] =
+      JsonCodecMaker.make[JUNestedDefaults.Box[Int]](CodecMakerConfig)
     lazy val iterablesWithDefaults: JsonValueCodec[JUIterablesWithDefaults] =
       JsonCodecMaker.make[JUIterablesWithDefaults](CodecMakerConfig)
     lazy val transient: JsonValueCodec[JUTransient] = JsonCodecMaker.make[JUTransient](CodecMakerConfig)

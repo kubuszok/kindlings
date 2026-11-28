@@ -229,6 +229,10 @@ object JuCases {
       JuRuntime.defaults.polymorphicDefaults,
       JuUpstream.defaults.polymorphicDefaults
     )
+    def nestedUser: JoCodecs[JUNestedDefaults.User] =
+      JoCodecs(JuOptimized.defaultsNestedUser, JuRuntime.defaults.nestedUser, JuUpstream.defaults.nestedUser)
+    def nestedBox: JoCodecs[JUNestedDefaults.Box[Int]] =
+      JoCodecs(JuOptimized.defaultsNestedBox, JuRuntime.defaults.nestedBox, JuUpstream.defaults.nestedBox)
     def iterablesWithDefaults: JoCodecs[JUIterablesWithDefaults] = JoCodecs(
       JuOptimized.defaultsIterablesWithDefaults,
       JuRuntime.defaults.iterablesWithDefaults,

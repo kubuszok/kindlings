@@ -201,6 +201,10 @@ object JuOptimized {
     KindlingsJsonValueCodec.derived[JUSharedEmptyMutableDefaults](JsoniterConfig.jsoniterScalaDefaults)
   lazy val defaultsPolymorphicDefaults: JsonValueCodec[JUPolymorphicDefaults[Int, String]] =
     KindlingsJsonValueCodec.derived[JUPolymorphicDefaults[Int, String]](JsoniterConfig.jsoniterScalaDefaults)
+  lazy val defaultsNestedUser: JsonValueCodec[JUNestedDefaults.User] =
+    KindlingsJsonValueCodec.derived[JUNestedDefaults.User](JsoniterConfig.jsoniterScalaDefaults)
+  lazy val defaultsNestedBox: JsonValueCodec[JUNestedDefaults.Box[Int]] =
+    KindlingsJsonValueCodec.derived[JUNestedDefaults.Box[Int]](JsoniterConfig.jsoniterScalaDefaults)
   lazy val defaultsIterablesWithDefaults: JsonValueCodec[JUIterablesWithDefaults] =
     KindlingsJsonValueCodec.derived[JUIterablesWithDefaults](JsoniterConfig.jsoniterScalaDefaults)
   lazy val defaultsTransient: JsonValueCodec[JUTransient] =

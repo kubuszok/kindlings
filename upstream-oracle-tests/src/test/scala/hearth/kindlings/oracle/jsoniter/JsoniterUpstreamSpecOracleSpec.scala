@@ -156,6 +156,8 @@ final class JsoniterUpstreamSpecOracleSpec extends MacroSuite {
       check(JuCases.defaults.sharedEmptyMutableDefaults, JuSamples.sharedEmptyMutableDefaults)()
     )
     test("polymorphicDefaults")(check(JuCases.defaults.polymorphicDefaults, JuSamples.polymorphicDefaults)())
+    test("nestedUser")(check(JuCases.defaults.nestedUser, JuSamples.nestedUser)())
+    test("nestedBox")(check(JuCases.defaults.nestedBox, JuSamples.nestedBox)())
     test("iterablesWithDefaults")(check(JuCases.defaults.iterablesWithDefaults, JuSamples.iterablesWithDefaults)())
     test("transient")(check(JuCases.defaults.transient, JuSamples.transient)())
     test("noneValues")(check(JuCases.defaults.noneValues, JuSamples.noneValues)())
@@ -808,20 +810,6 @@ final class JsoniterUpstreamSpecOracleSpec extends MacroSuite {
           all(JuCases.noMapLimitAsArray.intMap)(observe(asArray))
         }
       }
-    }
-  }
-
-  group("gaps") {
-    // Case classes nested in a trait, with default values (jsoniter-scala issue 1245): derived on Scala 2.13, but on
-    // Scala 3 Hearth's `Type.companionObject` of such a class throws (asked by the value-type providers of the
-    // integrations on this module's classpath). See docs/research/hearth-findings-jsoniter-parity-2026-11.md (2).
-    test("case classes nested in a trait, with default values, are not derivable on Scala 3") {
-      val user =
-        compileErrors("hearth.kindlings.jsoniterderivation.KindlingsJsonValueCodec.derived[JUNestedDefaults.User]")
-      assertEquals(user.contains("JUNestedDefaults.this.User"), JoScalaVersion.isScala3, user)
-      val box =
-        compileErrors("hearth.kindlings.jsoniterderivation.KindlingsJsonValueCodec.derived[JUNestedDefaults.Box[Int]]")
-      assertEquals(box.contains("JUNestedDefaults.this.Box"), JoScalaVersion.isScala3, box)
     }
   }
 
