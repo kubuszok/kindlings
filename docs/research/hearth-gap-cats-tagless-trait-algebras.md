@@ -1,6 +1,6 @@
 # Hearth gaps met by cats-tagless-derivation's trait algebras
 
-Found 2026-11-27 with Hearth `0.4.5-18-g99ac2ae-SNAPSHOT` (re-checked with `0.4.5-29-g7665242-SNAPSHOT` on 2026-11-28: item 2 fixed, items 1, 3, 4 and 5 still open) (Scala 2.13.18, 3.8.3) while bringing `cats-tagless-derivation`
+Found 2026-11-27 with Hearth `0.4.5-18-g99ac2ae-SNAPSHOT` (re-checked on 2026-11-28: item 2 fixed in `0.4.5-29-g7665242-SNAPSHOT`, the Scala 2 named-alias part of item 5 in `0.4.5-34-gf4ff1f2-SNAPSHOT`; items 1, 3 and 4 and the Scala 3 explicit alias still open, the Scala 2 type lambdas by design) (Scala 2.13.18, 3.8.3) while bringing `cats-tagless-derivation`
 to parity with cats-tagless 0.16.6 (`docs/user-guide/feature-parity.md`, section cats-tagless-derivation). The visible
 tests are `cats-tagless-derivation/src/test/scala/.../KnownGapsSpec.scala` (each asserts today's compile error, so a fix
 in Hearth makes it fail and forces the docs update) and the fixtures in `UpstreamAlgebras.scala`.
@@ -52,26 +52,17 @@ anonymous class (`delegateAbstractTypes` / `newTypeAlias`).
 Wanted: `AnonymousInstance` of a refined type, implementing its type members (and the parent's abstract ones from the
 source instance).
 
-## 5. Scala 2: algebra type lambdas with extra type parameters
+## 5. Algebras with extra type parameters
 
-`KindlingsFunctorK.derived[AlgWithExtraTP[*[_], String]]` (or a `type L[F[_]] = AlgWithExtraTP[F, String]` alias)
-fails on Scala 2.
-
-**Hearth `0.4.5-29-g7665242-SNAPSHOT`: partly fixed, still failing.** Before, Scala 2 cross-quotes spliced the HKT type
-parameter as its `typeSymbol` (the 2-parameter class: "AlgWithExtraTP takes 2 type parameters, expected: 1"). Now the
-quote keeps the alias (`functorKInstance[UpstreamAlgebras.AlgWithExtraTPString]`), but typing the expansion fails with
-`Any does not take type parameters`: the alias applied to the witness constructor inside the quote
-(`(af: AlgWithExtraTPString[WCtor1]) => ...`, with `type WCtor1[A] = Any`) is not typed as the alias applied.
-`AnonymousInstance` of `AlgWithExtraTPString[WCtor]` works. Hearth-only reproducer (re-run 2026-11-28):
-`repro-details/scala2-hkt-alias-in-quote/` (`macro/Repro.scala`, `usage/Usage.scala`; build with
-`scala-cli --power package macro --library -o macro.jar -f`, run with `scala-cli run usage --jar macro.jar --dep
-com.kubuszok::hearth:0.4.5-29-g7665242-SNAPSHOT --repository https://central.sonatype.com/repository/maven-snapshots`):
-
-```
-[info] _root_.repro.Runtime.inst[usage.Aliases.AlgWithExtraTPString](((af: usage.Aliases.AlgWithExtraTPString[_root_.repro.W.WCtor]) => af))
-[error] ./usage/Usage.scala:13:31
-[error] Any does not take type parameters
-```
-
-(`repro.Repro.quoted[Plain]` for a plain `trait Plain[F[_]]` compiles.) Reported to the Hearth session on 2026-11-28.
-On Scala 3 the type lambda `[F[_]] =>> AlgWithExtraTP[F, String]` works; a type alias for it fails like item 4.
+- **Scala 2, type lambdas (permanent):** `KindlingsFunctorK.derived[AlgWithExtraTP[*[_], String]]` fails: a type lambda
+  applied inside a cross-quote is not supported by Hearth, by design (documented in Hearth's cross-quotes guide).
+  `KnownGapsSpec` keeps the case. The same lambda is what scalac infers for
+  `val f: FunctorK[AlgWithExtraTPString] = KindlingsFunctorK.derived` (no explicit type argument), which then fails with
+  `Any does not take type parameters` - only in a real compilation, so `compileErrors` cannot assert it.
+- **Scala 2, named alias:** `KindlingsFunctorK.derived[AlgWithExtraTPString]` (explicit type argument) derives since Hearth
+  `0.4.5-34-gf4ff1f2-SNAPSHOT` (`ExtraTypeParamsScala2Spec`).
+- **Scala 3:** the type lambda `[F[_]] =>> AlgWithExtraTP[F, String]` and the alias from the expected type (Scala 3
+  infers its dealiased lambda) derive (`ExtraTypeParamsSpec`). The alias as the explicit type argument does not: Hearth's
+  `AnonymousInstance` emits `new AlgWithExtraTPString[[A] =>> Any]` (`undefined: new ...AlgWithExtraTPString[[A] =>>
+  Any].<none>`), i.e. `new` on the alias rather than on the class it stands for (Scala 2 emits
+  `new AlgWithExtraTP[WCtor2, String]`). Reported to the Hearth session on 2026-11-28; `KnownGapsSpec` asserts it.
