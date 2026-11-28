@@ -9,6 +9,19 @@ object JsoniterWideInstances {
   val codec64: KindlingsJsonValueCodec[Wide64Defaults] = KindlingsJsonValueCodec.derived[Wide64Defaults]
 }
 
+/** Two wide ADT leaves in discriminator mode (each leaf read by the optimized decoder). */
+object JsoniterWideAdtInstances {
+  val codec: KindlingsJsonValueCodec[WideAdt] = {
+    implicit val config: JsoniterConfig = JsoniterConfig.default.withDiscriminator("type")
+    KindlingsJsonValueCodec.derived[WideAdt]
+  }
+  val codecAnywhere: KindlingsJsonValueCodec[WideAdt] = {
+    implicit val config: JsoniterConfig =
+      JsoniterConfig.default.withDiscriminator("type").withRequireDiscriminatorFirst(false)
+    KindlingsJsonValueCodec.derived[WideAdt]
+  }
+}
+
 /** The same codec with a config known only at runtime (a different, generic code path). */
 object JsoniterWideRuntimeConfigInstances {
   // `config` is a parameter: the macro cannot evaluate it and reads it at runtime
@@ -38,6 +51,10 @@ final class JsoniterBytecodeSizeSpec extends MacroSuite {
     assertNoHugeMethods(JsoniterWideRuntimeConfigInstances.getClass)
   }
 
+  test("no method of the codecs derived for an ADT of wide leaves in discriminator mode exceeds the JIT limit") {
+    assertNoHugeMethods(JsoniterWideAdtInstances.getClass)
+  }
+
   test("the codecs work") {
     val value = WideDefaults(f0 = Some("x"), f1 = 1, f99 = 5L)
     readFromString(writeToString(value)(JsoniterWideInstances.codec))(JsoniterWideInstances.codec) ==> value
@@ -52,5 +69,12 @@ final class JsoniterBytecodeSizeSpec extends MacroSuite {
     readFromString(shuffled)(runtimeCodec) ==> expected
     readFromString("""{"g63":5,"x":1,"g0":"x","g1":1}""")(JsoniterWideInstances.codec64) ==>
       Wide64Defaults(g0 = Some("x"), g1 = 1, g63 = 5L)
+    val leaf: WideAdt = WideLeafB(b0 = Some("x"), b63 = 5L)
+    readFromString[WideAdt](writeToString(leaf)(JsoniterWideAdtInstances.codec))(
+      JsoniterWideAdtInstances.codec
+    ) ==> leaf
+    readFromString[WideAdt]("""{"type":"WideLeafA","a1":1}""")(JsoniterWideAdtInstances.codec) ==> WideLeafA(a1 = 1)
+    readFromString[WideAdt]("""{"a1":1,"type":"WideLeafA","a2":"x"}""")(JsoniterWideAdtInstances.codecAnywhere) ==>
+      WideLeafA(a1 = 1, a2 = "x")
   }
 }
