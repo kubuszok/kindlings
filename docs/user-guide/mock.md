@@ -31,9 +31,9 @@ bounds and context bounds, `ClassTag` parameters, varargs and `Seq` parameters, 
 arguments, operators, `this.type`, final and protected members, classes with constructor parameters — with these
 differences:
 
+- **A member whose type is an inner type of the mocked trait** (`trait T { trait Embedded; def e(): Embedded }`) can
+  be mocked on Scala 3, not yet on Scala 2 (a Hearth limitation).
 - **Concrete members are not mocked** (ScalaMock mocks them too); mock an abstract type, or the abstract members.
-- **A member whose type is an inner type of the mocked trait** (`trait T { trait Embedded; def e(): Embedded }`) cannot
-  be mocked yet (a Hearth limitation).
 - No ScalaMock "new API" (`org.scalamock.stubs`), no `mockFunction`/`stubFunction` (mock a `FunctionN` trait instead:
   `Mock.mock[Int => String]`), no call log, no `ZIO`/`cats-effect` integrations, no Java-reflection proxy mocks.
 
