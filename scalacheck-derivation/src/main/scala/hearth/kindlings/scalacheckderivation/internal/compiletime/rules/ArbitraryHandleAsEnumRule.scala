@@ -131,13 +131,8 @@ trait ArbitraryHandleAsEnumRuleImpl { this: ArbitraryMacrosImpl & MacroCommons &
             rest.foldRight(Expr.quote(_root_.scala.List.empty[_root_.org.scalacheck.Gen[A]])) { (genExpr, accExpr) =>
               Expr.quote(Expr.splice(genExpr) :: Expr.splice(accExpr))
             }
-          // A runtime helper instead of `Gen.oneOf(first, second, Expr.splice(restGens)*)`: Hearth's Scala 2
-          // cross-quotes expand a spliced vararg to the arguments of the spliced `Seq(...)` call, so of a `::` chain
-          // only its head was passed - a sealed trait / enum with more than 3 subtypes generated only the first 3
-          // (docs/research/hearth-bug-cross-quotes-vararg-splice.md).
           Expr.quote {
-            hearth.kindlings.scalacheckderivation.internal.runtime.ScalaCheckUtils
-              .oneOfGens[A](Expr.splice(first), Expr.splice(second), Expr.splice(restGens))
+            _root_.org.scalacheck.Gen.oneOf(Expr.splice(first), Expr.splice(second), Expr.splice(restGens)*)
           }
       }
     }
