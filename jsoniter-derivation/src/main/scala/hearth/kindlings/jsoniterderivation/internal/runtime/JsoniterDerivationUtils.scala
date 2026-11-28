@@ -549,6 +549,15 @@ object JsoniterDerivationUtils {
   /** A decoded collection/map field that came out empty (from `[]`/`{}`) is the field's default, as in jsoniter-scala
     * (whose collection decoders return their `default` argument for an empty JSON array/object).
     */
+  /** Whether `value` is an empty collection, array or map ([[emptyAsDefault]] without the default thunk). */
+  def isEmptyValue(value: Any): Boolean = value match {
+    case it: Iterable[?]             => it.isEmpty
+    case arr: Array[?]               => arr.length == 0
+    case it: java.util.Collection[?] => it.isEmpty
+    case m: java.util.Map[?, ?]      => m.isEmpty
+    case _                           => false
+  }
+
   def emptyAsDefault[A](value: A, default: => A): A = (value: Any) match {
     case it: Iterable[?]             => if (it.isEmpty) default else value
     case arr: Array[?]               => if (arr.length == 0) default else value
