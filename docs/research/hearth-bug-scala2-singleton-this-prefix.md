@@ -1,10 +1,12 @@
 # Hearth bug: `Expr.singletonOf` refers to a case object in a class-nested companion as `Shape.this.Empty` (Scala 2)
 
-**Status:** OPEN (Hearth 0.4.5, `0.4.5-16-g985e5e6-SNAPSHOT` and `0.4.5-18-g99ac2ae-SNAPSHOT` - the reproducer below
-re-run on 2026-11-28 still prints `Shape.this.Empty` and fails the same way; Scala 2.13 only). Found 2026-11-19 while adding the
-class-nested shape of the Scala 3 TYPE bug (a case object in the companion of a class-nested sealed trait typed
-`Shape.this.Empty$`, fixed in 985e5e6) to the
-Kindlings tests. This is the Scala 2 counterpart, but it affects the VALUE reference, not the type.
+**Status:** PARTLY FIXED in Hearth `0.4.5-29-g7665242-SNAPSHOT` (Scala 2.13 only). `Expr.singletonOf[Shape.Empty.type]`
+written at the call site now gives `Suite.this.Shape.Empty`, but the singleton type of a child listed by
+`Enum.parse[Shape].directChildren` still gives `Shape.this.Empty`, so derived decoders still fail (see "Still failing
+with 0.4.5-29" below; reported to the Hearth session on 2026-11-28). Found 2026-11-19 while adding the class-nested
+shape of the Scala 3 TYPE bug (a case object in the companion of a class-nested sealed trait typed `Shape.this.Empty$`,
+fixed in 985e5e6) to the Kindlings tests. This is the Scala 2 counterpart, but it affects the VALUE reference, not the
+type.
 
 ## Symptom
 
@@ -102,6 +104,37 @@ scala-cli run usage --jar macro.jar --dep com.kubuszok::hearth:0.4.5-16-g985e5e6
 # [error] ./usage/Usage.scala:10:7
 # [error] Internal error: unable to find the outer accessor symbol of class Suite
 ```
+
+## Still failing with 0.4.5-29: the child type from `Enum.parse`
+
+Re-run 2026-11-28 with `0.4.5-29-g7665242-SNAPSHOT`. Add to the macro above:
+
+```scala
+  /** The value of the first singleton child of the sealed type `A` (as listed by `Enum.parse`). */
+  def firstSingletonChild[A]: A = macro ReproMacros.childImpl[A]
+  // in ReproMacros (compiled with -Xsource:3):
+  def childImpl[A: c.WeakTypeTag]: c.Expr[A] = {
+    val children = Enum.parse[A].toOption.get.directChildren.toList
+    val expr = children.iterator.flatMap { case (_, child) =>
+      import child.Underlying as C
+      Expr.singletonOf[C].map(_.upcast[A])
+    }.next()
+    c.info(c.enclosingPosition, expr.tree.toString, force = true)
+    expr
+  }
+```
+
+and to `Suite`: `def emptyChild: Shape = repro.Repro.firstSingletonChild[Shape]`. Output:
+
+```
+[info] Suite.this.Shape.Empty                 <- singleton[Shape.Empty.type]: fixed
+[info] (Shape.this.Empty: Suite.this.Shape)   <- firstSingletonChild[Shape]
+[error] ./usage/Usage.scala:11:7
+[error] Internal error: unable to find the outer accessor symbol of class Suite
+```
+
+The child type Hearth lists carries the companion's `this` prefix (`Shape.this.Empty.type`), and `singletonOf` follows
+the type's prefix. Kindlings derives its decoders from those child types (circe `DecoderHandleAsEnumRule`, ...).
 
 ## Workaround for users
 

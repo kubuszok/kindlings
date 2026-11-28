@@ -354,7 +354,7 @@ of values (subtype ordering included), hash consistency with `eqv`, `combine`/`e
 | Algebras with extra type parameters (`AlgWithExtraTP[F, T]`) | Yes | Scala 3 (type lambda `[F[_]] =>> Alg[F, T]`); Scala 2: Gap (Hearth, `docs/research/hearth-gap-cats-tagless-trait-algebras.md` item 5) | Parity on Scala 3 / Gap on Scala 2 |
 | Refined algebras with type members (`AlgWithTypeMember.Aux[F, String]`, `AlgWithTypeBound`, `AlgWithAbstractTypeClass`) | Yes | No (Hearth: anonymous instances of refined types, item 4) | Gap |
 | Dependent method types (`def dependent[A](f: DepFn[A])(out: f.Out)`) | Yes | No (Hearth, item 3) | Gap |
-| By-name parameter of a method type parameter (`def defer[A](x: => A): F[A]`) in SemigroupalK | Yes | Scala 2: Yes; Scala 3: No (Hearth, item 2) | Gap on Scala 3 |
+| By-name parameter of a method type parameter (`def defer[A](x: => A): F[A]`) in SemigroupalK | Yes | Yes | Parity |
 | Mixed members (`F[_]` + plain) | Yes | Yes | Parity |
 | `F[_]` in argument position (`InvariantK`) | Yes | Yes | Parity |
 | Nested algebras | Yes | Yes | Parity |
@@ -672,9 +672,9 @@ types).
 | Multiple parameter lists (with dependent defaults) | Yes | Yes | Parity |
 | User-provided codecs of ADT leaves with a discriminator | Yes (encode/decode the whole leaf object) | Yes (same) | Parity |
 | Codecs of case objects (`derived[Leaf.type]`) | Yes (any JSON object or `null` is the object, which is its `nullValue`) | Yes (same) | Parity |
-| Field names and ADT leaf names with operators (`kebab-case`, `US/Alaska`) | Yes | Yes (a field name which *starts or ends with a space* is not derivable on Scala 2) | Parity (gap: spaces, Scala 2) |
-| Case classes nested in a trait, with default values (`trait T { case class U(a: Int = 1) }; object T extends T`) | Yes | No: the compiler fails after the macro expansion (Hearth bug; without default values such classes work) | Gap |
-| Java enums nested in a Java class (`Thread.State`) | Yes | Scala 2: yes. Scala 3: derivation fails (Hearth bug) | Gap (Scala 3) |
+| Field names and ADT leaf names with operators and spaces (`kebab-case`, `US/Alaska`, `` ` x ` ``) | Yes | Yes | Parity |
+| Case classes nested in a trait, with default values (`trait T { case class U(a: Int = 1) }; object T extends T`) | Yes | Scala 2: yes. Scala 3: fails when a value-type integration (refined, newtype, neotype, iron) is on the classpath (Hearth bug) | Gap (Scala 3) |
+| Java enums nested in a Java class (`Thread.State`) | Yes | Yes | Parity |
 | `nullValue` / `default` semantics (`None`, empty collections, `null` and `[]`/`{}` of a collection field → field default, user-provided field codecs receive the field default) | Yes | Yes (except: with `checkFieldDuplication = false`, a repeated key's decoder gets the field default, not the value read for the earlier occurrence) | Parity |
 
 ### Cross-compilation
@@ -734,7 +734,7 @@ against kindlings-di (`di/src/test/scala*/hearth/kindlings/di/upstream/`).
 | Candidates: parameters of outer methods and of enclosing lambdas, non-`val` constructor parameters, pattern-bound values, imported members | Yes | No | Difference (see `di.md`) |
 | Candidates: local `val`s | Yes | Scala 2 only (top level of the method body) | Difference |
 | Declared members preferred over inherited ones (ambiguity only among candidates of the same priority) | Yes | Yes | Parity |
-| Untyped `val x = wire[X]` on Scala 2 | Yes | No (needs `: X`) | Difference (Hearth, `docs/research/hearth-bug-scala2-untyped-val-enclosing-scope.md`) |
+| Untyped `val x = wire[X]` on Scala 2 | Yes | Yes, except for untyped members wired from each other (they need `: X`) | Difference (`docs/research/hearth-bug-scala2-untyped-val-enclosing-scope.md`) |
 | Request/session scopes (JVM proxies) | Yes | No | Not ported (cross-platform module) |
 | `DI.plan` (storage strategies, construction overrides, wiring graph) | No | Yes | Improvement |
 | `DICats.wireResource` (macwire `autocats.autowire`) given an instance of the target type | Rebuilds the target from its constructor (fails without its arguments) | Uses that instance as the result | Difference |
@@ -763,6 +763,7 @@ paths). An independent reimplementation with the same DSL names, for Scala 2.13 
 | Case class with a second, implicit parameter list | Yes (a non-implicit one is an error) | Same | Parity |
 | Intersection types and self types (`A & B`, `this.modify` with a self type) | Yes (Scala 3) | Yes, on Scala 2 (`A with B`) and 3 | Parity |
 | Tuples, type aliases, type-parameterised case classes | Yes | Yes | Parity |
+| `copy` / field accessors defined as Scala 3 extension methods in the companion (also of opaque types) | Yes (Scala 3) | Yes (Scala 3) | Parity |
 
 ### Differences
 
@@ -775,7 +776,6 @@ paths). An independent reimplementation with the same DSL names, for Scala 2.13 
 
 | Feature | Notes |
 |---|---|
-| `copy` / field accessors defined as Scala 3 extension methods (also on opaque types) | quicklens for Scala 3 only; Hearth cannot call an extension method's default arguments yet (`docs/research/hearth-bug-case-field-overloaded-by-method.md`) |
 | A focus with a literal type (`modify["foo"](_.f)`) | quicklens for Scala 3 only; the compiler constant-folds the path before the macro sees it |
 
 ### Checked against upstream
@@ -1661,6 +1661,6 @@ cases of ScalaMock 7.6.3's own suite in `mock/src/test/scala/hearth/kindlings/mo
 | Overloads, polymorphic/curried methods, bounds, `ClassTag`, varargs, by-name/implicit/default parameters, operators | Yes | Yes | Parity |
 | Abstract `val`s (default value, no expectation) | Yes | Yes | Parity (fixed: a strict mock used to throw on construction) |
 | Concrete members mocked | Yes | No (keep their implementation) | Difference (by design) |
-| Members typed with an inner type of the mocked trait | Yes | No | Gap (Hearth, `docs/research/hearth-gap-anonymous-instance-inner-types.md`) |
+| Members typed with an inner type of the mocked trait | Yes | Scala 3: yes. Scala 2: no | Gap on Scala 2 (Hearth, `docs/research/hearth-gap-anonymous-instance-inner-types.md`) |
 | `mockFunction` / `stubFunction`, call log, new `stubs` API, ZIO/cats-effect integrations, Java proxy mocks | Yes | No | Not ported |
 | Scala.js / Scala Native | JS (macro backend) | Yes | Improvement |
