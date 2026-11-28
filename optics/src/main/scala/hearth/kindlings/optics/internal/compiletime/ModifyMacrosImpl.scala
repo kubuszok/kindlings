@@ -909,14 +909,10 @@ private[optics] trait ModifyMacrosImpl extends hearth.kindlings.macros.compileti
         s"$details ($reason)"
     )
     val names = fields.map(_._1)
-    // Of an opaque type only its extension methods are callable here: Hearth also lists the members of the type it
-    // stands for (whose calls do not type-check outside the opaque type's scope).
-    def callable(m: Method): Boolean = !Type[S].isOpaqueType || isExtension[S](m)
     val rebuilt: Map[String, Expr_??] = fields.map { case (field, trees) =>
       val focused: Expr_?? = Method
         .unsortedMethodsNamed[S](field)
         .iterator
-        .filter(callable)
         .filter(m => if (isExtension(m)) m.isUnary && m.totalParameters.size == 1 else m.isNullary)
         .flatMap(callWithReceiver[S](_, sExpr)(_ => Map.empty).toOption)
         .take(1)
@@ -929,7 +925,7 @@ private[optics] trait ModifyMacrosImpl extends hearth.kindlings.macros.compileti
       .unsortedMethodsNamed[S]("copy")
       .filter { m =>
         val fieldsList = if (isExtension(m)) m.totalParameters.drop(1).headOption else m.totalParameters.headOption
-        callable(m) && m.isAvailable(AtCallSite) && fieldsList.exists(ps => names.forall(ps.contains))
+        m.isAvailable(AtCallSite) && fieldsList.exists(ps => names.forall(ps.contains))
       }
       .sortBy(m => (!m.isSynthetic, -m.arity))
     if (copies.isEmpty)
