@@ -13,6 +13,14 @@ object StrictValsInObjectSpec {
     val b: SB = new SB()
     val c: SC = DI.wire[SC]
   }
+
+  // the same without type ascriptions (macwire's style; on Scala 2 the member holding the `wire` and its untyped
+  // siblings are being typed during the expansion)
+  object UntypedModule {
+    val a = new SA()
+    val b = new SB()
+    val c = DI.wire[SC]
+  }
 }
 
 final class StrictValsInObjectSpec extends hearth.MacroSuite {
@@ -21,5 +29,10 @@ final class StrictValsInObjectSpec extends hearth.MacroSuite {
   test("wires strict vals of an object during its initialization") {
     assert(Module.c.a eq Module.a)
     assert(Module.c.b eq Module.b)
+  }
+
+  test("wires untyped strict vals of an object during its initialization") {
+    assert(UntypedModule.c.a eq UntypedModule.a)
+    assert(UntypedModule.c.b eq UntypedModule.b)
   }
 }
