@@ -495,9 +495,8 @@ trait SchemaForMacrosImpl
   )
 
   /** The field's `@avroScalePrecision`. Its rounding mode is a constant in the generated code when the macro can
-    * evaluate it; otherwise (Hearth's `semiEval` cannot read a Java enum constant such as
-    * `java.math.RoundingMode.HALF_UP` on Scala 3, see `docs/research/hearth-gap-semieval-java-static-fields.md`) the
-    * annotation's argument expression itself is used.
+    * evaluate it (a constant such as `java.math.RoundingMode.HALF_UP`); otherwise (an argument `semiEval` cannot read,
+    * e.g. a `val` of the module being compiled) the annotation's argument expression itself is used.
     */
   protected def getScalePrecision(param: Parameter): Option[ScalePrecision] = {
     implicit val avroScalePrecisionT: Type[avroScalePrecision] = SfTypes.AvroScalePrecision
