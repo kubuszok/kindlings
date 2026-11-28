@@ -10,8 +10,8 @@ import scala.reflect.ClassTag
   * munit, so that the bodies of the tests stay as upstream wrote them and can be diffed against a newer quicklens.
   *
   * Not ported (see `docs/user-guide/feature-parity.md`, optics): the suites for user-defined `QuicklensFunctor`s
-  * (Kindlings' extension point is Hearth's `IsCollection`/`IsMap`/`IsOption` providers), Scala 3 extension-method
-  * `copy`/accessors (`ExtensionCopyTest`), literal-typed focuses (`LiteralTypeTest`) and the compilation-time check.
+  * (Kindlings' extension point is Hearth's `IsCollection`/`IsMap`/`IsOption` providers), literal-typed focuses
+  * (`LiteralTypeTest`) and the compilation-time check.
   */
 trait QuicklensSuite extends hearth.MacroSuite {
 

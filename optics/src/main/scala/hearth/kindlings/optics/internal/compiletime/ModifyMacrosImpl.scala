@@ -526,7 +526,7 @@ private[optics] trait ModifyMacrosImpl extends hearth.kindlings.macros.compileti
   ): Expr[S] =
     CaseClass.parse[S] match {
       case ClassViewResult.Compatible(caseClass) =>
-        caseFieldValuesOf[S](caseClass, sExpr).filter(_ => rebuildsWithConstructor(caseClass)) match {
+        Some(caseClass.caseFieldValuesAt(sExpr)).filter(_ => rebuildsWithConstructor(caseClass)) match {
           case Some(fieldValues) =>
             val updated = fields.foldLeft(fieldValues) { case (acc, (field, trees)) =>
               val focused = acc.getOrElse(
@@ -609,6 +609,10 @@ private[optics] trait ModifyMacrosImpl extends hearth.kindlings.macros.compileti
       mc.applied match {
         case List(ai: DestructuredExpr.MethodCall.AppliedInstance) =>
           walk(ai.value, rootParam) :+ PathStep.Field(mc.method.name)
+        // A Scala 3 extension accessor defined in a companion (`Vec.x(v)`): the receiver is its only parameter.
+        case List(_: DestructuredExpr.MethodCall.AppliedInstance, av: DestructuredExpr.MethodCall.AppliedValues)
+            if av.args.size == 1 && isExtensionAccessor(mc.method, av.args.head) =>
+          walk(av.args.head, rootParam) :+ PathStep.Field(mc.method.name)
         case _ =>
           abort(
             s"`modify` expects a field-access path like `_.a.b.c` (optionally with `.each`), but got an unsupported " +
@@ -619,6 +623,23 @@ private[optics] trait ModifyMacrosImpl extends hearth.kindlings.macros.compileti
       abort(
         s"`modify` expects a field-access path like `_.a.b.c` (optionally with `.each`), but got: ${other.plainPrint}"
       )
+  }
+
+  /** Whether `module.method(receiver)` can be an extension accessor of the receiver's type defined in its companion
+    * (`Vec.x(v)` for `v.x`): one parameter list with one parameter taking the receiver. (Whether it really is one is
+    * checked when the step is applied: the method has to be among the receiver type's extension methods, see
+    * [[isExtension]].)
+    */
+  private def isExtensionAccessor(method: Method, receiver: DestructuredExpr): Boolean = {
+    import receiver.tpe.Underlying as R
+    method.totalParameters match {
+      case List(single) if single.size == 1 =>
+        single.values.forall { p =>
+          import p.tpe.Underlying as P
+          Type[R] <:< Type[P]
+        }
+      case _ => false
+    }
   }
 
   /** Build the [[PathStep.Each]] for a recovered container `instance`, deriving the element type from the container's
@@ -858,14 +879,6 @@ private[optics] trait ModifyMacrosImpl extends hearth.kindlings.macros.compileti
   private def applyLeaf[S: Type, A: Type](mod: Expr[A => A], leaf: Expr[S]): Expr[S] =
     Expr.quote(Expr.splice(mod).apply(Expr.splice(leaf.asInstanceOf[Expr[A]]))).asInstanceOf[Expr[S]]
 
-  /** Field values of a case class, or `None` when Hearth cannot read them (a case class declaring a method that
-    * overloads a field's name trips an assertion in `caseFieldValuesAt` — see
-    * `docs/research/hearth-bug-case-field-overloaded-by-method.md`); the caller then goes through `copy`.
-    */
-  private def caseFieldValuesOf[S: Type](caseClass: CaseClass[S], sExpr: Expr[S]): Option[Map[String, Expr_??]] =
-    try Some(caseClass.caseFieldValuesAt(sExpr))
-    catch { case _: AssertionError => None }
-
   /** Whether a case class is rebuilt by calling its constructor (equivalent to the generated `copy`, without its
     * default-argument accessors): every parameter is in the first parameter list and `copy` is the generated one. A
     * case class with further parameter lists or a hand-written `copy` goes through `copy`.
@@ -882,6 +895,10 @@ private[optics] trait ModifyMacrosImpl extends hearth.kindlings.macros.compileti
     *
     * Among several `copy` overloads having these parameters, the compiler-generated one is preferred, then the one with
     * most parameters (all the other parameters need default values).
+    *
+    * A `copy` and accessors defined as Scala 3 extension methods in the companion (also of an opaque type) are called
+    * too, as quicklens for Scala 3 does: Hearth lists such a method among the companion's methods, with the receiver as
+    * its first parameter list (`def copy(v: Vec)(x: Double = v.x)`), so the receiver is passed as an argument.
     */
   private def buildFieldsViaCopy[S: Type](sExpr: Expr[S], fields: List[(String, Vector[PathTree])], reason: String)(
       transformLeaf: Expr[S] => Expr[S]
@@ -892,12 +909,16 @@ private[optics] trait ModifyMacrosImpl extends hearth.kindlings.macros.compileti
         s"$details ($reason)"
     )
     val names = fields.map(_._1)
+    // Of an opaque type only its extension methods are callable here: Hearth also lists the members of the type it
+    // stands for (whose calls do not type-check outside the opaque type's scope).
+    def callable(m: Method): Boolean = !Type[S].isOpaqueType || isExtension[S](m)
     val rebuilt: Map[String, Expr_??] = fields.map { case (field, trees) =>
       val focused: Expr_?? = Method
         .unsortedMethodsNamed[S](field)
         .iterator
-        .filter(_.isNullary)
-        .flatMap(callOrError(_)(_ => sExpr.as_??, _ => Map.empty, _ => Map.empty).toOption)
+        .filter(callable)
+        .filter(m => if (isExtension(m)) m.isUnary && m.totalParameters.size == 1 else m.isNullary)
+        .flatMap(callWithReceiver[S](_, sExpr)(_ => Map.empty).toOption)
         .take(1)
         .toList
         .headOption
@@ -906,22 +927,22 @@ private[optics] trait ModifyMacrosImpl extends hearth.kindlings.macros.compileti
     }.toMap
     val copies = Method
       .unsortedMethodsNamed[S]("copy")
-      .filter(m => m.isAvailable(AtCallSite) && m.totalParameters.headOption.exists(ps => names.forall(ps.contains)))
+      .filter { m =>
+        val fieldsList = if (isExtension(m)) m.totalParameters.drop(1).headOption else m.totalParameters.headOption
+        callable(m) && m.isAvailable(AtCallSite) && fieldsList.exists(ps => names.forall(ps.contains))
+      }
       .sortBy(m => (!m.isSynthetic, -m.arity))
     if (copies.isEmpty)
       notSupported(s"it has no `copy` method with ${names.map(n => s"`$n`").mkString("parameter(s) ", ", ", "")}")
     val attempts: List[Either[String, Expr_??]] = copies.map { copy =>
-      callOrError(copy)(
-        _ => sExpr.as_??,
-        _ => Map.empty,
-        av =>
-          av.parameters.flatten.flatMap { case (name, parameter) =>
-            rebuilt.get(name) match {
-              case Some(value)                  => List(name -> value)
-              case None if parameter.isImplicit => summonParameter(parameter).map(name -> _).toList
-              case None                         => Nil
-            }
-          }.toMap
+      callWithReceiver[S](copy, sExpr)(av =>
+        av.parameters.flatten.flatMap { case (name, parameter) =>
+          rebuilt.get(name) match {
+            case Some(value)                  => List(name -> value)
+            case None if parameter.isImplicit => summonParameter(parameter).map(name -> _).toList
+            case None                         => Nil
+          }
+        }.toMap
       )
     }
     attempts.collectFirst { case Right(result) => result } match {
@@ -936,15 +957,38 @@ private[optics] trait ModifyMacrosImpl extends hearth.kindlings.macros.compileti
     }
   }
 
-  // Hearth reports some unsupported shapes (e.g. a default argument of a Scala 3 extension `copy`, which refers to
-  // the extension's receiver) with an exception rather than a `Left`.
-  private def callOrError(method: Method)(
-      onInstance: Method.OnInstance => Expr_??,
-      onTypes: Method.ApplyTypes => UntypedTypeArguments,
+  /** A Scala 3 extension method of `S` defined in its companion: called on the companion, with `S` as the only
+    * parameter of its first parameter list (the receiver).
+    */
+  private def isExtension[S: Type](method: Method): Boolean =
+    method.asUntyped.invocation != Invocation.OnInstance &&
+      method.totalParameters.headOption.exists { ps =>
+        ps.size == 1 && ps.values.forall { p =>
+          import p.tpe.Underlying as P
+          Type[S] <:< Type[P]
+        }
+      }
+
+  /** Calls `method` on `sExpr`: as the instance, or - for an extension method ([[isExtension]]) - as the argument of
+    * its receiver parameter; the other parameters get `onValues`.
+    */
+  private def callWithReceiver[S: Type](method: Method, sExpr: Expr[S])(
       onValues: Method.ApplyValues => Arguments
-  ): Either[String, Expr_??] =
-    try method.fold(onInstance, onTypes, onValues)
-    catch { case scala.util.control.NonFatal(e) => Left(e.getMessage.linesIterator.mkString(" ").trim) }
+  ): Either[String, Expr_??] = {
+    val receiver: Option[String] =
+      if (isExtension[S](method)) method.totalParameters.headOption.flatMap(_.keys.headOption) else None
+    method.fold(
+      _ => sExpr.as_??,
+      _ => Map.empty,
+      av => {
+        val others = onValues(av)
+        receiver.filter(name => av.parameters.exists(_.contains(name))) match {
+          case Some(name) => others.updated(name, sExpr.as_??)
+          case None       => others
+        }
+      }
+    )
+  }
 
   private def summonParameter(parameter: Parameter): Option[Expr_??] = {
     import parameter.tpe.Underlying as P

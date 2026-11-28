@@ -354,8 +354,11 @@ message naming the unsupported step.
   (see [Classes with a `copy` method](#classes-with-a-copy-method)). **Collections, `Option`, `Either` and `Map`s** are
   traversed with their combinators (`.each`, `.at`/`.index`/`.atOrElse`, `.eachLeft`/`.eachRight`), not by field
   descent.
-- **Not supported** (quicklens for Scala 3 has them): a `copy` or a field accessor defined as an **extension method**
-  (e.g. on an opaque type), and a focus with a **literal type** (`modify["foo"](_.f)`).
+- **Scala 3 extension methods**: a `copy` and field accessors defined as extension methods in the type's companion
+  (also of an opaque type) are used, as in quicklens for Scala 3:
+  `object Vec { extension (v: Vec) { def x: Double = ...; def copy(x: Double = v.x, y: Double = v.y): Vec = ... } }`
+  lets `vec.modify(_.x).using(_ + 1)` work.
+- **Not supported** (quicklens for Scala 3 has it): a focus with a **literal type** (`modify["foo"](_.f)`).
 - **Custom containers** are plugged in with Hearth's `IsCollection`/`IsMap`/`IsOption` providers (shared with every
   derivation module), not with quicklens' `QuicklensFunctor`-style type classes.
 - Documentation snippets here mirror the module's passing test suite (`ModifyFieldSpec`, `EachSpec`, `AtIndexSpec`,
