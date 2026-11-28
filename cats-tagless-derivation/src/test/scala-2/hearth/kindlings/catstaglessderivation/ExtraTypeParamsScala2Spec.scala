@@ -7,11 +7,11 @@ import hearth.MacroSuite
 import scala.util.Try
 
 /** cats-tagless' `autoFunctorKTests` "Alg with extra type parameters" on Scala 2: through a named alias passed as the
-  * explicit type argument. (Scala 2 infers a type lambda from the expected type alone, and a type lambda applied inside a
-  * cross-quote is not supported - see `KnownGapsSpec`; the Scala 3 forms are in `ExtraTypeParamsSpec`.)
+  * explicit type argument. (Scala 2 infers a type lambda from the expected type alone, and a type lambda applied inside
+  * a cross-quote is not supported - see `KnownGapsSpec`; the Scala 3 forms are in `ExtraTypeParamsSpec`.)
   */
 final class ExtraTypeParamsScala2Spec extends MacroSuite {
-  import UpstreamAlgebras._
+  import UpstreamAlgebras.*
 
   private val fk: FunctionK[Try, Option] = new FunctionK[Try, Option] {
     def apply[A](fa: Try[A]): Option[A] = fa.toOption
