@@ -65,6 +65,9 @@ final class JsoniterScalaAdtParitySpec extends MacroSuite {
           decodeError("""illegal value of discriminator field "type"""")(
             readFromString[List[DiscAdt]]("""[{"a":1,"type":"XXX"}]""")(c)
           )
+          // as jsoniter-scala (`readStringAsCharBuf`): the discriminator's value must be a JSON string
+          decodeError("""expected '"'""")(readFromString[List[DiscAdt]]("""[{"a":1,"type":null}]""")(c))
+          decodeError("""expected '"'""")(readFromString[List[DiscAdt]]("""[{"a":1,"type":1}]""")(c))
         }
       }
 
@@ -103,6 +106,8 @@ final class JsoniterScalaAdtParitySpec extends MacroSuite {
           decodeError("""illegal value of discriminator field "type"""")(
             readFromString[List[DiscAdt]]("""[{"type":"XXX","a":1}]""")(c)
           )
+          decodeError("""expected '"'""")(readFromString[List[DiscAdt]]("""[{"type":null,"a":1}]""")(c))
+          decodeError("""expected '"'""")(readFromString[List[DiscAdt]]("""[{"type":1,"a":1}]""")(c))
         }
       }
     }
