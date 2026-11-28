@@ -26,19 +26,10 @@ final class KnownGapsSpec extends MacroSuite {
     "a kind-projector lambda of an algebra with extra type parameters (AlgWithExtraTP[*[_], String]) - gap 5".ignoreOnScala3
   ) {
     // Scala 2 only (the kind-projector syntax). A lambda applied inside a cross-quote is not supported by Hearth by
-    // design (its cross-quotes guide); a named alias (`AlgWithExtraTPString`) is, see ExtraTypeParamsScala2Spec. The same
+    // design (its cross-quotes guide); a named alias (`AlgWithExtraTPString`) is, see UpstreamParitySpec. The same
     // lambda is what Scala 2 infers for `val f: FunctorK[AlgWithExtraTPString] = KindlingsFunctorK.derived` (no explicit
     // type argument): that fails with "Any does not take type parameters" in a real compilation only, which
     // `compileErrors` cannot see.
     assertGap(compileErrors("KindlingsFunctorK.derived[UpstreamAlgebras.AlgWithExtraTP[*[_], String]]"))
-  }
-
-  test(
-    "the named alias of an algebra with extra type parameters as the explicit type argument - gap 5".ignoreOnScala2_13
-  ) {
-    // Scala 3: `AnonymousInstance` emits `new AlgWithExtraTPString[[A] =>> Any]` (the alias, not the class it stands
-    // for). From the expected type the same alias derives (ExtraTypeParamsSpec); on Scala 2 this explicit form is the one
-    // that works (ExtraTypeParamsScala2Spec).
-    assertGap(compileErrors("KindlingsFunctorK.derived[UpstreamAlgebras.AlgWithExtraTPString]"))
   }
 }

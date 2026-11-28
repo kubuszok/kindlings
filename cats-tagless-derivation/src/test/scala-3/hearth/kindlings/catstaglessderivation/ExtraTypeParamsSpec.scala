@@ -6,10 +6,10 @@ import hearth.MacroSuite
 
 import scala.util.Try
 
-/** cats-tagless' `autoFunctorKTests` / `autoInvariantKTests` "Alg with extra type parameters": a type lambda over the
-  * effect, and a named alias from the expected type (Scala 3 infers its dealiased lambda), work on Scala 3. The alias
-  * as the explicit type argument is a Hearth gap on Scala 3 (`KnownGapsSpec`); on Scala 2 it is the form that works
-  * (`ExtraTypeParamsScala2Spec`).
+/** cats-tagless' `autoFunctorKTests` / `autoInvariantKTests` "Alg with extra type parameters", the Scala 3 forms: a
+  * type lambda over the effect, and a named alias from the expected type (Scala 3 infers its dealiased lambda; Scala 2
+  * infers a type lambda it cannot apply in a cross-quote, see `KnownGapsSpec`). The alias as the explicit type argument
+  * works on both versions (`UpstreamParitySpec`).
   */
 final class ExtraTypeParamsSpec extends MacroSuite {
   import UpstreamAlgebras.*

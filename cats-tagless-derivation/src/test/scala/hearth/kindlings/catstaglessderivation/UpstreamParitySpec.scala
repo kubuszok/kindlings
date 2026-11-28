@@ -232,6 +232,14 @@ final class UpstreamParitySpec extends MacroSuite {
       p.show(Tuple2K[Option, Option, Int](Some(1), None)) ==> "<Some(1)><None>" // Semigroup[String], like cats-tagless
     }
 
+    test("AlgWithExtraTP through a named alias fixing the extra type parameter (AlgWithExtraTPString)") {
+      // The alias is the explicit type argument: from the expected type alone, Scala 2 infers a type lambda instead
+      // (see KnownGapsSpec, gap 5; the Scala 3 forms without it are in ExtraTypeParamsSpec).
+      val functorK: FunctorK[AlgWithExtraTPString] = KindlingsFunctorK.derived[AlgWithExtraTPString]
+      val tryAlg: AlgWithExtraTPString[Try] = new AlgWithExtraTP[Try, String] { def a(i: Int) = Try(i.toString) }
+      functorK.mapK(tryAlg)(fk).a(12) ==> Some("12")
+    }
+
     test("AlgWithConstantReturnTypes: by-name parameter of a method type parameter (defer[A](x: => A))") {
       val semigroupalK: SemigroupalK[AlgWithConstantReturnTypes] = KindlingsSemigroupalK.derived
       def alg(offset: Int): AlgWithConstantReturnTypes[Option] = new AlgWithConstantReturnTypes[Option] {
