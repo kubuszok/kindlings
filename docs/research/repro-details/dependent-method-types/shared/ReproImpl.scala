@@ -22,35 +22,37 @@ trait ReproImpl { this: hearth.MacroCommons =>
       cm.method.asUntyped -> new OverrideBody {
         def apply(octx: OverrideContext): Expr_?? = {
           val args = octx.parameters
-          try sm.fold(
-            onInstance = _ => src.as_??,
-            onTypes = at => at.typeParams.flatten.zip(octx.typeParameters).toMap, // forward the override's tparams
-            onValues = av => {
-              val byName = av.totalParameters.flatten.toList.map(_._1).zip(args).toMap
-              val current = av.parameters.flatten.toList.map { case (n, p) =>
-                val expected = p.tpe
-                val arg = byName(n)
-                log += (
-                  s"${sm.name}: param `$n` expects ${expected.plainPrint}, override passes ${arg.value.plainPrint}: ${arg.Underlying.plainPrint}" +
-                    s" (conforms: ${arg.Underlying <:< expected.Underlying})"
-                )
-                n -> (
-                  if (!castToExpected || arg.Underlying <:< expected.Underlying) arg
-                  else {
-                    import expected.Underlying as E
-                    import arg.Underlying as A0
-                    Expr.quote(Expr.splice(arg.value.asInstanceOf[Expr[A0]]).asInstanceOf[E]).as_??
-                  }
-                )
+          try
+            sm.fold(
+              onInstance = _ => src.as_??,
+              onTypes = at => at.typeParams.flatten.zip(octx.typeParameters).toMap, // forward the override's tparams
+              onValues = av => {
+                val byName = av.totalParameters.flatten.toList.map(_._1).zip(args).toMap
+                val current = av.parameters.flatten.toList.map { case (n, p) =>
+                  val expected = p.tpe
+                  val arg = byName(n)
+                  log += (
+                    s"${sm.name}: param `$n` expects ${expected.plainPrint}, override passes ${arg.value.plainPrint}: ${arg.Underlying.plainPrint}" +
+                      s" (conforms: ${arg.Underlying <:< expected.Underlying})"
+                  )
+                  n -> (
+                    if !castToExpected || arg.Underlying <:< expected.Underlying then arg
+                    else {
+                      import expected.Underlying as E
+                      import arg.Underlying as A0
+                      Expr.quote(Expr.splice(arg.value.asInstanceOf[Expr[A0]]).asInstanceOf[E]).as_??
+                    }
+                  )
+                }
+                byName ++ current
               }
-              byName ++ current
+            ) match {
+              case Right(e) => e
+              case Left(e)  => Environment.reportErrorAndAbort(s"Method.fold of ${sm.name} returned Left: $e$logged")
             }
-          ) match {
-            case Right(e) => e
-            case Left(e)  => Environment.reportErrorAndAbort(s"Method.fold of ${sm.name} returned Left: $e$logged")
-          }
           catch {
-            case e: Throwable if !e.getClass.getName.contains("Abort") && !e.getClass.getName.contains("StopMacroExpansion") =>
+            case e: Throwable
+                if !e.getClass.getName.contains("Abort") && !e.getClass.getName.contains("StopMacroExpansion") =>
               Environment.reportErrorAndAbort(s"Method.fold of ${sm.name} threw: $e$logged")
           }
         }
