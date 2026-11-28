@@ -164,6 +164,13 @@ trait DecoderAbsentFieldSupport {
   ): Expr[JsonReader] => Expr[Field] = {
     implicit val JsonReaderT: Type[JsonReader] = CTypes.JsonReader
     nullAsDefaultValue[Field](param) match {
+      case Some(default) if Type[Field] =:= CTypes.String =>
+        // (a user-provided `String` codec is handled before) as jsoniter-scala: `readString` returns its argument for
+        // a JSON `null`, one token check instead of two
+        (reader: Expr[JsonReader]) =>
+          Expr.quote(
+            Expr.splice(reader).readString(Expr.splice(default.asInstanceOf[Expr[String]])).asInstanceOf[Field]
+          )
       case Some(default) =>
         // not `JsoniterDerivationUtils.readNullAsDefault`: no thunk of the default and no decoder lambda (which
         // captures the config) per field per decode

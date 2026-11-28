@@ -592,10 +592,18 @@ trait DecoderHandleAsCaseClassRuleImpl {
                   val readerExpr = dctx.reader
                   val fallbacks = absentFieldFallbacks[Field](param)
                   val startsAsNone = absentIsAlwaysNone(fallbacks, config)
+                  // As jsoniter-scala: without `checkFieldDuplication`, a field with a default value that does not
+                  // depend on the other fields starts with it, so it needs no presence flag and no fill after the loop
+                  // (fewer live locals in the read loop). (Not an empty collection: built by a factory's builder, it
+                  // would be allocated on every decode.)
+                  val startValue: Option[Expr[Field]] =
+                    if (config.checkFieldDuplication || config.requireDefaultFields) None
+                    else fallbacks.default
                   val initExpr: Expr[Field] =
-                    if (startsAsNone) staticAbsentFallback(fallbacks, config).get else deriveZeroValue[Field]
+                    if (startsAsNone) staticAbsentFallback(fallbacks, config).get
+                    else startValue.getOrElse(deriveZeroValue[Field])
                   val fieldVar = ValDefs.createVar[Field](initExpr, s"_$fName")
-                  if (startsAsNone && !config.checkFieldDuplication)
+                  if ((startsAsNone || startValue.isDefined) && !config.checkFieldDuplication)
                     fieldVar.map { case (getter, setter) =>
                       val setFromReader: Expr[JsonReader] => Expr[Unit] = { r => setter(decodeField(r)) }
                       val afterLoop: Map[String, Expr_??] => Expr[Unit] = _ => Expr.quote(())
