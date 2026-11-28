@@ -1,6 +1,6 @@
 # Hearth gaps met by cats-tagless-derivation's trait algebras
 
-Found 2026-11-27 with Hearth `0.4.5-18-g99ac2ae-SNAPSHOT` (re-checked on 2026-11-28: item 2 fixed in `0.4.5-29-g7665242-SNAPSHOT`, the named-alias part of item 5 in `0.4.5-34-gf4ff1f2-SNAPSHOT` / `0.4.5-35-g2d85322-SNAPSHOT`; items 1, 3 and 4 still open, the Scala 2 type lambdas by design) (Scala 2.13.18, 3.8.3) while bringing `cats-tagless-derivation`
+Found 2026-11-27 with Hearth `0.4.5-18-g99ac2ae-SNAPSHOT` (re-checked on 2026-11-28: item 2 fixed in `0.4.5-29-g7665242-SNAPSHOT`, the named-alias part of item 5 in `0.4.5-34-g86dfe7a-SNAPSHOT` (kubuszok/hearth#425); items 1, 3 and 4 still open, the Scala 2 type lambdas by design) (Scala 2.13.18, 3.8.3) while bringing `cats-tagless-derivation`
 to parity with cats-tagless 0.16.6 (`docs/user-guide/feature-parity.md`, section cats-tagless-derivation). The visible
 tests are `cats-tagless-derivation/src/test/scala/.../KnownGapsSpec.scala` (each asserts today's compile error, so a fix
 in Hearth makes it fail and forces the docs update) and the fixtures in `UpstreamAlgebras.scala`.
@@ -56,7 +56,7 @@ source instance).
 
 - **Named alias, explicit type argument:** `KindlingsFunctorK.derived[AlgWithExtraTPString]` (with
   `type AlgWithExtraTPString[F[_]] = AlgWithExtraTP[F, String]`) derives on Scala 2 and 3 since Hearth
-  `0.4.5-35-g2d85322-SNAPSHOT` (`UpstreamParitySpec`).
+  `0.4.5-34-g86dfe7a-SNAPSHOT` (`UpstreamParitySpec`).
 - **Scala 2, type lambdas (permanent):** `KindlingsFunctorK.derived[AlgWithExtraTP[*[_], String]]` fails: a type lambda
   applied inside a cross-quote is not supported by Hearth, by design (documented in Hearth's cross-quotes guide).
   `KnownGapsSpec` keeps the case. The same lambda is what scalac infers for
