@@ -73,9 +73,9 @@ def load(path):
     src = src.replace('com.softwaremill.macwire.Module', 'hearth.kindlings.di.Module')
     src = braces(src)
     src = re.sub(r'(?m)^(\s*)assert\(', r'\1require(', src)
-    # Scala 2: an untyped `val x = wire[T]` in a class/object fails with "recursive value x needs type" (Hearth reads
-    # the enclosing scope's member types eagerly, docs/research/hearth-bug-scala2-untyped-val-enclosing-scope.md): the
-    # ported cases get the type ascription, as in the rest of kindlings-di's tests.
+    # Scala 2: untyped members whose `wire` calls need each other (`lazy val a = wire[A]; lazy val b = wire[B]`) fail -
+    # while one is typed it is not a candidate for the other
+    # (docs/research/hearth-bug-scala2-untyped-val-enclosing-scope.md): the ported cases get the type ascriptions.
     src = re.sub(r'(?m)^(\s*(?:private )?(?:lazy val|val|def) [A-Za-z0-9_]+(?:\([^)]*\))*) = (wire|wireRec)\[(.+)\][ \t]*$', r'\1: \3 = \2[\3]', src)
     for old, new in ascriptions:
         src = src.replace(old, new)

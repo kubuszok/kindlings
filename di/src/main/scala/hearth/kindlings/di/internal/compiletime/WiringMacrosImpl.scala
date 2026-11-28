@@ -191,8 +191,8 @@ private[di] trait WiringMacrosImpl
     // boundary before any method means there are no parameters at all).
     var parametersPending = parameters.nonEmpty
     val scopes = enclosingScope.iterator.flatMap {
-      case enc: Enclosure.Class  => scopesForMembers(enc.thisRef, enc.members, declaredInSelfTypedClass(enc))
-      case enc: Enclosure.Object => scopesForMembers(Some(enc.thisRef), enc.members, None)
+      case enc: Enclosure.Class  => scopesForMembers(enc.thisRef, enc.members)
+      case enc: Enclosure.Object => scopesForMembers(Some(enc.thisRef), enc.members)
       case enc: Enclosure.Method =>
         val locals = enc.localValues.map(lv => Candidate(lv.name, lv.ref))
         if (parametersPending) {
@@ -216,41 +216,14 @@ private[di] trait WiringMacrosImpl
     */
   private def scopesForMembers(
       self: Option[Expr_??],
-      members: List[Method],
-      declaredNames: Option[Set[String]]
+      members: List[Method]
   ): List[List[Candidate]] =
     self.toList.flatMap { s =>
-      val (declaredMembers, inheritedMembers) =
-        members.partition(m => m.isDeclared || declaredNames.exists(_.contains(m.name)))
+      val (declaredMembers, inheritedMembers) = members.partition(_.isDeclared)
       val declared = membersAsValues(s, declaredMembers)
       val inherited = membersAsValues(s, inheritedMembers)
       List(declared, inherited ++ declared.flatMap(expandIfModule), inherited.flatMap(expandIfModule))
     }
-
-  /** The names of the members declared in an enclosing class with a self-type (`trait M { this: P => ... }`), when
-    * Hearth's `Method.isDeclared` cannot tell them apart: on Scala 2 the enclosing class's members are listed on its
-    * self type (`M with P`, so that the members `P` provides are visible), a refinement that declares nothing itself.
-    * The declared members are then read off the class among its base classes. `None` when `isDeclared` already finds
-    * declared members (always on Scala 3, which lists the members on the class itself), or no such base class exists.
-    * See `docs/research/hearth-gap-scala2-self-typed-enclosure-is-declared.md`.
-    */
-  private def declaredInSelfTypedClass(enc: Enclosure.Class): Option[Set[String]] =
-    if (enc.thisRef.isEmpty || enc.members.exists(_.isDeclared)) None
-    else
-      enc.fullName.flatMap { fullName =>
-        import enc.tpe.Underlying as T
-        Type[T].baseClasses.collectFirst {
-          case base if isClassNamed(base, fullName) && !(base.Underlying =:= Type[T]) =>
-            import base.Underlying as B
-            Class[B].unsortedMethods.collect { case m if m.isDeclared => m.name }.toSet
-        }
-      }
-
-  /** `fqcn` throws for the `NoType` base type of the refinement class itself, which is not the class looked for. */
-  private def isClassNamed(tpe: ??, fullName: String): Boolean = {
-    import tpe.Underlying as B
-    scala.util.Try(Type.fqcn[B] == fullName).getOrElse(false)
-  }
 
   /** If `value`'s type is annotated with [[Module]] (or inherits such a type), expose its public parameterless members
     * as candidate values read off `value`.

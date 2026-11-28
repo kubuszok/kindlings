@@ -403,9 +403,11 @@ To also see the full generation log (the resolution logic **and** the generated 
   the call site are discovered on Scala 2 only.
 - Only the **immediately**-enclosing class exposes a usable `this`; members of *outer* enclosing classes are not
   reachable (enclosing **objects** always are, since they have a stable path).
-- **Scala 2: annotate the members holding a `wire`.** On Scala 2.13 `val c = wire[C]` (or `def make(b: B) = wire[D]`)
-  without a type fails with `recursive value c needs type`: write `val c: C = wire[C]`. macwire's examples leave the
-  type out; Kindlings reads the enclosing scope through Hearth, which forces those types on Scala 2.
+- **Scala 2: annotate members that are wired from each other.** On Scala 2.13 an untyped `val c = wire[C]` (or
+  `def make(b: B) = wire[D]`) works, but untyped members whose `wire` calls depend on each other
+  (`lazy val a = wire[A]; lazy val b = wire[B]` with `B(a: A)`) do not: while one of them is being typed it is not a
+  candidate for the other (`Cannot find a value of type: [A]`, `recursive lazy value a needs type`). Write the types
+  (`lazy val a: A = wire[A]`). macwire reads the type of such a member from its `wire[X]` call without typing it.
 - **Not candidates (macwire: candidates):** members brought in by an `import`, constructor parameters of the enclosing
   class that are not `val`s, values bound by a pattern, local `val`s of a nested block (`if` branches), and on Scala 3
   any local `val`.
