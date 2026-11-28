@@ -16,6 +16,7 @@ object Runtime {
 }
 
 object Repro {
+
   /** `Runtime.inst[Alg]((af: Alg[W.WCtor]) => af)`, quoted with Alg as a `Type.CtorK1`. */
   def quoted[Alg[_[_]]]: String = macro ReproMacros.quotedImpl[Alg]
 
@@ -47,13 +48,15 @@ trait ReproImpl { this: hearth.MacroCommons =>
     implicit val AnyT: Type[Any] = Type.of[Any]
     implicit val WC: Type.Ctor1[W.WCtor] = mkWCtor
     implicit val AlgW: Type[Alg[W.WCtor]] = ctor.apply[W.WCtor]
-    val ai = AnonymousInstance.parse[Alg[W.WCtor]].toEither.fold(e => Environment.reportErrorAndAbort(e.toString), identity)
+    val ai =
+      AnonymousInstance.parse[Alg[W.WCtor]].toEither.fold(e => Environment.reportErrorAndAbort(e.toString), identity)
     val overrides: Map[UntypedMethod, OverrideBody] = ai.mustOverride.map { cm =>
       cm.method.asUntyped -> new OverrideBody {
         def apply(octx: OverrideContext): Expr_?? = Expr.quote(null.asInstanceOf[Any]).as_??
       }
     }.toMap
-    val built = ai.construct(None, Map.empty, overrides).fold(e => Environment.reportErrorAndAbort(e.toString), identity)
+    val built =
+      ai.construct(None, Map.empty, overrides).fold(e => Environment.reportErrorAndAbort(e.toString), identity)
     Environment.reportInfo(built.prettyPrint)
     built.upcast[Any]
   }

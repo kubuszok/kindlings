@@ -14,6 +14,9 @@ object Repro {
 
 class ReproMacros(q: Quotes) extends hearth.MacroCommonsScala3(using q) with ReproImpl
 object ReproMacros {
-  def forwardImpl[A](src: scala.quoted.Expr[A], cast: Boolean)(using q: Quotes, A: scala.quoted.Type[A]): scala.quoted.Expr[A] =
+  def forwardImpl[A](src: scala.quoted.Expr[A], cast: Boolean)(using
+      q: Quotes,
+      A: scala.quoted.Type[A]
+  ): scala.quoted.Expr[A] =
     new ReproMacros(q).forward[A](src, cast)
 }
