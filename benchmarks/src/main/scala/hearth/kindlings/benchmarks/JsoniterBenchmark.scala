@@ -61,6 +61,8 @@ class JsoniterReadBenchmark {
   private var personBytes: Array[Byte] = _
   private var simpleADTBytes: Array[Byte] = _
   private var eventBytes: Array[Byte] = _
+  private var discriminatorSimpleADTBytes: Array[Byte] = _
+  private var discriminatorEventBytes: Array[Byte] = _
 
   @Setup(Level.Trial)
   def setup(): Unit = {
@@ -68,6 +70,11 @@ class JsoniterReadBenchmark {
     personBytes = writeToArray(BenchmarkData.person)(KindlingsJsoniterInstances.personSemiAutoCodec)
     simpleADTBytes = writeToArray(BenchmarkData.simpleADT)(KindlingsJsoniterInstances.simpleADTSemiAutoCodec)
     eventBytes = writeToArray(BenchmarkData.event)(KindlingsJsoniterInstances.eventSemiAutoCodec)
+    // jsoniter-scala's default ADT encoding (a "type" discriminator) differs from Kindlings' default (a wrapper object):
+    // each codec reads JSON in its own format, and the discriminator-config Kindlings codecs read jsoniter-scala's.
+    discriminatorSimpleADTBytes =
+      writeToArray(BenchmarkData.simpleADT)(OriginalJsoniterSemiAutoInstances.simpleADTCodec)
+    discriminatorEventBytes = writeToArray(BenchmarkData.event)(OriginalJsoniterSemiAutoInstances.eventCodec)
   }
 
   @Benchmark def kindlingsSemiAutoSimpleCC(): SimpleCC =
@@ -95,7 +102,10 @@ class JsoniterReadBenchmark {
     readFromArray(simpleADTBytes)(KindlingsJsoniterInstances.simpleADTAutoCodec)
 
   @Benchmark def originalSemiAutoSimpleADT(): SimpleADT =
-    readFromArray(simpleADTBytes)(OriginalJsoniterSemiAutoInstances.simpleADTCodec)
+    readFromArray(discriminatorSimpleADTBytes)(OriginalJsoniterSemiAutoInstances.simpleADTCodec)
+
+  @Benchmark def kindlingsDiscriminatorSimpleADT(): SimpleADT =
+    readFromArray(discriminatorSimpleADTBytes)(KindlingsJsoniterInstances.simpleADTDiscriminatorCodec)
 
   @Benchmark def kindlingsSemiAutoEvent(): Event =
     readFromArray(eventBytes)(KindlingsJsoniterInstances.eventSemiAutoCodec)
@@ -104,5 +114,8 @@ class JsoniterReadBenchmark {
     readFromArray(eventBytes)(KindlingsJsoniterInstances.eventAutoCodec)
 
   @Benchmark def originalSemiAutoEvent(): Event =
-    readFromArray(eventBytes)(OriginalJsoniterSemiAutoInstances.eventCodec)
+    readFromArray(discriminatorEventBytes)(OriginalJsoniterSemiAutoInstances.eventCodec)
+
+  @Benchmark def kindlingsDiscriminatorEvent(): Event =
+    readFromArray(discriminatorEventBytes)(KindlingsJsoniterInstances.eventDiscriminatorCodec)
 }
