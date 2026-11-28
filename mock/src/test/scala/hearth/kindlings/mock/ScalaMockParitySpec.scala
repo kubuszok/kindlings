@@ -129,6 +129,17 @@ final class ScalaMockParitySpec extends MacroSuite {
       a.identity(42) ==> 43
       ctx.verifyExpectations()
     }
+
+    test("mock an embedded trait (members typed with an inner trait of the mocked trait)") {
+      implicit val ctx: MockContext = new MockContext
+      val m = Mock.mock[WithEmbedded]
+      val e = Mock.mock[m.Embedded]
+      val _ = ctx.expecting("referencesEmbedded").returning(e)
+      val _ = ctx.expecting("m", 42, 1.23).returning("a return value")
+      assert(m.referencesEmbedded() eq e)
+      e.m(42, 1.23) ==> "a return value"
+      ctx.verifyExpectations()
+    }
   }
 
   group("ScalaMock ReturnTest / OrderingTest") {
