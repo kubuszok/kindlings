@@ -79,6 +79,11 @@ object JuCases {
       JoCodecs(JuOptimized.defaultsJavaEnums, JuRuntime.defaults.javaEnums, JuUpstream.defaults.javaEnums)
     def javaEnumTop: JoCodecs[java.util.concurrent.TimeUnit] =
       JoCodecs(JuOptimized.defaultsJavaEnumTop, JuRuntime.defaults.javaEnumTop, JuUpstream.defaults.javaEnumTop)
+    def nestedJavaEnumTop: JoCodecs[java.lang.Thread.State] = JoCodecs(
+      JuOptimized.defaultsNestedJavaEnumTop,
+      JuRuntime.defaults.nestedJavaEnumTop,
+      JuUpstream.defaults.nestedJavaEnumTop
+    )
     def javaEnumMap: JoCodecs[Map[java.util.concurrent.TimeUnit, Int]] =
       JoCodecs(JuOptimized.defaultsJavaEnumMap, JuRuntime.defaults.javaEnumMap, JuUpstream.defaults.javaEnumMap)
     def enums: JoCodecs[JUEnums] =

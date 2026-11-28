@@ -80,6 +80,7 @@ final class JsoniterUpstreamSpecOracleSpec extends MacroSuite {
     test("uuidMap")(check(JuCases.defaults.uuidMap, JuSamples.uuidMap)())
     test("javaEnums")(check(JuCases.defaults.javaEnums, JuSamples.javaEnums)())
     test("javaEnumTop")(check(JuCases.defaults.javaEnumTop, JuSamples.javaEnumTop)())
+    test("nestedJavaEnumTop")(check(JuCases.defaults.nestedJavaEnumTop, JuSamples.nestedJavaEnumTop)())
     test("javaEnumMap")(check(JuCases.defaults.javaEnumMap, JuSamples.javaEnumMap)())
     test("enums")(check(JuCases.defaults.enums, JuSamples.enums)())
     test("celestialList")(check(JuCases.defaults.celestialList, JuSamples.celestialList)())
@@ -811,23 +812,16 @@ final class JsoniterUpstreamSpecOracleSpec extends MacroSuite {
   }
 
   group("gaps") {
-    // Hearth (Scala 2) reports the case field of a back-quoted name which starts or ends with a space (upstream's
-    // `Operators` fixture: \` =<>!#%^&|*/\\~+-:$ \`) under another name than its constructor parameter, so the
-    // field is not found. See docs/research/hearth-findings-jsoniter-parity-2026-11.md (6).
-    test("a field name which starts or ends with a space is not derivable on Scala 2") {
-      val errors =
-        compileErrors("hearth.kindlings.jsoniterderivation.KindlingsJsonValueCodec.derived[JUSpacedName]")
-      assertEquals(errors.contains("should be defined as 'val' or 'var'"), !JoScalaVersion.isScala3, errors)
-    }
-  }
-
-  group("gaps (continued)") {
-    // Hearth (Scala 3) fails on a Java enum nested in a Java class (upstream's `Levels.InnerLevel` fixture). See
-    // docs/research/hearth-findings-jsoniter-parity-2026-11.md (3).
-    test("a Java enum nested in a Java class is not derivable on Scala 3") {
-      val errors =
-        compileErrors("hearth.kindlings.jsoniterderivation.KindlingsJsonValueCodec.derived[java.lang.Thread.State]")
-      assertEquals(errors.contains("expected a term symbol"), JoScalaVersion.isScala3, errors)
+    // Case classes nested in a trait, with default values (jsoniter-scala issue 1245): derived on Scala 2.13, but on
+    // Scala 3 Hearth's `Type.companionObject` of such a class throws (asked by the value-type providers of the
+    // integrations on this module's classpath). See docs/research/hearth-findings-jsoniter-parity-2026-11.md (2).
+    test("case classes nested in a trait, with default values, are not derivable on Scala 3") {
+      val user =
+        compileErrors("hearth.kindlings.jsoniterderivation.KindlingsJsonValueCodec.derived[JUNestedDefaults.User]")
+      assertEquals(user.contains("JUNestedDefaults.this.User"), JoScalaVersion.isScala3, user)
+      val box =
+        compileErrors("hearth.kindlings.jsoniterderivation.KindlingsJsonValueCodec.derived[JUNestedDefaults.Box[Int]]")
+      assertEquals(box.contains("JUNestedDefaults.this.Box"), JoScalaVersion.isScala3, box)
     }
   }
 

@@ -188,6 +188,9 @@ object JuSamples {
     """{"l":"SECONDS"}"""
   )
   val javaEnumTop: JoSamples[TimeUnit] = s(TimeUnit.HOURS)(""""HOUR"""", """"hours"""", "null", "0")
+  // upstream's fixture is a Java enum nested in a Java class of its tests (`Levels.InnerLevel`)
+  val nestedJavaEnumTop: JoSamples[java.lang.Thread.State] =
+    s(java.lang.Thread.State.NEW, java.lang.Thread.State.BLOCKED)(""""WAITING"""", """"waiting"""", "null")
   val javaEnumMap: JoSamples[Map[TimeUnit, Int]] = s(Map(TimeUnit.HOURS -> 0))("""{"HOUR":0}""", """{"":0}""")
 
   // enumerations

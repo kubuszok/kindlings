@@ -181,6 +181,8 @@ object JuRuntime {
     lazy val javaEnums: JsonValueCodec[JUJavaEnums] = KindlingsJsonValueCodec.derived[JUJavaEnums]
     lazy val javaEnumTop: JsonValueCodec[java.util.concurrent.TimeUnit] =
       KindlingsJsonValueCodec.derived[java.util.concurrent.TimeUnit]
+    lazy val nestedJavaEnumTop: JsonValueCodec[java.lang.Thread.State] =
+      KindlingsJsonValueCodec.derived[java.lang.Thread.State]
     lazy val javaEnumMap: JsonValueCodec[Map[java.util.concurrent.TimeUnit, Int]] =
       KindlingsJsonValueCodec.derived[Map[java.util.concurrent.TimeUnit, Int]]
     lazy val enums: JsonValueCodec[JUEnums] = KindlingsJsonValueCodec.derived[JUEnums]

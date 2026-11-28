@@ -84,6 +84,8 @@ object JuOptimized {
     KindlingsJsonValueCodec.derived[JUJavaEnums](using JsoniterConfig.jsoniterScalaDefaults)
   lazy val defaultsJavaEnumTop: JsonValueCodec[java.util.concurrent.TimeUnit] =
     KindlingsJsonValueCodec.derived[java.util.concurrent.TimeUnit](using JsoniterConfig.jsoniterScalaDefaults)
+  lazy val defaultsNestedJavaEnumTop: JsonValueCodec[java.lang.Thread.State] =
+    KindlingsJsonValueCodec.derived[java.lang.Thread.State](using JsoniterConfig.jsoniterScalaDefaults)
   lazy val defaultsJavaEnumMap: JsonValueCodec[Map[java.util.concurrent.TimeUnit, Int]] =
     KindlingsJsonValueCodec.derived[Map[java.util.concurrent.TimeUnit, Int]](using JsoniterConfig.jsoniterScalaDefaults)
   lazy val defaultsEnums: JsonValueCodec[JUEnums] =
