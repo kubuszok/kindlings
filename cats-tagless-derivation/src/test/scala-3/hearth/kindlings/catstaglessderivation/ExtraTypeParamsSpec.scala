@@ -7,7 +7,9 @@ import hearth.MacroSuite
 import scala.util.Try
 
 /** cats-tagless' `autoFunctorKTests` / `autoInvariantKTests` "Alg with extra type parameters": a type lambda over the
-  * effect works on Scala 3 (on Scala 2 it is a Hearth gap, see `KnownGapsSpec`).
+  * effect, and a named alias from the expected type (Scala 3 infers its dealiased lambda), work on Scala 3. The alias
+  * as the explicit type argument is a Hearth gap on Scala 3 (`KnownGapsSpec`); on Scala 2 it is the form that works
+  * (`ExtraTypeParamsScala2Spec`).
   */
 final class ExtraTypeParamsSpec extends MacroSuite {
   import UpstreamAlgebras.*
@@ -28,5 +30,11 @@ final class ExtraTypeParamsSpec extends MacroSuite {
     invariantK
       .imapK(tryAlg)(fk)(new FunctionK[Option, Try] { def apply[A](fa: Option[A]): Try[A] = Try(fa.get) })
       .a(6) ==> Some("6")
+  }
+
+  test("Alg with extra type parameters through a named alias, from the expected type (AlgWithExtraTPString)") {
+    val functorK: FunctorK[AlgWithExtraTPString] = KindlingsFunctorK.derived
+    val tryAlg: AlgWithExtraTPString[Try] = new AlgWithExtraTP[Try, String] { def a(i: Int) = Try(i.toString) }
+    functorK.mapK(tryAlg)(fk).a(12) ==> Some("12")
   }
 }
