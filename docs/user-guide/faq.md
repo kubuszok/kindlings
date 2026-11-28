@@ -143,11 +143,10 @@ level or inside an `object` (e.g. the suite's companion object) instead.
 
 ## Why does Scala 2.13 fail with "Internal error: unable to find the outer accessor symbol of class X"?
 
-A known Hearth bug (see `docs/research/hearth-bug-scala2-singleton-this-prefix.md` in the repository): deriving a
-decoder or codec for a sealed trait declared inside a **class** whose case object lives in the trait's companion
-(`object Shape { case object Empty extends Shape }`) fails on Scala 2.13. Encoders are not affected. Declare the
-hierarchy at the top level or inside an `object` (e.g. the suite's companion object), or put the case object next to
-the trait instead of in its companion.
+A Hearth bug, fixed after Kindlings 0.4.0: deriving a decoder or codec for a sealed trait declared inside a **class**
+whose case object lives in the trait's companion (`object Shape { case object Empty extends Shape }`) failed on Scala
+2.13 (encoders were not affected). On 0.4.0, declare the hierarchy at the top level or inside an `object` (e.g. the
+suite's companion object), or put the case object next to the trait instead of in its companion.
 
 ## Why does Scala 3 say that a JDK enum "is not sealed, not an enumeration, and not a union type"?
 
