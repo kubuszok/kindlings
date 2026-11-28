@@ -1,7 +1,7 @@
 package hearth.kindlings.benchmarks
 
 import hearth.kindlings.circederivation.{KindlingsDecoder, KindlingsEncoder}
-import hearth.kindlings.jsoniterderivation.KindlingsJsonValueCodec
+import hearth.kindlings.jsoniterderivation.{JsoniterConfig, KindlingsJsonValueCodec}
 import hearth.kindlings.fastshowpretty.FastShowPretty
 import io.circe.{Decoder, Encoder}
 import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
@@ -61,6 +61,16 @@ object KindlingsJsoniterInstances {
   val personAutoCodec: KindlingsJsonValueCodec[Person] = KindlingsJsonValueCodec.derived[Person]
   val eventAutoCodec: KindlingsJsonValueCodec[Event] = KindlingsJsonValueCodec.derived[Event]
   val simpleADTAutoCodec: KindlingsJsonValueCodec[SimpleADT] = KindlingsJsonValueCodec.derived[SimpleADT]
+
+  // jsoniter-scala's default ADT encoding (`JsonCodecMaker.make`: a "type" discriminator), to read the same JSON
+  val simpleADTDiscriminatorCodec: JsonValueCodec[SimpleADT] = {
+    implicit val config: JsoniterConfig = JsoniterConfig.default.withDiscriminator("type")
+    KindlingsJsonValueCodec.derived[SimpleADT]
+  }
+  val eventDiscriminatorCodec: JsonValueCodec[Event] = {
+    implicit val config: JsoniterConfig = JsoniterConfig.default.withDiscriminator("type")
+    KindlingsJsonValueCodec.derived[Event]
+  }
 }
 
 object KindlingsFastShowPrettyInstances {
