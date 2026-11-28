@@ -10,7 +10,6 @@ import hearth.fp.effect.*
   */
 private[compiletime] trait CatsDerivationErrorSupport
     extends hearth.kindlings.derivation.compiletime.MethodFolds
-    with hearth.kindlings.derivation.compiletime.JavaEnumSupport
     with hearth.kindlings.derivation.compiletime.CaseFieldValuesSupport {
   this: MacroCommons =>
 
@@ -45,7 +44,7 @@ private[compiletime] trait CatsDerivationErrorSupport
 
   /** Parses `A` as an enum or fails the derivation with [[CatsDerivationError.CannotParseEnum]]. */
   final protected def parseEnumMIO[A: Type](label: => String): MIO[Enum[A]] =
-    parseEnum[A].toEither match {
+    Enum.parse[A].toEither match {
       case Right(e)  => MIO.pure(e)
       case Left(err) => failDerivation(CannotParseEnum(label, err.toString))
     }

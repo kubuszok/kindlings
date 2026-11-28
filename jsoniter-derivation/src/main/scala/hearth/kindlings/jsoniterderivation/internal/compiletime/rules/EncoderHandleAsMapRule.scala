@@ -487,7 +487,7 @@ trait EncoderHandleAsMapRuleImpl {
                   scalaEnumerationKeyEncoder[K]
                 case _ =>
                   // 4. Enum (all case objects) — write case name as key
-                  parseEnum[K].toOption match {
+                  Enum.parse[K].toOption match {
                     case Some(enumm) =>
                       val childrenList = StableChildrenOrder.directChildren(EncoderHandleAsMapRuleImpl.this)(enumm)
                       val allCaseObjects = Type[K].isEnumeration || isJavaEnumType[K] || childrenList.forall {

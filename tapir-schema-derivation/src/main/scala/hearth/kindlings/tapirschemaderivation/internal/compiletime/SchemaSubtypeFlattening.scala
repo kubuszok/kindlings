@@ -14,7 +14,7 @@ import hearth.kindlings.derivation.compiletime.StableChildrenOrder
   * Hearth's `Enum.directChildren` returns the direct children on Scala 3 but the leaves on Scala 2, so the
   * intermediates are recovered from the leaves' base classes (on both).
   */
-trait SchemaSubtypeFlattening extends hearth.kindlings.derivation.compiletime.JavaEnumSupport {
+trait SchemaSubtypeFlattening {
   this: MacroCommons & StdExtensions & JsonSchemaConfigs =>
 
   sealed trait SubtypeEntry
@@ -50,7 +50,7 @@ trait SchemaSubtypeFlattening extends hearth.kindlings.derivation.compiletime.Ja
   private def isNestedSum(tpe: ??): Boolean = {
     import tpe.Underlying as C
     Type[C].isSealed && !Type[C].isObject && !Type[C].isVal && !Type[C].isJavaEnum && !Type[C].isEnumeration &&
-    SingletonValue.unapply(Type[C]).isEmpty && parseEnum[C].toOption.isDefined
+    SingletonValue.unapply(Type[C]).isEmpty && Enum.parse[C].toOption.isDefined
   }
 
   private def dedupe(entries: List[(String, ??)]): List[(String, ??)] =
@@ -67,7 +67,7 @@ trait SchemaSubtypeFlattening extends hearth.kindlings.derivation.compiletime.Ja
     def expand(children: List[(String, ??)]): List[(String, ??)] = children.flatMap { case entry @ (_, child) =>
       import child.Underlying as C
       if (isNestedSum(child))
-        parseEnum[C].toOption match {
+        Enum.parse[C].toOption match {
           case Some(nested) =>
             expand(StableChildrenOrder.directChildren(SchemaSubtypeFlattening.this)(nested).map { case (n, c) =>
               (n, c.Underlying.as_??)
