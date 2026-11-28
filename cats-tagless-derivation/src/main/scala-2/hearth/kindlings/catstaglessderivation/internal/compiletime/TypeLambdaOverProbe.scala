@@ -33,12 +33,4 @@ private[compiletime] object TypeLambdaOverProbe {
     case _ => throw new IllegalStateException("TypeLambdaOverProbe: expected Scala 2 macro commons")
   }
 
-  /** `T` of a by-name type `=> T` (the type itself otherwise). */
-  def byNameUnderlying(commons: hearth.MacroCommons)(tpe: Any): Any = commons match {
-    case scala2: hearth.MacroCommonsScala2 =>
-      val c = scala2.c
-      val t = tpe.asInstanceOf[c.Type]
-      if (t.typeSymbol == c.universe.definitions.ByNameParamClass) t.typeArgs.head else t
-    case _ => tpe
-  }
 }

@@ -25,14 +25,4 @@ private[compiletime] object TypeLambdaOverProbe {
     case _ => throw new IllegalStateException("TypeLambdaOverProbe: expected Scala 3 macro commons")
   }
 
-  /** `T` of a by-name type `=> T` (the type itself otherwise). */
-  def byNameUnderlying(commons: hearth.MacroCommons)(tpe: Any): Any = commons match {
-    case scala3: hearth.MacroCommonsScala3 =>
-      import scala3.quotes.reflect.*
-      tpe.asInstanceOf[TypeRepr] match {
-        case ByNameType(underlying) => underlying
-        case other                  => other
-      }
-    case _ => tpe
-  }
 }
