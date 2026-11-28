@@ -263,6 +263,9 @@ object JuRuntime {
       KindlingsJsonValueCodec.derived[JUSharedEmptyMutableDefaults]
     lazy val polymorphicDefaults: JsonValueCodec[JUPolymorphicDefaults[Int, String]] =
       KindlingsJsonValueCodec.derived[JUPolymorphicDefaults[Int, String]]
+    lazy val nestedUser: JsonValueCodec[JUNestedDefaults.User] = KindlingsJsonValueCodec.derived[JUNestedDefaults.User]
+    lazy val nestedBox: JsonValueCodec[JUNestedDefaults.Box[Int]] =
+      KindlingsJsonValueCodec.derived[JUNestedDefaults.Box[Int]]
     lazy val iterablesWithDefaults: JsonValueCodec[JUIterablesWithDefaults] =
       KindlingsJsonValueCodec.derived[JUIterablesWithDefaults]
     lazy val transient: JsonValueCodec[JUTransient] = KindlingsJsonValueCodec.derived[JUTransient]

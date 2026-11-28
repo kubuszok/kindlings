@@ -68,6 +68,7 @@ spec_groups = [
       ("defaults", "JUDefaults"), ("defaults2", "JUDefaults2"), ("defaults3", "JUDefaults3"),
       ("sharedEmptyMutableDefaults", "JUSharedEmptyMutableDefaults"),
       ("polymorphicDefaults", "JUPolymorphicDefaults[Int, String]"),
+      ("nestedUser", "JUNestedDefaults.User"), ("nestedBox", "JUNestedDefaults.Box[Int]"),
       ("iterablesWithDefaults", "JUIterablesWithDefaults"), ("transient", "JUTransient"),
       ("noneValues", "JUNoneValues"), ("noneValuesList", "List[JUNoneValues]"), ("skipUnknown", "JUSkipUnknown"),
       ("required32", "JURequired32"), ("requiredAfterOptional", "JURequiredAfterOptionalFields"),
