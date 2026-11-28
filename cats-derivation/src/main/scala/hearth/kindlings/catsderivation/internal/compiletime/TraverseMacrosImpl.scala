@@ -227,7 +227,7 @@ trait TraverseMacrosImpl extends CatsDerivationTimeout with CatsDerivationErrorS
                 }
               }
             case Left(_) =>
-              parseEnum[F[Any]].toEither match {
+              Enum.parse[F[Any]].toEither match {
                 case Left(reason2) =>
                   failDerivation(
                     CatsDerivationError.CannotParseEnum(

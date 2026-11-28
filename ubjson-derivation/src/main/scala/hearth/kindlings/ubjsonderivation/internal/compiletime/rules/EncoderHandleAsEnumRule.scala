@@ -17,7 +17,7 @@ trait EncoderHandleAsEnumRuleImpl {
 
     def apply[A: EncoderCtx]: MIO[Rule.Applicability[Expr[Unit]]] =
       Log.info(s"Attempting to handle ${Type[A].prettyPrint} as an enum") >> {
-        parseEnum[A].toEither match {
+        Enum.parse[A].toEither match {
           case Right(enumm) =>
             // Note: caching is handled by deriveEncoderRecursively
             encodeEnumCases[A](enumm).map(Rule.matched)
