@@ -183,6 +183,12 @@ trait DecoderAbsentFieldSupport {
   private def independentDefault[Field: Type](param: Parameter): Option[Expr[Field]] =
     parameterDefault(param, Map.empty).map(_.value.asInstanceOf[Expr[Field]])
 
+  @scala.annotation.nowarn("msg=is never used")
+  private def isOptionField[Field: Type]: Boolean = Type[Field] match {
+    case IsOption(_) => true
+    case _           => false
+  }
+
   /** Whether the field's type is a collection or a map (decoded as a JSON array/object), not a `String`. */
   @scala.annotation.nowarn("msg=is never used")
   private def isCollectionField[Field: Type]: Boolean =
@@ -254,20 +260,23 @@ trait DecoderAbsentFieldSupport {
         }
       case Left(_) =>
         val emptyAsDefault: Expr[JsonReader] => Expr[Field] = default match {
-          case Some(d) if isCollectionField[Field] =>
+          // (an `Option` is not an empty collection here: `emptyAsDefault` never replaced it)
+          case Some(d) if isCollectionField[Field] && !isOptionField[Field] =>
+            // `JsoniterDerivationUtils.isEmptyValue`, not `emptyAsDefault`: no thunk of the default per decode
             evaluatedConfig.map(_.emptyCollectionsAsDefault) match {
               case Some(true) =>
                 (reader: Expr[JsonReader]) =>
-                  Expr.quote(
-                    JsoniterDerivationUtils.emptyAsDefault[Field](Expr.splice(decode(reader)), Expr.splice(d))
-                  )
+                  Expr.quote {
+                    val decoded = Expr.splice(decode(reader))
+                    if (JsoniterDerivationUtils.isEmptyValue(decoded)) Expr.splice(d) else decoded
+                  }
               case Some(false) => decode
               case None        =>
                 (reader: Expr[JsonReader]) =>
                   Expr.quote {
                     val decoded = Expr.splice(decode(reader))
-                    if (Expr.splice(config).emptyCollectionsAsDefault)
-                      JsoniterDerivationUtils.emptyAsDefault[Field](decoded, Expr.splice(d))
+                    if (Expr.splice(config).emptyCollectionsAsDefault && JsoniterDerivationUtils.isEmptyValue(decoded))
+                      Expr.splice(d)
                     else decoded
                   }
             }
