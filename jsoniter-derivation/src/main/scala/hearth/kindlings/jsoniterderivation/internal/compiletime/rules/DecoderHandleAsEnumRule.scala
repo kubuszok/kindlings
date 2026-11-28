@@ -112,7 +112,15 @@ trait DecoderHandleAsEnumRuleImpl {
                       else Expr.splice(elseExpr)
                     }
                 }
-              val stringDispatchers = allDispatchers.toList.flatMap(_._3)
+              val stringLeaves = allDispatchers.toList.flatMap(_._3)
+              val stringDispatchers: List[(Expr[String], Expr[JsonReader], Expr[A]) => Expr[A]] =
+                stringLeaves.map { case (leafName, value) =>
+                  (typeName: Expr[String], _: Expr[JsonReader], elseExpr: Expr[A]) =>
+                    Expr.quote {
+                      if (Expr.splice(leafName) == Expr.splice(typeName)) Expr.splice(value)
+                      else Expr.splice(elseExpr)
+                    }
+                }
               val enumIdDispatchers = allDispatchers.toList.flatMap(_._4)
 
               implicit val IntT: Type[Int] = CTypes.Int
@@ -306,16 +314,31 @@ trait DecoderHandleAsEnumRuleImpl {
                         }
                     }
                     stringFn match {
-                      case Some(strings) =>
+                      case Some(_) =>
                         val readsStrings =
                           (c.discriminatorFieldName.isEmpty && !c.circeLikeObjectEncoding) ||
                             (allCaseObjects && c.enumAsStrings)
                         val onString: Expr[A] =
-                          if (readsStrings) Expr.quote {
-                            Expr.splice(dctx.reader).rollbackToken()
-                            JsoniterDerivationUtils.readEnumAsString[A](Expr.splice(dctx.reader))(Expr.splice(strings))
-                          }
-                          else if (c.discriminatorFieldName.isEmpty)
+                          if (readsStrings) {
+                            // As `JsonCodecMaker`: the name is read into the reader's char buffer and compared in
+                            // place (no `String`, no dispatch function).
+                            val reader = dctx.reader
+                            def dispatch(nameLen: Expr[Int]): Expr[A] =
+                              stringLeaves.foldRight(wrapperError(Expr.quote(null: String))) {
+                                case ((leafName, value), elseExpr) =>
+                                  Expr.quote {
+                                    if (
+                                      Expr.splice(reader).isCharBufEqualsTo(Expr.splice(nameLen), Expr.splice(leafName))
+                                    ) Expr.splice(value)
+                                    else Expr.splice(elseExpr)
+                                  }
+                              }
+                            Expr.quote {
+                              Expr.splice(reader).rollbackToken()
+                              val nameLen = Expr.splice(reader).readStringAsCharBuf()
+                              Expr.splice(dispatch(Expr.quote(nameLen)))
+                            }
+                          } else if (c.discriminatorFieldName.isEmpty)
                             Expr.quote(Expr.splice(dctx.reader).decodeError(Expr.splice(Expr(objectOnlyError))): A)
                           else Expr.quote(Expr.splice(dctx.reader).decodeError("expected '{'"): A)
                         Expr.quote {
@@ -579,24 +602,15 @@ trait DecoderHandleAsEnumRuleImpl {
     @scala.annotation.nowarn("msg=is never used|unused explicit parameter")
     private def deriveChildDecoderStringEnum[A: DecoderCtx, ChildType: Type](
         childName: String
-    ): MIO[(Expr[String], Expr[JsonReader], Expr[A]) => Expr[A]] = {
+    ): MIO[(Expr[String], Expr[A])] = {
       implicit val JsonReaderT: Type[JsonReader] = CTypes.JsonReader
+      val leafName = enumLeafNameExpr[A, ChildType](childName, dctx.config, dctx.evaluatedConfig)
 
       // Try SingletonValue first — handles Enumeration values, Java enum values, case objects
       SingletonValue.unapply(Type[ChildType]) match {
         case Some(sv) =>
           Log.info(s"Using singleton for string enum child $childName") >>
-            MIO.pure { (typeNameExpr: Expr[String], _: Expr[JsonReader], elseExpr: Expr[A]) =>
-              Expr.quote {
-                if (
-                  Expr.splice(enumLeafNameExpr[A, ChildType](childName, dctx.config, dctx.evaluatedConfig)) == Expr
-                    .splice(typeNameExpr)
-                )
-                  Expr.splice(sv.singletonExpr).asInstanceOf[A]
-                else
-                  Expr.splice(elseExpr)
-              }
-            }
+            MIO.pure((leafName, Expr.quote(Expr.splice(sv.singletonExpr).asInstanceOf[A])))
         case None =>
           // Fall back to CaseClass.construct for zero-arg case classes
           CaseClass.parse[ChildType].toOption match {
@@ -613,18 +627,7 @@ trait DecoderHandleAsEnumRuleImpl {
                 })
               constructMIO.flatMap {
                 case Some(instanceExpr) =>
-                  MIO.pure { (typeNameExpr: Expr[String], _: Expr[JsonReader], elseExpr: Expr[A]) =>
-                    Expr.quote {
-                      if (
-                        Expr.splice(
-                          enumLeafNameExpr[A, ChildType](childName, dctx.config, dctx.evaluatedConfig)
-                        ) == Expr.splice(typeNameExpr)
-                      )
-                        Expr.splice(instanceExpr).asInstanceOf[A]
-                      else
-                        Expr.splice(elseExpr)
-                    }
-                  }
+                  MIO.pure((leafName, Expr.quote(Expr.splice(instanceExpr).asInstanceOf[A])))
                 case None =>
                   val err = CodecDerivationError.CannotConstructType(Type[ChildType].prettyPrint, isSingleton = true)
                   Log.error(err.message) >> MIO.fail(err)
