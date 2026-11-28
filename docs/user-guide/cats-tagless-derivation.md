@@ -89,8 +89,7 @@ Each entry point is an `inline def derived` on Scala 3 and a `def derived` macro
 | Algebras with extra type parameters (`trait Alg[F[_], T]`) | Scala 3: derive for the type lambda `[F[_]] =>> Alg[F, String]`; Scala 2: not yet (Hearth gap) |
 
 Not supported yet (Hearth gaps, see [feature parity](feature-parity.md#cats-tagless-derivation)): algebras refined with
-type members (`Alg[F] { type T = String }`), dependent method types, and on Scala 3 a by-name parameter of a method's own
-type parameter in `SemigroupalK` / `ApplyK`. Not ported: cats-tagless' `Derive.functor` & co. for kind `* -> *` algebras,
+type members (`Alg[F] { type T = String }`) and dependent method types. Not ported: cats-tagless' `Derive.functor` & co. for kind `* -> *` algebras,
 `Derive.const` / `void` / `readerT`, and `Aspect`.
 
 ## Debugging

@@ -232,6 +232,18 @@ final class UpstreamParitySpec extends MacroSuite {
       p.show(Tuple2K[Option, Option, Int](Some(1), None)) ==> "<Some(1)><None>" // Semigroup[String], like cats-tagless
     }
 
+    test("AlgWithConstantReturnTypes: by-name parameter of a method type parameter (defer[A](x: => A))") {
+      val semigroupalK: SemigroupalK[AlgWithConstantReturnTypes] = KindlingsSemigroupalK.derived
+      def alg(offset: Int): AlgWithConstantReturnTypes[Option] = new AlgWithConstantReturnTypes[Option] {
+        def defer[A](x: => A): Option[A] = Some(x)
+        def unsafeRun[A](t: Option[A]): A = t.get
+        def unsafeRunAll[A](t: Option[A]*): Seq[A] = t.map(_.get)
+        def toError(t: Option[Int]): Exception = new Exception(s"${t.map(_ + offset)}")
+      }
+      val p = semigroupalK.productK(alg(0), alg(10))
+      p.defer(1) ==> Tuple2K[Option, Option, Int](Some(1), Some(1))
+    }
+
     test("AutoApplyKTestAlg: EitherT result through its ApplyK") {
       val applyK: ApplyK[AutoApplyKTestAlg] = KindlingsApplyK.derived
       def alg(ok: Boolean): AutoApplyKTestAlg[Option] = new AutoApplyKTestAlg[Option] {

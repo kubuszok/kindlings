@@ -81,14 +81,8 @@ trait TraitAlgebraBodies { this: InvariantKMacrosImpl & MacroCommons & StdExtens
   protected def lambdaOverProbe(tpe: UntypedType): UntypedType =
     TypeLambdaOverProbe(this)(tpe).asInstanceOf[UntypedType]
 
-  /** The type of a parameter without its by-name wrapper. `Parameter.byNameUnderlying` keeps the algebra's own type
-    * parameters unsubstituted (`Alg#F[Unit]` in `Alg[Option]`), while `Parameter.tpe` (`=> Option[Unit]`) has them
-    * substituted, so the wrapper is removed from the latter.
-    */
-  private def paramType(p: Parameter): ?? =
-    if (p.isByName)
-      TypeLambdaOverProbe.byNameUnderlying(this)(p.tpe.Underlying.asUntyped).asInstanceOf[UntypedType].as_??
-    else p.tpe
+  /** The type of a parameter without its by-name wrapper. */
+  private def paramType(p: Parameter): ?? = p.byNameUnderlying.getOrElse(p.tpe)
 
   private lazy val KProbeCtor: Type.Ctor1[CatsTaglessFactories.KProbe] = Type.Ctor1.of[CatsTaglessFactories.KProbe]
   private lazy val KProbeAppliedUntyped: UntypedType = Type.of[CatsTaglessFactories.KProbe[Any]].asUntyped
@@ -461,9 +455,9 @@ trait TraitAlgebraBodies { this: InvariantKMacrosImpl & MacroCommons & StdExtens
               val names = av.totalParameters.flatten.toList.map(_._1)
               val byName = names.zip(args).toMap
               // Cast the arguments of this clause whose type does not conform to the parameter's (transformed,
-              // erased ones; by-name or path-dependent ones Hearth's argument check rejects).
+              // erased ones; path-dependent ones Hearth's argument check rejects).
               val current = av.parameters.flatten.toList.map { case (n, p) =>
-                // What Hearth's argument check expects (for a by-name parameter: its unsubstituted underlying type).
+                // What Hearth's argument check expects (for a by-name parameter: its underlying type).
                 val expected = p.byNameUnderlying.getOrElse(p.tpe)
                 val arg = byName(n)
                 n -> (

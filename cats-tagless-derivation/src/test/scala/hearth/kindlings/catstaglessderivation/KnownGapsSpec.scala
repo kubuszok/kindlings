@@ -25,15 +25,4 @@ final class KnownGapsSpec extends MacroSuite {
   test("an alias of an algebra with extra type parameters (autoFunctorKTests.AlgWithExtraTP) - Hearth gap 5") {
     assertGap(compileErrors("KindlingsFunctorK.derived[UpstreamAlgebras.AlgWithExtraTPString]"))
   }
-
-  test(
-    "by-name parameter of a method type parameter (autoSemigroupalKTests.AlgWithConstantReturnTypes) - Hearth gap 2".ignoreOnScala2_13
-  ) {
-    // Derived on Scala 2.13 (checked below), not on Scala 3.
-    assertGap(compileErrors("KindlingsSemigroupalK.derived[UpstreamAlgebras.AlgWithConstantReturnTypes]"))
-  }
-
-  test("by-name parameter of a method type parameter is derived on Scala 2.13".ignoreOnScala3) {
-    assertEquals(compileErrors("KindlingsSemigroupalK.derived[UpstreamAlgebras.AlgWithConstantReturnTypes]"), "")
-  }
 }

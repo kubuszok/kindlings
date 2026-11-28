@@ -1,0 +1,75 @@
+Hearth 0.4.5-29-g7665242-SNAPSHOT (re-run 2026-11-28; first seen on 0.4.5-18-g99ac2ae-SNAPSHOT); Scala 2.13.18 and 3.8.4
+Build (in this directory): scala-cli --power package macro-<v> --library -o macro-<v>.jar -f && scala-cli compile usage-<v> --jar macro-<v>.jar --dep com.kubuszok::hearth:0.4.5-29-g7665242-SNAPSHOT --repository https://central.sonatype.com/repository/maven-snapshots
+forward = pass OverrideContext.parameters as-is; forwardCasting = cast non-conforming args to p.tpe (as Kindlings does)
+
+===== Scala 2.13.18
+Compiling project (Scala 2.13.18, JVM (22))
+[info] ./usage-2.13/Usage.scala:15:13
+[info] generated: ({
+[info]   new usage.AlgWithDependentType() {
+[info]     override def dependent[A](f: usage.DepFn[A])(out: f.Out): scala.List[scala.Function1[A, f.Out]] = Main.this.src.dependent[A](f)(out)
+[info]   };
+[info]   
+[info] }: usage.AlgWithDependentType)
+[info]   dependent: param `f` expects usage.DepFn[A], override passes f: usage.DepFn[A] (conforms: true)
+[info]   dependent: param `out` expects f.Out, override passes out: f.Out (conforms: true)
+[info]     val a = repro.Repro.forward[AlgWithDependentType](src)
+[info]             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[error] ./usage-2.13/Usage.scala:15:54
+[error] type mismatch;
+[error]  found   : out.type (with underlying type f.Out)
+[error]  required: f.Out
+[error]     val a = repro.Repro.forward[AlgWithDependentType](src)
+[error]                                                      ^
+[info] ./usage-2.13/Usage.scala:16:13
+[info] generated: ({
+[info]   new usage.AlgWithDependentType() {
+[info]     override def dependent[A](f: usage.DepFn[A])(out: f.Out): scala.List[scala.Function1[A, f.Out]] = Main.this.src.dependent[A](f)(out)
+[info]   };
+[info]   
+[info] }: usage.AlgWithDependentType)
+[info]   dependent: param `f` expects usage.DepFn[A], override passes f: usage.DepFn[A] (conforms: true)
+[info]   dependent: param `out` expects f.Out, override passes out: f.Out (conforms: true)
+[info]     val b = repro.Repro.forwardCasting[AlgWithDependentType](src)
+[info]             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[error] ./usage-2.13/Usage.scala:16:61
+[error] type mismatch;
+[error]  found   : out.type (with underlying type f.Out)
+[error]  required: f.Out
+[error]     val b = repro.Repro.forwardCasting[AlgWithDependentType](src)
+[error]                                                             ^
+Error compiling project (Scala 2.13.18, JVM (22))
+Compilation failed
+
+===== Scala 3.8.4
+Downloading https://central.sonatype.com/repository/maven-snapshots/org/scala-lang/scala3-library_3/maven-metadata.xml
+Failed to download https://central.sonatype.com/repository/maven-snapshots/org/scala-lang/scala3-library_3/maven-metadata.xml
+Downloading https://central.sonatype.com/repository/maven-snapshots/org/scala-lang/scala3-library_3/maven-metadata.xml.sha1
+Failed to download https://central.sonatype.com/repository/maven-snapshots/org/scala-lang/scala3-library_3/maven-metadata.xml.sha1
+Downloading https://central.sonatype.com/repository/maven-snapshots/org/scala-lang/scala3-library_3/maven-metadata.xml
+Failed to download https://central.sonatype.com/repository/maven-snapshots/org/scala-lang/scala3-library_3/maven-metadata.xml
+Downloading https://central.sonatype.com/repository/maven-snapshots/org/scala-lang/scala3-library_3/maven-metadata.xml.sha1
+Failed to download https://central.sonatype.com/repository/maven-snapshots/org/scala-lang/scala3-library_3/maven-metadata.xml.sha1
+Downloading https://central.sonatype.com/repository/maven-snapshots/org/scala-lang/scala3-library_3/maven-metadata.xml
+Failed to download https://central.sonatype.com/repository/maven-snapshots/org/scala-lang/scala3-library_3/maven-metadata.xml
+Downloading https://central.sonatype.com/repository/maven-snapshots/org/scala-lang/scala3-library_3/maven-metadata.xml.sha1
+Failed to download https://central.sonatype.com/repository/maven-snapshots/org/scala-lang/scala3-library_3/maven-metadata.xml.sha1
+Compiling project (Scala 3.8.4, JVM (22))
+[error] ./usage-3/Usage.scala:14:13
+[error] Method.fold of dependent returned Left: Argument for parameter `out` of dependent has type out.type, expected f.Out
+[error]   dependent: param `f` expects usage.DepFn[A], override passes f: f.type (conforms: true)
+[error]   dependent: param `out` expects f.Out, override passes out: out.type (conforms: false)
+[error]     val a = repro.Repro.forward[AlgWithDependentType](src)
+[error]             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[error] ./usage-3/Usage.scala:15:13
+[error] Method.fold of dependent threw: scala.quoted.runtime.impl.ExprCastException: 
+[error]   Expected type: scala.collection.immutable.List[scala.Function1[A, f.Out]]
+[error]   Actual type: scala.collection.immutable.List[scala.Function1[A, f.Out]]
+[error]   Expression: usage.Main.src.dependent[A](f)(out.asInstanceOf[f.Out])
+[error] 
+[error]   dependent: param `f` expects usage.DepFn[A], override passes f: f.type (conforms: true)
+[error]   dependent: param `out` expects f.Out, override passes out: out.type (conforms: false)
+[error]     val b = repro.Repro.forwardCasting[AlgWithDependentType](src)
+[error]             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Error compiling project (Scala 3.8.4, JVM (22))
+Compilation failed
