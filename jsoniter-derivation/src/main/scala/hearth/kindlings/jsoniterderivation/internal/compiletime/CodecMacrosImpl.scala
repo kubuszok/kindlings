@@ -275,11 +275,8 @@ trait CodecMacrosImpl
       noArgs.stripSuffix(".type").stripSuffix("$")
     }
     val printed = clean(Type.plainPrint[Child])
-    val fullName =
-      if (printed == childName || printed.endsWith("." + childName)) printed
-      else clean(Type.plainPrint[A]) + "." + childName
-    // Scala 2 prints the encoded names of symbolic identifiers (`US$divAlaska` for `US/Alaska`).
-    if (Environment.isScala3) fullName else scala.reflect.NameTransformer.decode(fullName)
+    if (printed == childName || printed.endsWith("." + childName)) printed
+    else clean(Type.plainPrint[A]) + "." + childName
   }
 
   /** The leaves of an ADT / enum (nested sealed hierarchies flattened), and as in jsoniter-scala the type itself (last,

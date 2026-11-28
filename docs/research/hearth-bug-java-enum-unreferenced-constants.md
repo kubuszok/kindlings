@@ -1,8 +1,10 @@
 # Hearth: on Scala 3 the children of a Java enum read from a class file are the constants the compiler has completed
 
-**Status:** OPEN in Hearth (`0.4.5-18-g99ac2ae-SNAPSHOT`, Scala 3.8.4). Worked around in Kindlings
-(`derivation-commons`: `JavaEnumSupport.parseEnum`, `JavaEnumConstants`, `StableChildrenOrder`). Scala 2.13 is not
-affected.
+**Status:** PARTLY FIXED in Hearth `0.4.5-29-g7665242-SNAPSHOT` (Scala 3.8.4; Scala 2.13 is not affected).
+`Type.directChildren` now completes the constants and lists them in declaration order (symptom 2 is fixed, so Kindlings'
+`JavaEnumConstants` and the Java-enum part of `StableChildrenOrder` are gone). Symptom 1 remains when **`Enum.parse` is
+the first call** for the type (see "Still failing with 0.4.5-29" below; reported to the Hearth session on 2026-11-28).
+Kindlings keeps a slim `JavaEnumSupport.parseEnum`: `Type[A].directChildren` for a Java enum, then `Enum.parse[A]`.
 
 Two symptoms of the same cause:
 
@@ -88,7 +90,45 @@ the order they were added. `children` tries to complete the possible children fi
 (A Java enum compiled from Java source in the same run goes through `Namer.addEnumConstants`/`addChild`, which sorts the
 children by position: declaration order.)
 
-## Kindlings workaround
+## Still failing with 0.4.5-29: `Enum.parse` as the first call
+
+Re-run 2026-11-28 with `0.4.5-29-g7665242-SNAPSHOT` (scala-cli; the macro packaged with `--library`, the usage compiled
+with `--jar macro.jar`; nothing in the usage refers to a constant):
+
+```scala
+//> using scala 3.8.4
+//> using dep com.kubuszok::hearth:0.4.5-29-g7665242-SNAPSHOT
+//> using repository https://central.sonatype.com/repository/maven-snapshots
+package repro
+
+import scala.quoted.*
+
+object Repro {
+  inline def children[A]: String = ${ childrenImpl[A] }
+  def childrenImpl[A: Type](using q: Quotes): Expr[String] = new ReproMacros(q).run[A]
+}
+
+class ReproMacros(q: Quotes) extends hearth.MacroCommonsScala3(using q) {
+  def run[A: Type]: Expr[String] = {
+    val parsedFirst = Enum.parse[A].toEither.map(_.directChildren.toList.map(_._1))
+    Expr(s"Enum.parse (first)=$parsedFirst; then directChildren=${Type[A].directChildren.map(_.keys.toList)}")
+  }
+}
+```
+
+```
+repro.Repro.children[java.nio.file.AccessMode]
+// Enum.parse (first)=Left(java.nio.file.AccessMode is not sealed, not an enumeration, and not a union type);
+//   then directChildren=Some(List(READ, WRITE, EXECUTE))
+```
+
+With `Type[A].directChildren` called before `Enum.parse` the result is `Right(List(READ, WRITE, EXECUTE))` (also for
+`java.math.RoundingMode`, in declaration order); `Type[A].isJavaEnum` first (it is `true`) does not help.
+
+## Kindlings workaround (before 0.4.5-29)
+
+Since 0.4.5-29 only `JavaEnumSupport.parseEnum` is left (`Type[A].directChildren` for a Java enum, then
+`Enum.parse[A]`); the rest of this section describes the earlier workaround.
 
 - `JavaEnumConstants` (`derivation-commons`, Scala 3): completes the infos of the static fields of the enum's companion
   module (`module.termRef.memberType(field)`), which registers all constants, and returns their names in declaration

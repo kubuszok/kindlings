@@ -6,23 +6,21 @@ import hearth.MacroCommons
   *
   * On Scala 3 a Java enum read from a class file (any JDK enum, or one from a dependency) has no children as long as
   * the infos of its constants are not completed, which happens only when some code in the same compilation refers to a
-  * constant. So `Enum.parse[java.nio.file.AccessMode]` fails when the code being compiled never mentions
-  * `AccessMode.READ` & co. - tests (which build sample values) do not see it, users (`case class C(mode: AccessMode)`)
-  * do. [[parseEnum]] completes the constants first. See docs/research/hearth-bug-java-enum-unreferenced-constants.md.
+  * constant. Hearth 0.4.5-29 completes them in `Type.directChildren`, but not when `Enum.parse` is called first (and
+  * Hearth caches the result of `Enum.parse` per type), so `Enum.parse[java.nio.file.AccessMode]` still fails when the
+  * code being compiled never mentions `AccessMode.READ` & co. - tests (which build sample values) do not see it, users
+  * (`case class C(mode: AccessMode)`) do. [[parseEnum]] asks for the children first. See
+  * docs/research/hearth-bug-java-enum-unreferenced-constants.md.
   *
-  * Every derivation module calls [[parseEnum]] instead of `Enum.parse` (Hearth caches the result of `Enum.parse` per
-  * type, so a single call made before the completion would make the enum unusable for the rest of the expansion).
+  * Every derivation module calls [[parseEnum]] instead of `Enum.parse`.
   */
 trait JavaEnumSupport { this: MacroCommons =>
 
-  /** `Enum.parse[A]`, after completing the constants of `A` if it is a Java enum (Scala 3). */
+  /** `Enum.parse[A]`, after letting Hearth complete the constants of `A` if it is a Java enum (Scala 3). */
   protected def parseEnum[A: Type]: ClassViewResult[Enum[A]] = {
-    completeJavaEnumConstants[A]()
+    if (Type[A].isJavaEnum) {
+      val _ = Type[A].directChildren
+    }
     Enum.parse[A]
-  }
-
-  /** Completes the constants of `A` if it is a Java enum (Scala 3; a no-op otherwise). */
-  protected def completeJavaEnumConstants[A: Type](): Unit = {
-    val _ = JavaEnumConstants(this)(Type[A].asUntyped)
   }
 }

@@ -101,11 +101,10 @@ trait AvroSchemaForHandleAsEnumRuleImpl {
             ) { (symbol, acc) =>
               Expr.quote(Expr.splice(symbol) :: Expr.splice(acc))
             }
-            // scala.Enumeration and Java enums: the symbols are put in the declaration order (ids / ordinals) at
-            // runtime, as the order Hearth lists the values in is by name for an enumeration and, for a Java enum
-            // on Scala 3, not the same in every compilation.
+            // scala.Enumeration: the symbols are put in the declaration order (ids) at runtime, as Hearth lists the
+            // values of an enumeration by name. (Java enum constants come in declaration order from Hearth.)
             val declaredValues: Option[List[Expr[Any]]] =
-              if (!(Type[A].isEnumeration || Type[A].isJavaEnum)) None
+              if (!Type[A].isEnumeration) None
               else {
                 val values = childrenInOrder.flatMap { case (_, child) =>
                   SingletonValue.unapply(child.Underlying).map(_.singletonExpr.asInstanceOf[Expr[Any]])
