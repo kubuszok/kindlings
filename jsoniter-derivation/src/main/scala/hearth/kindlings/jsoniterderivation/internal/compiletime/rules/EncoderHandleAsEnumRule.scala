@@ -7,6 +7,7 @@ import hearth.fp.effect.*
 import hearth.fp.syntax.*
 import hearth.std.*
 
+import hearth.kindlings.jsoniterderivation.JsoniterConfig
 import hearth.kindlings.jsoniterderivation.internal.runtime.JsoniterDerivationUtils
 import com.github.plokhotnyuk.jsoniter_scala.core.JsonWriter
 
@@ -25,6 +26,41 @@ trait EncoderHandleAsEnumRuleImpl {
             MIO.pure(Rule.yielded(reason))
         }
       }
+
+    /** The fields of an ADT leaf in discriminator mode, written by a cached `def` of the leaf (so that the sealed
+      * trait's encoder does not grow with its leaves: bytecode size, JIT limits).
+      */
+    @scala.annotation.nowarn("msg=is never used")
+    private def encodeLeafFieldsViaDef[A: EncoderCtx, Leaf: Type](
+        caseClass: ProductType[Leaf],
+        value: Expr[Leaf]
+    ): MIO[Expr[Unit]] = {
+      implicit val UnitT: Type[Unit] = CTypes.Unit
+      implicit val JsonWriterT: Type[JsonWriter] = CTypes.JsonWriter
+      implicit val ConfigT: Type[JsoniterConfig] = CTypes.JsoniterConfig
+      val cacheKey = s"jsoniter-leaf-fields-encode:${Type[Leaf].plainPrint}"
+      val defBuilder =
+        ValDefBuilder.ofDef3[Leaf, JsonWriter, JsoniterConfig, Unit](s"encode_leaf_fields_${Type[Leaf].shortName}")
+      for {
+        cacheState <- ectx.cache.get
+        _ <-
+          if (defBuilder.isBuilt(cacheState, cacheKey)) MIO.pure(())
+          else
+            for {
+              _ <- ectx.cache.forwardDeclare(cacheKey, defBuilder)
+              _ <- MIO.scoped { runSafe =>
+                runSafe(ectx.cache.buildCachedWith(cacheKey, defBuilder) { case (_, (leaf, writer, config)) =>
+                  runSafe(
+                    EncoderHandleAsCaseClassRule.encodeCaseClassFieldsOnly[Leaf](caseClass, viaSealedParent = true)(
+                      using ectx.nest(leaf).nestInCache(leaf, writer, config)
+                    )
+                  )
+                })
+              }
+            } yield ()
+        caller <- ectx.cache.get3Ary[Leaf, JsonWriter, JsoniterConfig, Unit](cacheKey)
+      } yield caller.get(value, ectx.writer, ectx.config)
+    }
 
     @scala.annotation.nowarn("msg=is never used")
     private def encodeEnumCases[A: EncoderCtx](
@@ -90,10 +126,7 @@ trait EncoderHandleAsEnumRuleImpl {
                             case None =>
                               ProductType.asLeaf[EnumCase] match {
                                 case Some(caseClass) =>
-                                  EncoderHandleAsCaseClassRule.encodeCaseClassFieldsOnly[EnumCase](
-                                    caseClass,
-                                    viaSealedParent = true
-                                  )(using ectx.nest(enumCaseValue))
+                                  encodeLeafFieldsViaDef[A, EnumCase](caseClass, enumCaseValue)
                                 case None =>
                                   // Not a case class (e.g. case object) — no fields
                                   MIO.pure(Expr.quote(()): Expr[Unit])

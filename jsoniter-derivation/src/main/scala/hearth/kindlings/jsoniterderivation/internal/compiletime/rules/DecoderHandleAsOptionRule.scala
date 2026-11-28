@@ -41,15 +41,25 @@ trait DecoderHandleAsOptionRuleImpl {
               case _           => false
             }
 
-            LambdaBuilder
-              .of1[JsonReader]("innerReader")
-              .traverse { innerReaderExpr =>
-                if (isNested) decodeNestedOption[Inner](using dctx.nest[Inner](innerReaderExpr))
-                else deriveDecoderRecursively[Inner](using dctx.nest[Inner](innerReaderExpr))
+            if (!isNested)
+              // A plain `Option`: read in place (as `JsonCodecMaker` does), not by `readOption` with a function value
+              // allocated per decode.
+              deriveDecoderRecursively[Inner](using dctx.nest[Inner](dctx.reader)).map { decodeInner =>
+                Rule.matched(Expr.quote {
+                  if (Expr.splice(dctx.reader).isNextToken('n'.toByte))
+                    Expr.splice(dctx.reader).readNullOrError[A](None.asInstanceOf[A], "expected value or null")
+                  else {
+                    Expr.splice(dctx.reader).rollbackToken()
+                    new Some(Expr.splice(decodeInner)).asInstanceOf[A]
+                  }
+                })
               }
-              .map { builder =>
-                val decodeFn = builder.build[Inner]
-                if (isNested) {
+            else
+              LambdaBuilder
+                .of1[JsonReader]("innerReader")
+                .traverse(innerReaderExpr => decodeNestedOption[Inner](using dctx.nest[Inner](innerReaderExpr)))
+                .map { builder =>
+                  val decodeFn = builder.build[Inner]
                   // `skipNestedOptionValues`: a JSON `null` decodes as `Some(None)` (jsoniter-scala, Spec ~1362)
                   implicit val BooleanT: Type[Boolean] = CTypes.Boolean
                   val skipNested: Expr[Boolean] = dctx.evaluatedConfig match {
@@ -61,13 +71,7 @@ trait DecoderHandleAsOptionRuleImpl {
                       .readNestedOption(Expr.splice(dctx.reader), Expr.splice(skipNested))(Expr.splice(decodeFn))
                       .asInstanceOf[A]
                   })
-                } else
-                  Rule.matched(Expr.quote {
-                    JsoniterDerivationUtils
-                      .readOption(Expr.splice(dctx.reader))(Expr.splice(decodeFn))
-                      .asInstanceOf[A]
-                  })
-              }
+                }
 
           case _ =>
             MIO.pure(Rule.yielded(s"The type ${Type[A].prettyPrint} is not an Option"))

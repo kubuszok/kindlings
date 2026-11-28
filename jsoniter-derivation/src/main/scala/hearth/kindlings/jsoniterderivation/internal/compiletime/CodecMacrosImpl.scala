@@ -520,11 +520,9 @@ trait CodecMacrosImpl
             if (Expr.splice(encodingOnlyExpr(configExpr)))
               throw new NotImplementedError() // as jsoniter-scala (`???`): "an implementation is missing"
             // as jsoniter-scala: a JSON `null` is the `default` argument (when it is not `null`)
-            JsoniterDerivationUtils.readNullAsDefaultArgument[A](
-              in,
-              default,
-              Expr.splice(nullAsDefaultApplies[A](configExpr))
-            )(r => Expr.splice(decodeFn(Expr.quote(r), configExpr)))
+            Expr.splice(
+              decodeWithNullAsDefault[A](configExpr, Expr.quote(in), Expr.quote(default))(r => decodeFn(r, configExpr))
+            )
           },
           (x: A, out: JsonWriter) =>
             if (Expr.splice(decodingOnlyExpr(configExpr)))
@@ -808,11 +806,9 @@ trait CodecMacrosImpl
                 val _ = default
                 if (Expr.splice(encodingOnlyExpr(configExpr)))
                   throw new NotImplementedError() // as jsoniter-scala (`???`): "an implementation is missing"
-                JsoniterDerivationUtils.readNullAsDefaultArgument[A](
-                  in,
-                  default,
-                  Expr.splice(nullAsDefaultApplies[A](configExpr))
-                )(r => Expr.splice(decFn(Expr.quote(r), configExpr)))
+                Expr.splice(
+                  decodeWithNullAsDefault[A](configExpr, Expr.quote(in), Expr.quote(default))(r => decFn(r, configExpr))
+                )
               },
               (x: A, out: JsonWriter) =>
                 if (Expr.splice(decodingOnlyExpr(configExpr)))
@@ -1105,21 +1101,63 @@ trait CodecMacrosImpl
   // Null value derivation
 
   @scala.annotation.nowarn("msg=is never used")
-  /** Whether a top-level JSON `null` may decode as `decodeValue`'s `default` (reference types; not primitives). */
+  /** The body of `decodeValue(in, default)`: as jsoniter-scala, a JSON `null` decodes as `default` when it is not
+    * `null` (see [[nullAsDefaultAppliesStatically]]), otherwise `decode` reads the value. The decoder is called in
+    * place (no function value allocated and applied per call, as `readNullAsDefaultArgument` did).
+    */
   @scala.annotation.nowarn("msg=is never used")
-  private def nullAsDefaultApplies[A: Type](configExpr: Expr[JsoniterConfig]): Expr[Boolean] = {
+  private def decodeWithNullAsDefault[A: Type](
+      configExpr: Expr[JsoniterConfig],
+      in: Expr[JsonReader],
+      default: Expr[A]
+  )(decode: Expr[JsonReader] => Expr[A]): Expr[A] = {
     implicit val BooleanT: Type[Boolean] = CTypes.Boolean
-    // As in jsoniter-scala, the boxes of primitives are read like the primitives (a `null` is an error, although their
-    // `nullValue` is a boxed zero), and with `inlineOneValueClasses` a one-value class is read like its field.
+    nullAsDefaultAppliesStatically[A](configExpr) match {
+      case Right(false) => decode(in)
+      case Right(true)  =>
+        Expr.quote {
+          if (
+            (Expr.splice(default).asInstanceOf[AnyRef] ne null) && JsoniterDerivationUtils.isNullArgument(
+              Expr.splice(in)
+            )
+          )
+            Expr.splice(default)
+          else Expr.splice(decode(in))
+        }
+      case Left(applies) =>
+        Expr.quote {
+          if (
+            Expr.splice(applies) && (Expr.splice(default).asInstanceOf[AnyRef] ne null) &&
+            JsoniterDerivationUtils.isNullArgument(Expr.splice(in))
+          ) Expr.splice(default)
+          else Expr.splice(decode(in))
+        }
+    }
+  }
+
+  /** Whether a top-level JSON `null` may decode as `decodeValue`'s `default` (reference types; not primitives): `Right`
+    * when known at compile time. As in jsoniter-scala, the boxes of primitives are read like the primitives (a `null`
+    * is an error, although their `nullValue` is a boxed zero), and with `inlineOneValueClasses` a one-value class is
+    * read like its field.
+    */
+  @scala.annotation.nowarn("msg=is never used")
+  private def nullAsDefaultAppliesStatically[A: Type](
+      configExpr: Expr[JsoniterConfig]
+  ): Either[Expr[Boolean], Boolean] = {
+    implicit val BooleanT: Type[Boolean] = CTypes.Boolean
     def applies[B: Type]: Boolean = Type[B] <:< Type.of[AnyRef] && !isBoxedPrimitive[B]
     val plain = applies[A]
     oneValueClassField[A](None) match {
       case Some((_, _, param)) if plain =>
         import param.tpe.Underlying as Field
         val inlined = applies[Field] && hasNonNullNullValue[Field]
-        if (inlined) Expr(true)
-        else Expr.quote(!Expr.splice(configExpr).inlineOneValueClasses)
-      case _ => Expr(plain)
+        if (inlined) Right(true)
+        else
+          semiEvalConfig(configExpr) match {
+            case Some(config) => Right(!config.inlineOneValueClasses)
+            case None         => Left(Expr.quote(!Expr.splice(configExpr).inlineOneValueClasses))
+          }
+      case _ => Right(plain)
     }
   }
 

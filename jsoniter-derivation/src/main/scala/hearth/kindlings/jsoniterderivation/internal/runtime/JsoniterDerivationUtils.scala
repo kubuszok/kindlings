@@ -187,6 +187,31 @@ object JsoniterDerivationUtils {
       decode(in)
     }
 
+  /** [[readNullAsDefaultArgument]] without the decoding function: `true` when the next value is a JSON `null` (then
+    * consumed), otherwise the reader is left where it was (also before a token which only starts like `null`: it is
+    * reported by the type's own decoder). The generated `decodeValue` calls the decoder itself, so no function value is
+    * allocated and applied per call.
+    */
+  def isNullArgument(in: JsonReader): Boolean =
+    if (in.isNextToken('n'.toByte)) {
+      in.rollbackToken()
+      in.setMark()
+      val isNull =
+        try {
+          val _ = in.nextToken()
+          val _ = in.readNullOrError[AnyRef](in, "expected null")
+          true
+        } catch {
+          case _: com.github.plokhotnyuk.jsoniter_scala.core.JsonReaderException => false
+        }
+      if (isNull) in.resetMark()
+      else in.rollbackToMark()
+      isNull
+    } else {
+      in.rollbackToken()
+      false
+    }
+
   def readOption[A](in: JsonReader)(decodeInner: JsonReader => A): Option[A] =
     if (in.isNextToken('n'.toByte)) {
       in.readNullOrError[Option[A]](None, "expected value or null")
