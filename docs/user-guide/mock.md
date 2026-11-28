@@ -27,12 +27,10 @@ stub alike. An abstract `lazy val` or `def` is mocked.
 
 The members ScalaMock's own test suite (7.6.3, `MockTest`, `OrderingTest`, `ReturnTest`, `CallCountTest`,
 `MatchersTest`, stubs) exercises are supported — overloads (also polymorphic ones), curried and polymorphic methods,
-bounds and context bounds, `ClassTag` parameters, varargs and `Seq` parameters, by-name and implicit parameters, default
+bounds and context bounds, members typed with an inner trait of the mocked trait, `ClassTag` parameters, varargs and `Seq` parameters, by-name and implicit parameters, default
 arguments, operators, `this.type`, final and protected members, classes with constructor parameters — with these
 differences:
 
-- **A member whose type is an inner type of the mocked trait** (`trait T { trait Embedded; def e(): Embedded }`) can
-  be mocked on Scala 3, not yet on Scala 2 (a Hearth limitation).
 - **Concrete members are not mocked** (ScalaMock mocks them too); mock an abstract type, or the abstract members.
 - No ScalaMock "new API" (`org.scalamock.stubs`), no `mockFunction`/`stubFunction` (mock a `FunctionN` trait instead:
   `Mock.mock[Int => String]`), no call log, no `ZIO`/`cats-effect` integrations, no Java-reflection proxy mocks.
