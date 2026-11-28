@@ -56,7 +56,9 @@ object ScalaCheckUtils {
     */
   def constSingleton[A](value: Any): Gen[A] = Gen.const(value.asInstanceOf[A])
 
-  /** `Gen.oneOf(first, second, rest*)`, for the subtypes of a sealed trait / enum. */
+  /** `Gen.oneOf(first, second, rest*)`, for the subtypes of a sealed trait / enum. No longer called by the generated
+    * code (kept for binary compatibility).
+    */
   def oneOfGens[A](first: Gen[A], second: Gen[A], rest: List[Gen[A]]): Gen[A] = Gen.oneOf(first, second, rest*)
 
   /** How many candidates [[genValueType]] generates before giving up. */
