@@ -36,10 +36,10 @@ trait ReproImpl { this: hearth.MacroCommons =>
                       s" (conforms: ${arg.Underlying <:< expected.Underlying})"
                   )
                   n -> (
-                    if !castToExpected || arg.Underlying <:< expected.Underlying then arg
+                    if (!castToExpected || arg.Underlying <:< expected.Underlying) arg
                     else {
-                      import expected.Underlying as E
-                      import arg.Underlying as A0
+                      import expected.{Underlying => E}
+                      import arg.{Underlying => A0}
                       Expr.quote(Expr.splice(arg.value.asInstanceOf[Expr[A0]]).asInstanceOf[E]).as_??
                     }
                   )
