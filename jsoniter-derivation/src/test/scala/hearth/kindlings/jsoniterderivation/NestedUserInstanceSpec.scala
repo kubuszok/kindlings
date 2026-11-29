@@ -90,6 +90,17 @@ final class NestedUserInstanceSpec extends MacroSuite {
       KindlingsJsonValueCodec.readFromString[JnHoldsItems](json) ==> Right(value)
     }
 
+    // The completed codec is summoned again where it is used, without ignoring Kindlings' auto-derivation: with it
+    // imported that search expands it once for `Page[Item]`, and that expansion finds the user's codec directly.
+    test("is used with the auto-derivation imported") {
+      import KindlingsJsonValueCodec.derived
+      val codec = KindlingsJsonValueCodec.derived[JnHoldsItems]
+      val value = JnHoldsItems(JnPage(List(JnItem(1))))
+      val json = """{"page":{"DATA":[{"n":1}]}}"""
+      writeToString(value)(codec) ==> json
+      readFromString(json)(codec) ==> value
+    }
+
     test("is used when the nested codec is already a value in scope (the workaround)") {
       implicit val item: JsonValueCodec[JnItem] = KindlingsJsonValueCodec.derived[JnItem]
       val codec = KindlingsJsonValueCodec.derived[JnHoldsItems]
