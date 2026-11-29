@@ -18,10 +18,6 @@ final class KnownGapsSpec extends MacroSuite {
     assertGap(compileErrors("KindlingsFunctorK.derived[UpstreamAlgebras.AlgWithAbstractTypeClassShow]"))
   }
 
-  test("dependent method types (autoApplyKTests.AlgWithDependentType) - Hearth gap 3") {
-    assertGap(compileErrors("KindlingsApplyK.derived[UpstreamAlgebras.AlgWithDependentType]"))
-  }
-
   test(
     "a kind-projector lambda of an algebra with extra type parameters (AlgWithExtraTP[*[_], String]) - gap 5".ignoreOnScala3
   ) {

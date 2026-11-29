@@ -1,6 +1,6 @@
 # Hearth gaps met by cats-tagless-derivation's trait algebras
 
-Found 2026-11-27 with Hearth `0.4.5-18-g99ac2ae-SNAPSHOT` (re-checked on 2026-11-28: item 2 fixed in `0.4.5-29-g7665242-SNAPSHOT`, the named-alias part of item 5 in `0.4.5-34-g86dfe7a-SNAPSHOT` (kubuszok/hearth#425); items 1, 3 and 4 still open, the Scala 2 type lambdas by design) (Scala 2.13.18, 3.8.3) while bringing `cats-tagless-derivation`
+Found 2026-11-27 with Hearth `0.4.5-18-g99ac2ae-SNAPSHOT` (re-checked on 2026-11-28: item 2 fixed in `0.4.5-29-g7665242-SNAPSHOT`, the named-alias part of item 5 in `0.4.5-34-g86dfe7a-SNAPSHOT` (kubuszok/hearth#425); item 3 fixed in `0.4.5-41-g20a373a-SNAPSHOT` (kubuszok/hearth#430), items 1 and 4 still open, the Scala 2 type lambdas by design) (Scala 2.13.18, 3.8.3) while bringing `cats-tagless-derivation`
 to parity with cats-tagless 0.16.6 (`docs/user-guide/feature-parity.md`, section cats-tagless-derivation). The visible
 tests are `cats-tagless-derivation/src/test/scala/.../KnownGapsSpec.scala` (each asserts today's compile error, so a fix
 in Hearth makes it fail and forces the docs update) and the fixtures in `UpstreamAlgebras.scala`.
@@ -20,25 +20,14 @@ Wanted: `UntypedType.lambdaOver(tpe: UntypedType, param: UntypedType): UntypedTy
 `byNameUnderlying` now has the class' and the method's type arguments applied; `AlgWithConstantReturnTypes.defer[A](x:
 => A)` derives on both versions (`UpstreamParitySpec`), and Kindlings' own unwrapping of the by-name type is gone.
 
-## 3. Dependent method types in forwarded calls
+## 3. ~~Dependent method types in forwarded calls~~ (fixed in Hearth #430, snapshot `0.4.5-41-g20a373a-SNAPSHOT`)
 
 `def dependent[A](f: DepFn[A])(out: f.Out): F[A => f.Out]` (cats-tagless' `autoApplyKTests.AlgWithDependentType`):
-forwarding the override's `out` to the source method fails - Hearth's expected type for `out` is `f.Out` with the
-*source* method's `f` (Scala 3: "Found: f.Out, Required: f².Out"; Scala 2: "type mismatch; found: out.type (with
-underlying type f.Out) required: f.Out"). The expected parameter type should be resolved against the arguments passed
-for the earlier clause.
-
-**Still failing with Hearth `0.4.5-29-g7665242-SNAPSHOT` (re-run 2026-11-28).** Hearth-only reproducer:
-`repro-details/dependent-method-types/` (`shared/ReproImpl.scala` builds `new A { override def m(...) = src.m(...) }`
-with `AnonymousInstance` + `Method.fold`, as Kindlings does; `macro-2.13/`, `macro-3/`, `usage-2.13/`, `usage-3/`, build
-command and full output in `output.txt`). Summary of `output.txt`:
-
-- Scala 2.13: `OverrideContext.parameters` are now typed with the declared types (`out: f.Out`, conforms), but the
-  forwarded call `src.dependent[A](f)(out)` does not type-check: `type mismatch; found: out.type (with underlying type
-  f.Out) required: f.Out` - the expected type refers to the source method's `f`, also when the argument is cast.
-- Scala 3: `Method.fold` returns `Left(Argument for parameter out of dependent has type out.type, expected f.Out)`; with
-  the argument cast to the expected type the result fails with `ExprCastException` (`Expected type:
-  List[Function1[A, f.Out]]`, `Actual type: List[Function1[A, f.Out]]` - two different `f`s).
+forwarding the override's `out` to the source method used to fail, because Hearth's expected type for `out` was `f.Out`
+with the *source* method's `f` (Scala 3: "Found: f.Out, Required: f².Out"; Scala 2: "type mismatch; found: out.type
+(with underlying type f.Out) required: f.Out"). kubuszok/hearth#430 resolves the expected parameter type against the
+arguments passed for the earlier clause; `AlgWithDependentType` derives `ApplyK`, `FunctorK`, `SemigroupalK` and
+`InvariantK` on both versions (`UpstreamParitySpec`).
 
 ## 4. Refined algebras (type members)
 
