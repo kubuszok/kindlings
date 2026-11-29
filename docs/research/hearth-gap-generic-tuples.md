@@ -51,6 +51,6 @@ Covered by `GenericTupleSpec` (scala-3 test dirs of pureconfig-derivation and sc
 
 `type R = (Int, Option[R])` was not a `CaseClass` (`dealias` does not unfold a recursive alias), so jsoniter-derivation
 unfolded the alias itself (`unfoldRecursiveAlias`, also for recursive named tuples). Since kubuszok/hearth#447 (snapshot
-`0.4.5-64-g4542074-SNAPSHOT`) a recursive alias of a `TupleN`, of a `*:` chain or of a named tuple is a `CaseClass` /
+`0.4.5-67-g9ba3756-SNAPSHOT`) a recursive alias of a `TupleN`, of a `*:` chain or of a named tuple is a `CaseClass` /
 `NamedTuple`, and jsoniter's unfolding is removed (`JsoniterScala3ParitySpec`). Recursive aliases with type parameters
 (`type R[A] = (A, Option[R[A]])`) are not covered by Hearth.
