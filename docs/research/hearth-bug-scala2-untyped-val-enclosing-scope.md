@@ -1,19 +1,14 @@
-# Hearth bug: on Scala 2, `Environment.enclosingScope` fails for an untyped `val`/`def` holding the macro call (fixed for values)
+# Hearth bug: on Scala 2, `Environment.enclosingScope` fails for an untyped `val`/`def` holding the macro call (fixed)
 
 Found by kindlings-di while porting macwire's test cases (`di/src/test/scala*/hearth/kindlings/di/upstream/`).
 
-**Status (2026-11-29, Hearth `0.4.5-40-g8be33b5-SNAPSHOT`, kubuszok/hearth#429): FIXED for values.** Untyped `val`s
-and `lazy val`s work, including members wired from each other ("Remaining case" below): listing the members no longer
-infers their types, and `Enclosure.Class/Object.uninferredMembers` gives the type of an untyped member's right-hand side
-typed with macros disabled (`unexpandedType`), which kindlings-di matches without inferring the member's type. See
-`StrictValsInObjectSpec` ("wires untyped members from each other"). The ported macwire cases no longer carry type
-ascriptions on values. Still open (see "Still open" below):
-
-1. **untyped `def`s holding the macro call** (`def theA = wire[A]`, `def make(b: B) = wire[D]`):
-   `Environment.enclosingMethodParameters` reads the signature of the method being typed;
-2. **untyped `lazy val`s holding the macro call** hit the same in `enclosingMethodParameters` (worked around in
-   kindlings-di, see below);
-3. **`uninferredMembers` is empty for classes of a `c.typecheck`ed snippet** (e.g. `compileErrors("""...""")` in tests).
+**Status (2026-11-29, Hearth `0.4.5-41-g1988df8-SNAPSHOT`, kubuszok/hearth#429): FIXED**, except for one ordering
+limitation of untyped `def`s (see "Remaining limitation" below). Untyped `val`s, `lazy val`s and `def`s holding the
+macro call work, including members wired from each other: listing the members no longer infers the types of values,
+`Enclosure.Class/Object.uninferredMembers` gives the type of an untyped member's right-hand side typed with macros
+disabled (`unexpandedType`), which kindlings-di matches without inferring the member's type (also for the classes of a
+`c.typecheck`ed snippet), and `Environment.enclosingMethodParameters` reads the parameters of a `def` being typed from
+its definition (`Nil` for a value being typed). See `StrictValsInObjectSpec`.
 
 ## Symptom
 
@@ -78,51 +73,47 @@ So the remaining part is a feature request: macwire reads the type of an untyped
 `wire[X]` call as `X` from the tree, without typing it. That would need Hearth to expose such a member's right-hand side
 (or a syntactic type) while it is being typed. Asked in the Hearth session on 2026-11-28.
 
-## Still open (Hearth 0.4.5-40)
+## Remaining limitation (Hearth 0.4.5-41): untyped `def`s are typed when the members are listed
 
-### 1-2. `enclosingMethodParameters` reads the signature of the symbol being typed
-
-`EnvironmentsScala2.enclosingMethodParameters` walks the owner chain from `c.internal.enclosingOwner` and returns
-`symbol.asMethod.paramLists` of the first method. For an untyped `def` holding the macro call that symbol is the method
-being typed (`LOCKED`), so `paramLists` (its `info`) throws a `CyclicReference`, which scalac reports as
-`recursive method theA needs result type`. A `lazy val` is owned by its accessor, a method too, so an untyped
-`lazy val x = macroCall` throws `recursive lazy value x needs type` the same way (a strict `val`'s owner is a field,
-not a method, so the walk goes on to the enclosing method). Hearth-only reproducer:
+Hearth still infers the signature of an untyped `def` while it lists the members of its class (a `def`'s signature
+includes its parameters, which `members` exposes). So while a member is typed (its macro expanded), every untyped
+sibling `def` is typed too, expanding its own macro - and if that `def` needs the member being typed, the member is not
+a candidate yet:
 
 ```scala
-// macro: the names of the enclosing method's parameters
-def params: List[String] = macro ...; // Environment.enclosingMethodParameters.flatten.map(_.name)
 object T {
-  def f(x: Int) = Repro.params   // recursive method f needs result type
-  lazy val g = Repro.params      // recursive lazy value g needs type
-  def h(x: Int): List[String] = Repro.params // OK: List(x)
+  lazy val a = wire[A]
+  def make(b: B) = wire[C] // C(a: A, b: B): Cannot find a value of type: [A]
+}
+trait U {
+  def theA = wire[A]
+  def theB = wire[B]
+  def theC = wire[C]       // C(a: A, b: B): Cannot find a value of type: [A]
 }
 ```
 
-Expected: for a symbol being typed (`isBeingTyped`), read the parameters from its definition (the `DefDef`'s
-`vparamss` symbols, typed before the right-hand side) instead of its signature; for a lazy accessor (no parameters),
-return `Nil` as for a typed one - or skip it and go on to the enclosing method, which is what macwire sees.
+Typing `a` (resp. `theA`) lists the members, which types `make` (resp. `theB`, and from there `theC`), whose `wire`
+needs `a` (resp. `theA`, `theB`), still being typed. Declaring the `def` before the members it needs, or writing its
+result type, works. Hearth-only reproducer:
 
-kindlings-di (`WiringMacrosImpl.enclosingMethodParametersSafe`) treats the `CyclicReference` as "no parameters" when the
-innermost enclosure is an `Enclosure.Value` (the `lazy val` case, the same result as with an ascription) and rethrows it
-otherwise: for a `def` it cannot tell whether there are parameters, which must shadow members of the same type.
+```scala
+// macro: the names of the declared members of the closest enclosing object
+object Two { lazy val a = Repro.members(); def b(x: Int) = Repro.members() }
+// expanding `a` types `b` (its macro expands while `a` is being typed): `b`'s expansion does not list `a`
+```
 
-### 3. `uninferredMembers` does not see the classes of a `c.typecheck`ed snippet
+Expected: describe an untyped `def` among `members` without inferring its result type (its parameters are known from
+the definition), e.g. with a lazy `knownReturning`, as for values (`uninferredMembers` could list it, with
+`unexpandedType` typed with its parameters in scope).
 
-`uninferredMembersOf` looks the class definition up in `c.enclosingUnit.body`. A class declared in code typed with
-`c.typecheck` (`compileErrors("""trait T { val a = wire[A]; val c = wire[C] }""")`, as in the ported macwire failure
-cases) is not there, so its untyped members are not listed and reading a sibling's `knownReturning` infers its type, as
-before the fix: `compileErrors("trait Test { val theA = wire[A]; val theC = wire[C] }")` with `C(a: A, b: B)` reports
-`Cannot find a value of type: [A]` instead of `[B]`. Expected: find the definition from the typer context of the
-expansion (the enclosing template being typed) rather than from the compilation unit.
+The two ported macwire cases of this shape (`methodMixedOk`, `simpleDefsInTrait`) keep a result type on the dependent
+`def` (`scripts/port-macwire-test-cases.py`, `case_ascriptions`).
 
 ## In Kindlings
 
 kindlings-di matches an uninferred member by its `unexpandedType` and references it (inferring its type) only when a
-parameter needs it (`WiringMacrosImpl.uninferredCandidate`). The macwire port generator
-(`scripts/port-macwire-test-cases.py`) no longer ascribes values (87 errors on Scala 2.13 without the ascriptions with
-Hearth 0.4.5-29, 0 now); it still ascribes untyped `def`s holding a `wire` (1-2 above) and the members of the
-`simpleValsDuplicateValue` / `simpleValsMissingValue` failure cases (3 above). `docs/user-guide/di.md` ("Differences
-from macwire") tells Scala 2 users to write the result type of such `def`s. `StrictValsInObjectSpec` checks the
-annotated form, untyped strict vals, and untyped members wired from each other (in an object, in both declaration
-orders, and in a class).
+parameter needs it (`WiringMacrosImpl.uninferredCandidate`). The macwire port generator no longer ascribes anything
+(87 errors on Scala 2.13 without the ascriptions with Hearth 0.4.5-29, 2 with 0.4.5-41: the remaining limitation above,
+so those two cases keep one ascription each). `StrictValsInObjectSpec` checks untyped strict vals, untyped members wired
+from each other (in an object, in both declaration orders, and in a class), and untyped `def`s wired from their
+parameters and their siblings.
