@@ -518,31 +518,8 @@ final class MacwireTestCasesSpec extends hearth.MacroSuite {
     MacwireTestCasesSpec.case_simpleValsInClass()
   }
 
-  test(
-    "simpleValsInClassParameters (documented difference: constructor parameters of the enclosing class that are not vals are not candidates)"
-  ) {
-    val errors: String = compileErrors("""
-      case class A()
-      case class B()
-      case class C(a: A, b: B)
-
-      // not always used
-      case class D(c: C)
-      case class E(a: A, c: C)
-
-      class Test(theA: A,
-                 val theB :B) {
-
-          val theC: C = wire[C]
-      }
-
-      val a = A()
-      val test = new Test(a, B())
-
-      require(test.theC.a eq a)
-      require(test.theC.b eq test.theB)
-    """)
-    assert(errors.nonEmpty, "this macwire case now compiles: move it back to the supported cases")
+  test("simpleValsInClassParameters") {
+    MacwireTestCasesSpec.case_simpleValsInClassParameters()
   }
 
   test("simpleValsInObject") {
@@ -1563,6 +1540,27 @@ object MacwireTestCasesSpec {
     require(t.theC.a eq t.theA)
     require(t.theC.b eq t.theB)
     ()
+  }
+
+  def case_simpleValsInClassParameters(): Unit = {
+    case class A()
+    case class B()
+    case class C(a: A, b: B)
+
+    // not always used
+    case class D(c: C)
+    case class E(a: A, c: C)
+
+    class Test(theA: A, val theB: B) {
+
+      val theC: C = wire[C]
+    }
+
+    val a = A()
+    val test = new Test(a, B())
+
+    require(test.theC.a eq a)
+    require(test.theC.b eq test.theB)
   }
 
   object case_simpleValsInObject {
