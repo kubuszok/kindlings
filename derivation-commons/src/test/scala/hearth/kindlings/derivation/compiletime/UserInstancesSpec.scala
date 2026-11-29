@@ -10,17 +10,6 @@ final class UserInstancesSpec extends hearth.MacroSuite {
       |	at example.CrashingMacros$.inline$crash(Crashing.scala:10)
       |""".stripMargin
 
-  group("UserInstances.isCrashExplanation") {
-
-    test("recognizes a crashed macro expansion") {
-      UserInstances.isCrashExplanation(crashExplanation) ==> true
-    }
-
-    test("does not take a missing instance for a crash") {
-      UserInstances.isCrashExplanation("no implicit values were found that match type Encoder[Item]") ==> false
-    }
-  }
-
   group("UserInstances.crashReason") {
 
     test("keeps the exception and its message, without the stack trace") {
@@ -37,6 +26,20 @@ final class UserInstancesSpec extends hearth.MacroSuite {
           |	at example.Macros$.impl(Macros.scala:1)
           |""".stripMargin
       ) ==> "Exception occurred while executing macro expansion. java.lang.RuntimeException: first line second line"
+    }
+
+    test("starts at the crash of a Scala 2 explanation") {
+      UserInstances.crashReason(
+        """exception during macro expansion:
+          |java.lang.IllegalStateException: the instance macro crashed
+          |	at example.CrashingMacros$.crash(Crashing.scala:14)
+          |""".stripMargin
+      ) ==> "exception during macro expansion: java.lang.IllegalStateException: the instance macro crashed"
+    }
+
+    test("keeps the explanation when it does not mention a crash") {
+      UserInstances.crashReason("no implicit values were found\nthat match type Encoder[Item]") ==>
+        "no implicit values were found that match type Encoder[Item]"
     }
 
     test("starts at the crash when the explanation has a prefix") {

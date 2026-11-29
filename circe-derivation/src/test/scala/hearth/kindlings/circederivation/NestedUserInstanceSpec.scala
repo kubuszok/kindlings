@@ -119,6 +119,22 @@ final class NestedUserInstanceSpec extends MacroSuite {
         Json.obj("value" -> Json.obj("a" -> itemJson))
     }
 
+    // The completed instance is summoned again where it is used, without ignoring Kindlings' auto-derivation: with it
+    // imported that search expands it once for `Page[Item]`, and that expansion finds the user's instance directly.
+    test("is used with the auto-derivation imported") {
+      import KindlingsEncoder.derived
+      KindlingsEncoder.derived[NuHoldsItems].apply(NuHoldsItems(NuPage(List(NuItem(1))))) ==>
+        Json.obj("page" -> pageOfItemsJson)
+    }
+
+    // Scala 2 used to recurse until out of memory: the search for the user's instance ignored the imported `derived`
+    // only as the top-level candidate, so its nested search for `Encoder[NuTree]` expanded it again.
+    test("is used with the auto-derivation imported (a recursive type)") {
+      import KindlingsEncoder.derived
+      KindlingsEncoder.derived[NuTree].apply(NuTree("root", NuPage(Nil))) ==>
+        Json.obj("label" -> Json.fromString("root"), "children" -> Json.obj("DATA" -> Json.arr()))
+    }
+
     test("is used when the nested instance is already a value in scope (the workaround)") {
       implicit val item: Encoder[NuItem] = KindlingsEncoder.derived[NuItem]
       KindlingsEncoder.derived[NuHoldsItems].apply(NuHoldsItems(NuPage(List(NuItem(1))))) ==>
