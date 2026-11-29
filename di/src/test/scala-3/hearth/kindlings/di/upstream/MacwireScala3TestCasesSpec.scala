@@ -59,13 +59,13 @@ final class MacwireScala3TestCasesSpec extends hearth.MacroSuite {
       class Test1(val s: Set[String])
 
       val set1: Set[String] = Set()
-      val t1: Test1 = wire[Test1]
+      val t1 = wire[Test1]
 
       require(t1.s eq Set[String]())
 
       class Test2(val list: List[String])
       val list2 = List[String]()
-      val t2: Test2 = wire[Test2]
+      val t2 = wire[Test2]
 
       require(t2.list eq List[String]())
     """)
@@ -101,8 +101,8 @@ object MacwireScala3TestCasesSpec {
     case class Service()(implicit val dependency: Dependency)
 
     object MethodScope {
-      def someMethod(dependency: Dependency)(implicit implicitDependency: Dependency): Unit = {
-        val service: Service = wire[Service]
+      def someMethod(dependency: Dependency)(implicit implicitDependency: Dependency) = {
+        val service = wire[Service]
         require(service.dependency eq implicitDependency)
       }
     }
@@ -118,7 +118,7 @@ object MacwireScala3TestCasesSpec {
     case class Service()(implicit val dependency: Dependency)
 
     object Module {
-      def someMethod(implicit implicitDependency: Dependency): Service = wire[Service]
+      def someMethod(implicit implicitDependency: Dependency) = wire[Service]
     }
     implicit val dependency: Dependency = new Dependency()
 

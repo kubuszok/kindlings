@@ -68,8 +68,8 @@ final class MacwireJvmTestCasesSpec extends hearth.MacroSuite {
       }
 
       object Test {
-        val a: A = wire[A]
-        val b: B = wire[B]
+        val a = wire[A]
+        val b = wire[B]
       }
     """)
     assert(errors.nonEmpty, "expected a compilation error")
@@ -127,8 +127,8 @@ object MacwireJvmTestCasesSpec {
     }
 
     object Test {
-      val a: A = wire[A]
-      val b: B = wire[B]
+      val a = wire[A]
+      val b = wire[B]
     }
 
     require(Test.b.s == "?")
