@@ -25,8 +25,19 @@ private[di] trait WiringMacrosImpl
     * name) it was read from — `theDatabaseAccess`, `theB1`, ... The name is what makes ambiguity errors actionable
     * ("Found multiple values of type [A]: [theB1, theB2]"), mirroring macwire which reports member names rather than
     * only the type.
+    *
+    * The type ([[tpe]]) is what resolution matches against; the expression ([[value]]) is built only when the candidate
+    * is used. For most candidates both are known upfront, but a member of an enclosing class/object declared without a
+    * type ascription whose type is not inferred yet (Scala 2, see [[uninferredCandidate]]) is matched by the type of
+    * its right-hand side typed with macros disabled, and only referenced once it is actually needed - building the
+    * reference makes the compiler infer the member's type, i.e. expand the macros in its right-hand side.
     */
-  final protected case class Candidate(name: String, value: Expr_??)
+  final protected class Candidate(val name: String, val tpe: ??, buildValue: () => Expr_??) {
+    lazy val value: Expr_?? = buildValue()
+  }
+  protected object Candidate {
+    def apply(name: String, value: Expr_??): Candidate = new Candidate(name, value.Underlying.as_??, () => value)
+  }
 
   /** macwire-style `wire[A]`: construct an `A` by resolving each parameter of its primary constructor (or, failing
     * that, of a single matching companion `apply`) from a value of a compatible type found in the enclosing lexical
@@ -125,7 +136,7 @@ private[di] trait WiringMacrosImpl
     val typed = preciseExpr(instance)
     import typed.Underlying as T
     val members = membersAsValues(typed, Class[T].unsortedMethods).filter { c =>
-      import c.value.Underlying as M
+      import c.tpe.Underlying as M
       Type[M] <:< Type.of[AnyRef]
     }
     val entries = members.foldRight(Expr.quote(List.empty[(java.lang.Class[Any], () => Any)])) { (candidate, acc) =>
@@ -186,13 +197,13 @@ private[di] trait WiringMacrosImpl
     * flattens across all scopes.
     */
   protected def collectScopes: List[List[Candidate]] = {
-    val parameters = Environment.enclosingMethodParameters.flatten.map(p => Candidate(p.name, p.ref))
+    val parameters = enclosingMethodParametersSafe.flatten.map(p => Candidate(p.name, p.ref))
     // The parameters belong to the innermost enclosing method, i.e. the first `Enclosure.Method` of the chain (a class
     // boundary before any method means there are no parameters at all).
     var parametersPending = parameters.nonEmpty
     val scopes = enclosingScope.iterator.flatMap {
-      case enc: Enclosure.Class  => scopesForMembers(enc.thisRef, enc.members)
-      case enc: Enclosure.Object => scopesForMembers(Some(enc.thisRef), enc.members)
+      case enc: Enclosure.Class  => scopesForMembers(enc.thisRef, enc.members, enc.uninferredMembers)
+      case enc: Enclosure.Object => scopesForMembers(Some(enc.thisRef), enc.members, enc.uninferredMembers)
       case enc: Enclosure.Method =>
         val locals = enc.localValues.map(lv => Candidate(lv.name, lv.ref))
         if (parametersPending) {
@@ -205,6 +216,24 @@ private[di] trait WiringMacrosImpl
     (if (parametersPending) parameters :: scopes else scopes).filter(_.nonEmpty)
   }
 
+  /** [[hearth.Environments.EnvironmentModule.enclosingMethodParameters]], except that the cyclic reference it throws on
+    * Scala 2 when the macro call is the right-hand side of a `lazy val` without a type ascription (it reads the
+    * parameter lists of the lazy accessor, i.e. its signature, while it is being inferred) means "no parameters" - what
+    * it returns for a `lazy val` with an ascription (the lookup stops at the accessor, which has no parameters). For an
+    * untyped `def` it is rethrown (the compiler reports "recursive method m needs result type"): whether the method has
+    * parameters - which must shadow the members of the same type - cannot be told without its signature. See
+    * `docs/research/hearth-bug-scala2-untyped-val-enclosing-scope.md`; remove once Hearth does not read the signature
+    * of a symbol being typed.
+    */
+  private def enclosingMethodParametersSafe: List[List[Enclosure.Parameter]] =
+    try Environment.enclosingMethodParameters
+    catch {
+      case scala.util.control.NonFatal(e)
+          if e.getClass.getName.endsWith("CyclicReference") &&
+            enclosingScope.head.isInstanceOf[Enclosure.Value] =>
+        Nil
+    }
+
   /** The members of an enclosing instance, ranked as in macwire (its `EligibleValuesFinder`):
     *   1. the members declared in the class/object itself;
     *   1. the inherited members (from parents and self-types), together with the public parameterless members of any
@@ -213,14 +242,18 @@ private[di] trait WiringMacrosImpl
     *
     * Each level is a separate scope, so a declared member shadows an inherited one of the same type, and an ambiguity
     * is reported only among candidates of the same level.
+    *
+    * `uninferredMembers` are the declared members without a type ascription whose types are not inferred yet (only on
+    * Scala 2, see [[uninferredCandidate]]).
     */
   private def scopesForMembers(
       self: Option[Expr_??],
-      members: List[Method]
+      members: List[Method],
+      uninferredMembers: List[Enclosure.UninferredMember]
   ): List[List[Candidate]] =
     self.toList.flatMap { s =>
       val (declaredMembers, inheritedMembers) = members.partition(_.isDeclared)
-      val declared = membersAsValues(s, declaredMembers)
+      val declared = membersAsValues(s, declaredMembers, uninferredMembers)
       val inherited = membersAsValues(s, inheritedMembers)
       List(declared, inherited ++ declared.flatMap(expandIfModule), inherited.flatMap(expandIfModule))
     }
@@ -229,8 +262,13 @@ private[di] trait WiringMacrosImpl
     * as candidate values read off `value`.
     */
   private def expandIfModule(candidate: Candidate): List[Candidate] = {
-    import candidate.value.Underlying as T
-    if (isModuleType[T]) membersAsValues(candidate.value, Class[T].unsortedMethods) else Nil
+    import candidate.tpe.Underlying as T
+    if (isModuleType[T]) {
+      // Only now is the expression needed (for an uninferred member it infers the member's type, see [[Candidate]]).
+      val value = candidate.value
+      import value.Underlying as V
+      membersAsValues(value, Class[V].unsortedMethods)
+    } else Nil
   }
 
   /** A value counts as a module when its type — or any of its base classes, mirroring macwire's
@@ -255,28 +293,71 @@ private[di] trait WiringMacrosImpl
 
   /** Turn the accessible nullary members of an enclosing instance into candidate value expressions, each tagged with
     * the member name it was read from. Universal `Object` members are filtered out (see [[ObjectMemberNames]]).
+    *
+    * A member listed in `uninferredMembers` (declared without a type ascription, type not inferred yet - Scala 2 only)
+    * is turned into a candidate by [[uninferredCandidate]], without reading its `knownReturning`: that would infer its
+    * type, expanding the macros in its right-hand side (e.g. a sibling `wire`), which may need the member being typed
+    * right now.
     */
-  private def membersAsValues(self: Expr_??, members: List[Method]): List[Candidate] = {
+  private def membersAsValues(
+      self: Expr_??,
+      members: List[Method],
+      uninferredMembers: List[Enclosure.UninferredMember] = Nil
+  ): List[Candidate] = {
     import self.value as selfExpr
+    val uninferred: Map[String, Enclosure.UninferredMember] = uninferredMembers.map(u => u.name -> u).toMap
+    // The type a member is matched by, without inferring it when the member is uninferred: the type of its right-hand
+    // side typed with macros disabled (falling back to the inferred type when that cannot be computed). A member being
+    // typed is never a candidate (macwire does not wire a member from itself); Hearth leaves it out of `members` anyway.
+    def matchedType(m: Method): Option[??] = uninferred.get(m.name) match {
+      case Some(u) if u.isBeingTyped => None
+      case Some(u)                   => u.unexpandedType.orElse(m.knownReturning)
+      case None                      => m.knownReturning
+    }
     // Candidate order is user-observable (it drives resolution/ambiguity), so the deterministic sort must be kept -
     // but callers pass the UNSORTED member list and we sort only the (few) members that survive the eligibility
     // filter. `Method.sort` on the filtered subset yields the same order as `members(sorted).collect(...)` would,
     // without sorting every member (filter-first: the sort key is per-method).
     val eligible = Method.sort(members.collect {
       case m: Method.OnInstance
-          if m.isNullary && m.knownReturning.isDefined && m.isAvailable(AtCallSite) &&
-            !ObjectMemberNames.contains(m.name) =>
+          if m.isNullary && m.isAvailable(AtCallSite) && !ObjectMemberNames.contains(m.name) &&
+            matchedType(m).isDefined =>
         m
     })
-    eligible.flatMap { m =>
+    def reference(m: Method.OnInstance): Either[String, Expr_??] =
       m.apply(selfExpr.asInstanceOf[Expr[m.Instance]]) match {
         case r: Method.Result[?] =>
           import r.Returned
-          r.build().toOption.map(e => Candidate(m.name, e.as_??))
-        case _ => None
+          r.build().map(_.as_??)
+        case other => Left(s"Not callable: ${other.getClass.getSimpleName}")
+      }
+    eligible.flatMap { m =>
+      uninferred.get(m.name).flatMap(_.unexpandedType) match {
+        case Some(unexpandedType) => Some(uninferredCandidate(m.name, unexpandedType)(reference(m)))
+        case None                 => reference(m).toOption.map(e => Candidate(m.name, e))
       }
     }
   }
+
+  /** A candidate for a member declared without a type ascription whose type is not inferred yet (Scala 2): it is
+    * matched by `unexpandedType` (its right-hand side typed with macros disabled, e.g. `B` for `wire[B]`), and
+    * referenced only when a parameter actually needs it. This is what lets untyped members be wired from each other
+    * (`lazy val a = wire[A]; lazy val b = wire[B]` with `B(a: A)`): listing the candidates while typing `a` must not
+    * infer the type of `b`, which would expand `wire[B]` while `a` cannot be referenced yet. Referencing the member
+    * infers its type, as for any member whose type is needed.
+    */
+  private def uninferredCandidate(name: String, unexpandedType: ??)(reference: => Either[String, Expr_??]): Candidate =
+    new Candidate(
+      name,
+      unexpandedType,
+      () =>
+        (try reference
+        catch { case scala.util.control.NonFatal(e) => Left(String.valueOf(e.getMessage)) }) match {
+          case Right(expr) => expr
+          case Left(error) =>
+            Environment.reportErrorAndAbort(s"Cannot reference member $name (its type could not be inferred): $error")
+        }
+    )
 
   // ---------------------------------------------------------------------------------------------------------------
   // Resolution
@@ -359,7 +440,7 @@ private[di] trait WiringMacrosImpl
   private def matchingIn(scope: List[Candidate], parameterType: ??): List[Candidate] = {
     import parameterType.Underlying as P
     scope.filter { c =>
-      import c.value.Underlying as C
+      import c.tpe.Underlying as C
       Type[C] <:< Type[P] && !(Type[C] =:= Type.of[Nothing]) && !(Type[C] =:= Type.of[Null])
     }
   }
