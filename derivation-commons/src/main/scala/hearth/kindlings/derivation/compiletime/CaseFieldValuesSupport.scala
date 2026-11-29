@@ -28,7 +28,9 @@ trait CaseFieldValuesSupport { this: MacroCommons =>
     implicit val A: Type[A] = caseClass.tpe
     val accessible = caseClass.caseFieldValuesAt(instance)
     val constructorFields = caseClass.primaryConstructor.totalParameters.headOption.toList.flatMap(_.toList)
-    if (constructorFields.forall { case (name, _) => accessible.contains(name) }) accessible
+    // Hearth 0.4.5-40 lists a `private val` field accessible at the expansion site (e.g. in the companion) after the
+    // other fields, so the shortcut also requires the declaration order.
+    if (accessible.keys.take(constructorFields.size).toList == constructorFields.map(_._1)) accessible
     else {
       val inConstructor = constructorFields.zipWithIndex.map { case ((name, param), index) =>
         accessible.get(name) match {
