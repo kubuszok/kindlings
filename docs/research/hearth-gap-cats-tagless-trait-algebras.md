@@ -1,6 +1,6 @@
 # Hearth gaps met by cats-tagless-derivation's trait algebras
 
-Found 2026-11-27 with Hearth `0.4.5-18-g99ac2ae-SNAPSHOT` (re-checked on 2026-11-28: item 2 fixed in `0.4.5-29-g7665242-SNAPSHOT`, the named-alias part of item 5 in `0.4.5-34-g86dfe7a-SNAPSHOT` (kubuszok/hearth#425); items 1, 3 and 4 still open, the Scala 2 type lambdas by design) (Scala 2.13.18, 3.8.3) while bringing `cats-tagless-derivation`
+Found 2026-11-27 with Hearth `0.4.5-18-g99ac2ae-SNAPSHOT` (re-checked on 2026-11-28: item 2 fixed in `0.4.5-29-g7665242-SNAPSHOT`, the named-alias part of item 5 in `0.4.5-34-g86dfe7a-SNAPSHOT` (kubuszok/hearth#425); items 1 and 3 still open, item 4 fixed in `0.4.5-41-g8cc76ea-SNAPSHOT` (kubuszok/hearth#431) except two Scala 2 bugs, the Scala 2 type lambdas by design) (Scala 2.13.18, 3.8.3) while bringing `cats-tagless-derivation`
 to parity with cats-tagless 0.16.6 (`docs/user-guide/feature-parity.md`, section cats-tagless-derivation). The visible
 tests are `cats-tagless-derivation/src/test/scala/.../KnownGapsSpec.scala` (each asserts today's compile error, so a fix
 in Hearth makes it fail and forces the docs update) and the fixtures in `UpstreamAlgebras.scala`.
@@ -40,17 +40,26 @@ command and full output in `output.txt`). Summary of `output.txt`:
   the argument cast to the expected type the result fails with `ExprCastException` (`Expected type:
   List[Function1[A, f.Out]]`, `Actual type: List[Function1[A, f.Out]]` - two different `f`s).
 
-## 4. Refined algebras (type members)
+## 4. ~~Refined algebras (type members)~~ (fixed in Hearth #431, snapshot `0.4.5-41-g8cc76ea-SNAPSHOT`)
 
 `AlgWithTypeMember[F] { type T = String }` (cats-tagless' `AlgWithTypeMember.Aux[F, String]`, `AlgWithTypeBound`,
-`AlgWithAbstractTypeClass`): `KindlingsFunctorK.derived[[F[_]] =>> AlgWithTypeMember.Aux[F, String]]` fails on Scala 3
-with "Expected `fun.tpe` to widen into a `MethodType`" (a compiler assertion while building a tree for the refined
-type; with `-Xcheck-macros` the non-alias refinement reports "Malformed tree"), and on Scala 2 no rule applies
-(`AnonymousInstance.parse` of the refined type). cats-tagless implements the refinement's type members in the
-anonymous class (`delegateAbstractTypes` / `newTypeAlias`).
+`AlgWithAbstractTypeClass`) used to fail on Scala 3 with "Expected `fun.tpe` to widen into a `MethodType`" and on Scala 2
+with no applicable rule. kubuszok/hearth#431 makes `AnonymousInstance` emit the type members fixed by a refinement and
+lets `construct` define the remaining abstract ones (`TypeMemberDefinition.SameAsIn(source)`: `type T = source.T`).
+Kindlings passes `SameAsIn(af)` for the members a refinement leaves abstract, like cats-tagless' `delegateAbstractTypes`
+(`RefinedAlgebrasSpec`, refined and plain algebras, all six type classes).
 
-Wanted: `AnonymousInstance` of a refined type, implementing its type members (and the parent's abstract ones from the
-source instance).
+**Scala 2, still failing on `0.4.5-41-g8cc76ea-SNAPSHOT`** - Hearth-only reproducer:
+`repro-details/type-member-alias-ctor/` (`macro-2.13/`, `usage-2.13/`, build command and output in `output.txt`):
+
+- An algebra applied to an alias type constructor (Kindlings' erased `type WCtor2[A] = Any`) whose member mentions a
+  type member: `new Alg[W] { type T = src.T; override def a: scala.Any[this.T] = ... }` - "Any does not take type
+  parameters". `typeTreeInNewInstance` (`UntypedTypesScala2`) rebuilds `W[this.T]` from `tpe.typeConstructor`, which
+  dealiases `W` to `Any`; dealiasing the alias application first (`W[this.T]` = `Any`) would avoid it. Breaks every
+  type-member algebra (refined or plain) whose `F[T]` mentions `T`.
+- `Method.totalParameters` of `def a[T: TC](t: T)`, where `TC` is an abstract type-constructor member, has empty clauses
+  (`List(List(), List())`; `def b[T: Ordering](t: T)` lists `t` and the evidence). Kindlings then has no parameters to
+  forward (plain `AlgWithAbstractTypeClass`; the refined `Aux[F, Show]` derives).
 
 ## 5. Algebras with extra type parameters
 

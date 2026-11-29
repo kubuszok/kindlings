@@ -164,8 +164,31 @@ trait TraitAlgebraBodies { this: InvariantKMacrosImpl & MacroCommons & StdExtens
       case _           => t
     }
 
-  private def classify(opt: ??, list: ??, probe: ??): Occ =
-    if (sameType(opt, list)) Occ.Absent
+  /** The algebra applications a signature is compared across; a type member of the algebra (`T` of `trait Alg[F[_]] {
+    * type T }`) is seen as `Alg[Option]#T` / `Alg[List]#T`, which is the same member, not a dependency on `F`.
+    */
+  final private case class AlgebraApplications(option: Type[Any], list: Type[Any]) {
+    // Scala 3 prints the prefix of `Alg[Option]#T` with the type constructor eta-expanded
+    // (`Alg[[A >: Nothing <: Any] => Option[A]]`), the algebra itself as `Alg[Option]`.
+    private val etaExpanded = """\[(\w+) >: scala\.Nothing <: scala\.Any\] => ([\w.$]+)\[\1\]""".r
+    private def normalized(printed: String): String =
+      etaExpanded.replaceAllIn(printed, m => scala.util.matching.Regex.quoteReplacement(m.group(2)))
+    private val optionPrinted = normalized(option.plainPrint)
+    private val listPrinted = normalized(list.plainPrint)
+    // Only a member selected from the algebra (`Alg[Option].T`, `Alg[Option]#T`) is renamed: `Alg[Option]` itself
+    // (a method returning the algebra) does depend on `F`.
+    private def membersRenamed(printed: String, alg: String): String =
+      printed.replace(alg + ".", "<Alg>.").replace(alg + "#", "<Alg>#")
+    def sameMember(opt: ??, lst: ??): Boolean =
+      sameType(opt, lst) || {
+        val o = membersRenamed(normalized(opt.Underlying.plainPrint), optionPrinted)
+        val l = membersRenamed(normalized(lst.Underlying.plainPrint), listPrinted)
+        o.contains("<Alg>") && o == l
+      }
+  }
+
+  private def classify(apps: AlgebraApplications, opt: ??, list: ??, probe: ??): Occ =
+    if (apps.sameMember(opt, list)) Occ.Absent
     else {
       val OptionCtor = Type.Ctor1.of[Option]
       val ListCtor = Type.Ctor1.of[List]
@@ -174,7 +197,7 @@ trait TraitAlgebraBodies { this: InvariantKMacrosImpl & MacroCommons & StdExtens
         ListCtor.unapply(list.Underlying.asInstanceOf[Type[Any]]),
         KProbeCtor.unapply(probe.Underlying.asInstanceOf[Type[Any]])
       ) match {
-        case (Some(io), Some(il), Some(_)) => sameType(io, il)
+        case (Some(io), Some(il), Some(_)) => apps.sameMember(io, il)
         case _                             => false
       }
       if (isDirect) Occ.Direct else Occ.Nested(probe.Underlying.asUntyped, probe.Underlying.prettyPrint)
@@ -191,6 +214,7 @@ trait TraitAlgebraBodies { this: InvariantKMacrosImpl & MacroCommons & StdExtens
       .parTuple(parsedOrFail(AnonymousInstance.parse(using AlgListType).toEither, "Alg[List]"))
       .parTuple(parsedOrFail(AnonymousInstance.parse(using AlgProbeType).toEither, "Alg[KProbe]"))
       .map { case ((aiOption, aiList), aiProbe) =>
+        val apps = AlgebraApplications(AlgOptionType, AlgListType)
         val listByKey = keyed(overridableMembers(aiList)).toMap
         val probeByKey = keyed(overridableMembers(aiProbe)).toMap
         keyed(overridableMembers(aiOption)).flatMap { case (key, om) =>
@@ -204,10 +228,10 @@ trait TraitAlgebraBodies { this: InvariantKMacrosImpl & MacroCommons & StdExtens
             val params = optParams.lazyZip(listParams).lazyZip(probeParams).toList.map { case (o, l, p) =>
               val vararg = o.isVararg
               def tpe(param: Parameter): ?? = elementOf(paramType(param), vararg)
-              ParamShape(o.name, classify(tpe(o), tpe(l), tpe(p)), vararg)
+              ParamShape(o.name, classify(apps, tpe(o), tpe(l), tpe(p)), vararg)
             }
             val result = (optResult, listResult, probeResult) match {
-              case (Some(o), Some(l), Some(p)) => classify(o, l, p)
+              case (Some(o), Some(l), Some(p)) => classify(apps, o, l, p)
               case _                           => Occ.Absent
             }
             key -> MethodShape(key, om.method.name, params, result)
@@ -391,8 +415,20 @@ trait TraitAlgebraBodies { this: InvariantKMacrosImpl & MacroCommons & StdExtens
                 val shape = shapes(key)
                 cm.method.asUntyped -> overrideBody(op, shape, sourceMembers.map(_(key).method), instances)
               }.toMap
+              // Abstract type members a refinement of the algebra does not fix (`type T` of a plain `Alg[F]`) are
+              // delegated to the (first) source algebra, like cats-tagless' `delegateAbstractTypes`: `type T = af.T`.
+              // `af` is a parameter of the generated lambda, so a stable prefix.
+              val typeMembers: Map[String, AnonymousInstance.TypeMemberDefinition] =
+                target.abstractTypeMembers
+                  .filterNot(_.isFixed)
+                  .map { member =>
+                    member.name -> AnonymousInstance.TypeMemberDefinition.SameAsIn(
+                      firstSource(op).as_??(InvariantKTypes.Any)
+                    )
+                  }
+                  .toMap
               // Typed errors thrown from the synchronous OverrideBody callbacks are routed into the error channel.
-              MIO(target.construct(None, Map.empty, overrides)).flatMap {
+              MIO(target.construct(None, Map.empty, overrides, typeMembers)).flatMap {
                 case Right(expr)  => MIO.pure(expr.asInstanceOf[Expr[Any]])
                 case Left(errors) =>
                   failCannotConstruct(typeClass, s"trait instance: ${errors.toVector.mkString(", ")}")
@@ -400,6 +436,15 @@ trait TraitAlgebraBodies { this: InvariantKMacrosImpl & MacroCommons & StdExtens
             }
         }
       }
+  }
+
+  /** The algebra whose abstract type members the derived instance takes over. */
+  private def firstSource(op: TraitOp): Expr[Any] = op match {
+    case TraitOp.MapK(af, _)       => af
+    case TraitOp.ContramapK(af, _) => af
+    case TraitOp.ImapK(af, _, _)   => af
+    case TraitOp.ProductK(af, _)   => af
+    case TraitOp.Instrument(af, _) => af
   }
 
   @scala.annotation.nowarn("msg=is never used|unused implicit parameter|unused explicit parameter")
@@ -412,7 +457,12 @@ trait TraitAlgebraBodies { this: InvariantKMacrosImpl & MacroCommons & StdExtens
     def apply(octx: OverrideContext): Expr_?? = {
       implicit val AnyType: Type[Any] = InvariantKTypes.Any
       def param(i: Int, sourceIndex: Int, p: Expr_??): Expr_?? = {
-        val ps = shape.params(i)
+        val ps = shape.params.lift(i).getOrElse {
+          throw CatsTaglessDerivationError.MethodForwardingFailed(
+            shape.name,
+            s"the method's signature lists ${shape.params.size} parameter(s), its override has ${octx.parameters.size}"
+          )
+        }
         val x: Expr[Any] = { import p.Underlying as P; p.value.upcast[Any] }
         lazy val inst = instances((shape.key, i))
         def transformed(e: Expr[Any]): Expr_?? = e.as_??
