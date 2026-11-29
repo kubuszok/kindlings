@@ -29,9 +29,12 @@ class ReproMacros(val c: blackbox.Context) extends hearth.MacroCommonsScala2 {
         }
       }
     }.toMap
-    val typeMembers = ai.abstractTypeMembers.filterNot(_.isFixed).map { member =>
-      member.name -> AnonymousInstance.TypeMemberDefinition.SameAsIn(src.as_??)
-    }.toMap
+    val typeMembers = ai.abstractTypeMembers
+      .filterNot(_.isFixed)
+      .map { member =>
+        member.name -> AnonymousInstance.TypeMemberDefinition.SameAsIn(src.as_??)
+      }
+      .toMap
     ai.construct(None, Map.empty, overrides, typeMembers) match {
       case Right(expr) =>
         val params = ai.mustOverride.map { cm =>
