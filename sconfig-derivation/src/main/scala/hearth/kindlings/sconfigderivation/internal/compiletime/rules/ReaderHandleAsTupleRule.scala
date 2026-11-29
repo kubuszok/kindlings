@@ -32,18 +32,21 @@ trait ReaderHandleAsTupleRuleImpl {
         if (!Type[A].isTuple || Type[A].isNamedTuple)
           MIO.pure(Rule.yielded(s"The type ${Type[A].prettyPrint} is not a tuple"))
         else
-          genericTupleElementTypes[A] match {
-            case Some(elementTypes) => decodeGenericTuple[A](elementTypes).map(Rule.matched)
-            case None               =>
-              CaseClass.parse[A].toEither match {
-                case Right(caseClass) =>
-                  NonEmptyList.fromList(
-                    caseClass.primaryConstructor.totalParameters.flatten.toList.zipWithIndex
-                  ) match {
-                    case Some(elements) => decodeTuple[A](caseClass, elements).map(Rule.matched)
-                    case None           => MIO.pure(Rule.yielded(s"The tuple ${Type[A].prettyPrint} has no elements"))
-                  }
-                case Left(reason) => MIO.pure(Rule.yielded(reason))
+          CaseClass.parse[A].toEither match {
+            case Right(caseClass) =>
+              val params = caseClass.primaryConstructor.totalParameters.flatten.toList
+              // A Scala 3 generic tuple is a `CaseClass` (synthetic `_1`..`_N`) but not a case class like `TupleN`.
+              if (Type[A].isCaseClass)
+                NonEmptyList.fromList(params.zipWithIndex) match {
+                  case Some(elements) => decodeTuple[A](caseClass, elements).map(Rule.matched)
+                  case None           => MIO.pure(Rule.yielded(s"The tuple ${Type[A].prettyPrint} has no elements"))
+                }
+              else decodeGenericTuple[A](params, constructTuple[A](caseClass, params)(_)).map(Rule.matched)
+            case Left(reason) =>
+              // `EmptyTuple` (Scala 3) is a singleton.
+              SingletonValue.unapply(Type[A]) match {
+                case Some(singleton) => decodeGenericTuple[A](Nil, _ => singleton.singletonExpr).map(Rule.matched)
+                case None            => MIO.pure(Rule.yielded(reason))
               }
           }
       }
@@ -67,31 +70,12 @@ trait ReaderHandleAsTupleRuleImpl {
         .parTraverse { case ((name, param), index) =>
           import param.tpe.Underlying as Element
           Log.namedScope(s"Deriving reader for tuple element $name: ${Type[Element].prettyPrint}") {
-            ReaderHandleAsCaseClassRule.deriveFieldReader[Element].map { readerExpr =>
-              val argument: Expr[Any] => (String, Expr_??) = { value =>
-                (name, ReaderHandleAsCaseClassRule.castTo[Element](value).as_??)
-              }
-              (readElement[Element](readerExpr, index), argument)
-            }
+            ReaderHandleAsCaseClassRule.deriveFieldReader[Element].map(readElement[Element](_, index))
           }
         }
-        .flatMap { elementData =>
-          val reads = elementData.toList.map(_._1)
-          val arguments = elementData.toList.map(_._2)
-
-          def construct(values: List[Expr[Any]]): Expr[A] =
-            foldInstanceFree(caseClass.primaryConstructor, "Constructor")(
-              onTypes = _ => Map.empty,
-              onValues = _ => arguments.zip(values).map { case (argument, value) => argument(value) }.toMap
-            ) match {
-              case Right(constructed) => constructed.value.asInstanceOf[Expr[A]]
-              case Left(error)        =>
-                Environment.reportErrorAndAbort(
-                  ReaderDerivationError
-                    .CannotConstructType(Type[A].prettyPrint, isSingleton = false, Some(error))
-                    .message
-                )
-            }
+        .flatMap { elementReads =>
+          val reads = elementReads.toList
+          val construct: List[Expr[Any]] => Expr[A] = constructTuple[A](caseClass, elements.toList.map(_._1))(_)
 
           // The product representation, read like any case class (keys `_1`, `_2`, ... through the field mapping).
           ReaderHandleAsCaseClassRule.decodeCaseClassFields[A](caseClass).map { asObject =>
@@ -108,32 +92,28 @@ trait ReaderHandleAsTupleRuleImpl {
     }
 
     /** A Scala 3 tuple which is not a `TupleN` (`EmptyTuple`, `H *: T`, more than 22 elements): read only from a list,
-      * like upstream's Scala 3 derivation reads every tuple, and built with `Tuple.fromArray`.
+      * like upstream's Scala 3 derivation reads every tuple, and built with `construct`.
       */
     @scala.annotation.nowarn("msg=is never used|unused explicit parameter")
-    private def decodeGenericTuple[A: ReaderCtx](elementTypes: List[??]): MIO[Expr[Either[ConfigDecodingError, A]]] = {
+    private def decodeGenericTuple[A: ReaderCtx](
+        elements: List[(String, Parameter)],
+        construct: List[Expr[Any]] => Expr[A]
+    ): MIO[Expr[Either[ConfigDecodingError, A]]] = {
       implicit val ConfigValueT: Type[ConfigValue] = RTypes.ConfigValue
       implicit val ConfigListT: Type[ConfigList] = RTypes.ConfigList
       implicit val ErrorT: Type[ConfigDecodingError] = RTypes.ConfigDecodingError
       implicit val EitherErrorA: Type[Either[ConfigDecodingError, A]] = RTypes.ReaderResult[A]
 
-      val size = elementTypes.size
+      val size = elements.size
 
-      elementTypes.zipWithIndex
-        .parTraverse { case (elementType, index) =>
-          import elementType.Underlying as Element
+      elements.zipWithIndex
+        .parTraverse { case ((_, param), index) =>
+          import param.tpe.Underlying as Element
           Log.namedScope(s"Deriving reader for tuple element ${index + 1}: ${Type[Element].prettyPrint}") {
             ReaderHandleAsCaseClassRule.deriveFieldReader[Element].map(readElement[Element](_, index))
           }
         }
         .map { reads =>
-          def construct(values: List[Expr[Any]]): Expr[A] =
-            constructGenericTuple[A](values).getOrElse(
-              Environment.reportErrorAndAbort(
-                ReaderDerivationError.CannotConstructType(Type[A].prettyPrint, isSingleton = false).message
-              )
-            )
-
           Expr.quote {
             SConfigDerivationUtils.tupleList(Expr.splice(rctx.value), Expr.splice(Expr(size))) match {
               case Right(tupleElements) => Expr.splice(readElements[A](reads, construct)(Expr.quote(tupleElements)))
@@ -141,6 +121,30 @@ trait ReaderHandleAsTupleRuleImpl {
             }
           }
         }
+    }
+
+    /** Builds the tuple with its (real or, for Scala 3 generic tuples, synthetic) primary constructor. */
+    @scala.annotation.nowarn("msg=is never used")
+    private def constructTuple[A: ReaderCtx](caseClass: CaseClass[A], params: List[(String, Parameter)])(
+        values: List[Expr[Any]]
+    ): Expr[A] = {
+      val arguments = params
+        .zip(values)
+        .map { case ((name, param), value) =>
+          import param.tpe.Underlying as Element
+          name -> ReaderHandleAsCaseClassRule.castTo[Element](value).as_??
+        }
+        .toMap
+      foldInstanceFree(caseClass.primaryConstructor, "Constructor")(
+        onTypes = _ => Map.empty,
+        onValues = _ => arguments
+      ) match {
+        case Right(constructed) => constructed.value.asInstanceOf[Expr[A]]
+        case Left(error)        =>
+          Environment.reportErrorAndAbort(
+            ReaderDerivationError.CannotConstructType(Type[A].prettyPrint, isSingleton = false, Some(error)).message
+          )
+      }
     }
 
     /** Reads the element at `index` of the tuple's list (failures reported under the index). */

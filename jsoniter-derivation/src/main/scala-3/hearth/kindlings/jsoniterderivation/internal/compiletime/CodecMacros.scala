@@ -10,27 +10,6 @@ final private[jsoniterderivation] class CodecMacros(q: Quotes)
       AnnotationSupport,
       CodecMacrosImpl {
 
-  /** Hearth does not decompose generic tuples (`H *: T`, `EmptyTuple`, match types like `Tuple.Concat` reducing to
-    * them, tuples with more than 22 elements): read their element types from the type itself.
-    */
-  override protected def tupleElementTypes[A: Type]: Option[List[??]] = {
-    import q.reflect.*
-    val consSym = Symbol.requiredClass("scala.*:")
-    // A recursive type alias (`type R = (Int, Option[R])`) is not unfolded by `dealias`.
-    def unfold(t: TypeRepr): TypeRepr = t.dealias.simplified.dealias match {
-      case tr: TypeRef if tr.typeSymbol.isAliasType => tr.translucentSuperType
-      case other                                    => other
-    }
-    def loop(t: TypeRepr): Option[List[TypeRepr]] = unfold(t) match {
-      case AppliedType(tycon, List(h, tl)) if tycon.typeSymbol == consSym  => loop(tl).map(h :: _)
-      case AppliedType(tycon, args) if defn.isTupleClass(tycon.typeSymbol) => Some(args)
-      case other if other =:= TypeRepr.of[EmptyTuple]                      => Some(Nil)
-      case _                                                               => None
-    }
-    if !Type[A].isTuple || Type[A].isNamedTuple then None
-    else loop(TypeRepr.of[A]).map(_.map(t => UntypedType.as_??(t.asInstanceOf[UntypedType])))
-  }
-
   override protected def enumerationObjectOf[A: Type]: Option[Expr[Enumeration]] = {
     import q.reflect.*
     // `Obj.Value`, or `Obj.this.Value` when it is referred to through a type alias defined in the object itself.
@@ -62,14 +41,6 @@ final private[jsoniterderivation] class CodecMacros(q: Quotes)
           else Nil
         }
     }
-  }
-
-  override protected def constructGenericTuple[A: Type](elements: List[Expr_??]): Option[Expr[A]] = {
-    val boxed = elements.map { e =>
-      import e.{Underlying as E, value as v}
-      '{ ${ v.asInstanceOf[Expr[E]] }.asInstanceOf[Object] }
-    }
-    Some('{ scala.Tuple.fromArray(scala.Array[Object](${ Varargs(boxed) }*)).asInstanceOf[A] })
   }
 
   override protected def unfoldRecursiveAlias[A: Type]: Option[??] = {

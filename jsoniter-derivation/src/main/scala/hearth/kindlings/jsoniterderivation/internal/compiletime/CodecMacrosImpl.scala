@@ -75,11 +75,22 @@ trait CodecMacrosImpl
 
   /** Element types of a tuple type (`TupleN`, and on Scala 3 also generic tuples: `EmptyTuple`, `H *: T`, match types
     * reducing to them, and tuples with more than 22 elements), or `None` for other types. Named tuples are not tuples
-    * here (they are JSON objects).
+    * here (they are JSON objects). Hearth's `CaseClass` handles generic tuples (synthetic `_1`..`_N`); `EmptyTuple` is
+    * a `SingletonValue`.
     */
   protected def tupleElementTypes[A: Type]: Option[List[??]] =
     if (!Type[A].isTuple || Type[A].isNamedTuple) None
-    else CaseClass.parse[A].toOption.map(_.primaryConstructor.totalParameters.flatten.toList.map(_._2.tpe))
+    else
+      CaseClass.parse[A].toOption match {
+        case Some(caseClass) => Some(caseClass.primaryConstructor.totalParameters.flatten.toList.map(_._2.tpe))
+        case None            => SingletonValue.unapply(Type[A]).map(_ => Nil)
+      }
+
+  /** Whether [[tupleElementTypes]] decomposes `tpe`. */
+  protected def isTupleType(tpe: ??): Boolean = {
+    import tpe.Underlying as T
+    tupleElementTypes[T].isDefined
+  }
 
   /** For a Scala 3 union type with `Null` (`T | Null`, jsoniter-scala's "nullable" types): `T`. Always `None` on Scala 2.
     * Such values are `null` or a `T`; as case class fields they are optional (absent is `null`) and `transientNull`
@@ -91,12 +102,6 @@ trait CodecMacrosImpl
     * not unfold), or `None` (always on Scala 2).
     */
   protected def unfoldRecursiveAlias[A: Type]: Option[??] = None
-
-  /** Builds a tuple which is not a `TupleN` case class (Scala 3 generic tuples) from its elements. */
-  protected def constructGenericTuple[A: Type](elements: List[Expr_??]): Option[Expr[A]] = {
-    val _ = elements
-    None
-  }
 
   /** The default value of a constructor parameter. A default of a non-first parameter list may depend on the preceding
     * parameters: it is only available when `argumentValues` provides all of them (as in jsoniter-scala, which computes

@@ -18,23 +18,24 @@ trait EncoderHandleAsTupleRuleImpl {
     @scala.annotation.nowarn("msg=is never used")
     def apply[A: EncoderCtx]: MIO[Rule.Applicability[Expr[Unit]]] =
       tupleElementTypes[A] match {
-        case None           => MIO.pure(Rule.yielded(s"The type ${Type[A].prettyPrint} is not a tuple"))
-        case Some(elements) =>
+        case None =>
+          // A tuple behind a recursive type alias (`type R = (Int, Option[R])`), which Hearth's `CaseClass` does not
+          // parse: encoded as the tuple the alias stands for.
+          unfoldRecursiveAlias[A].filter(isTupleType(_)) match {
+            case Some(unfolded) =>
+              import unfolded.Underlying as Unfolded
+              deriveEncoderRecursively[Unfolded](using
+                ectx.nest[Unfolded](Expr.quote(Expr.splice(ectx.value).asInstanceOf[Unfolded]))
+              ).map(Rule.matched(_))
+            case None => MIO.pure(Rule.yielded(s"The type ${Type[A].prettyPrint} is not a tuple"))
+          }
+        case Some(_) =>
           implicit val UnitT: Type[Unit] = CTypes.Unit
           implicit val JsonWriterT: Type[JsonWriter] = CTypes.JsonWriter
-          implicit val ProductT: Type[Product] = CTypes.Product
-          // `TupleN` fields are read with their accessors, generic tuples (Scala 3) with `productElement`.
-          val accessors = CaseClass.parse[A].toOption.map(_.caseFieldValuesAt(ectx.value).toList.map(_._2))
-          val elementExprs: List[Expr_??] = accessors match {
-            case Some(fields) => fields
-            case None         =>
-              elements.zipWithIndex.map { case (element, index) =>
-                import element.Underlying as E
-                Expr.quote {
-                  Expr.splice(ectx.value).asInstanceOf[Product].productElement(Expr.splice(Expr(index))).asInstanceOf[E]
-                }.as_??
-              }
-          }
+          // Generic tuples (Scala 3) are `CaseClass`es too (Hearth reads their synthetic `_1`..`_N` with
+          // `productElement`); `EmptyTuple` is not a `CaseClass` and has no elements.
+          val elementExprs: List[Expr_??] =
+            CaseClass.parse[A].toOption.toList.flatMap(_.caseFieldValuesAt(ectx.value).toList.map(_._2))
           elementExprs
             .parTraverse { element =>
               import element.{Underlying as E, value as elementExpr}

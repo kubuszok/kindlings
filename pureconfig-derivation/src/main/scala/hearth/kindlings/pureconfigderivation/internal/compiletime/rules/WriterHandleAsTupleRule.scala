@@ -15,7 +15,7 @@ trait WriterHandleAsTupleRuleImpl {
 
   /** Tuples are written the way upstream pureconfig's derivations write them: as the list of their elements, each
     * written with the writer of its type. On Scala 3 this includes the tuples which are not a `TupleN` (`EmptyTuple`,
-    * `H *: T`, more than 22 elements), whose elements are read with `productElement`.
+    * `H *: T`, more than 22 elements), which Hearth's `CaseClass` reads with `productElement`.
     */
   object WriterHandleAsTupleRule extends WriterDerivationRule("handle as tuple when possible") {
 
@@ -25,28 +25,16 @@ trait WriterHandleAsTupleRuleImpl {
         if (!Type[A].isTuple || Type[A].isNamedTuple)
           MIO.pure(Rule.yielded(s"The type ${Type[A].prettyPrint} is not a tuple"))
         else
-          genericTupleElementTypes[A] match {
-            case Some(elementTypes) =>
-              implicit val ProductT: Type[Product] = WTypes.Product
-              val elements = elementTypes.zipWithIndex.map { case (elementType, index) =>
-                import elementType.Underlying as Element
-                Expr.quote {
-                  Expr
-                    .splice(wctx.value)
-                    .asInstanceOf[Product]
-                    .productElement(Expr.splice(Expr(index)))
-                    .asInstanceOf[Element]
-                }.as_??
-              }
-              encodeTuple[A](elements).map(Rule.matched)
-            case None =>
-              CaseClass.parse[A].toEither match {
-                case Right(caseClass) =>
-                  val elements = caseClass.caseFieldValuesAt(wctx.value).toList.map(_._2)
-                  if (elements.isEmpty) MIO.pure(Rule.yielded(s"The tuple ${Type[A].prettyPrint} has no elements"))
-                  else encodeTuple[A](elements).map(Rule.matched)
-                case Left(reason) => MIO.pure(Rule.yielded(reason))
-              }
+          CaseClass.parse[A].toEither match {
+            case Right(caseClass) =>
+              // On Scala 3 generic tuples are `CaseClass`es too: their synthetic `_1`..`_N` use `productElement`.
+              val elements = caseClass.caseFieldValuesAt(wctx.value).toList.map(_._2)
+              if (elements.isEmpty) MIO.pure(Rule.yielded(s"The tuple ${Type[A].prettyPrint} has no elements"))
+              else encodeTuple[A](elements).map(Rule.matched)
+            case Left(reason) =>
+              // `EmptyTuple` (Scala 3) is a singleton: the empty list.
+              if (SingletonValue.unapply(Type[A]).isDefined) encodeTuple[A](Nil).map(Rule.matched)
+              else MIO.pure(Rule.yielded(reason))
           }
       }
 
