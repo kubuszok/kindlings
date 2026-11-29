@@ -199,6 +199,46 @@ final class UpstreamParitySpec extends MacroSuite {
     }
   }
 
+  group("dependent method types (autoApplyKTests.AlgWithDependentType)") {
+
+    def depFn: DepFn[Int] { type Out = String } = new DepFn[Int] { type Out = String }
+
+    def alg(prefix: String): AlgWithDependentType[Option] = new AlgWithDependentType[Option] {
+      def dependent[A](f: DepFn[A])(out: f.Out): Option[A => f.Out] = Some((_: A) => out)
+      override def toString: String = prefix
+    }
+
+    test("ApplyK: mapK and productK forward the dependent parameter") {
+      val applyK: ApplyK[AlgWithDependentType] = KindlingsApplyK.derived
+      val fn = depFn
+      val mapped = applyK.mapK(alg("a"))(new FunctionK[Option, List] {
+        def apply[A](fa: Option[A]): List[A] = fa.toList
+      })
+      val listResult: List[Int => fn.Out] = mapped.dependent(fn)("out")
+      listResult.map(_(1)) ==> List("out")
+
+      val p = applyK.productK(alg("a"), alg("b"))
+      val pair: Tuple2K[Option, Option, Int => fn.Out] = p.dependent(fn)("x")
+      pair.first.map(_(1)) ==> Some("x")
+      pair.second.map(_(1)) ==> Some("x")
+    }
+
+    test("FunctorK, SemigroupalK and InvariantK") {
+      val fn = depFn
+      val functorK: FunctorK[AlgWithDependentType] = KindlingsFunctorK.derived
+      val tryAlg = new AlgWithDependentType[Try] {
+        def dependent[A](f: DepFn[A])(out: f.Out): Try[A => f.Out] = Try((_: A) => out)
+      }
+      functorK.mapK(tryAlg)(fk).dependent(fn)("f").map(_(2)) ==> Some("f")
+
+      val semigroupalK: SemigroupalK[AlgWithDependentType] = KindlingsSemigroupalK.derived
+      semigroupalK.productK(alg("a"), alg("b")).dependent(fn)("s").second.map(_(3)) ==> Some("s")
+
+      val invariantK: InvariantK[AlgWithDependentType] = KindlingsInvariantK.derived
+      invariantK.imapK(tryAlg)(fk)(gk).dependent(fn)("i").map(_(4)) ==> Some("i")
+    }
+  }
+
   group("ContravariantK (autoContravariantKTests)") {
 
     test("F[A] parameters, F[A] varargs and a Cokleisli result") {

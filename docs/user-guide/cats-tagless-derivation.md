@@ -80,6 +80,7 @@ Each entry point is an `inline def derived` on Scala 3 and a `def derived` macro
 | `case class Alg[F[_]]` with `F[_]` fields (`a: F[Int]`, `b: F[String]`) | Yes |
 | Mixed members — some `F[_]`, some plain (`def version: String`) | Yes (plain members preserved, only `F[_]` ones transformed; in a trait algebra `SemigroupalK`/`ApplyK` combine both algebras' plain results with their `Semigroup` when there is one, like cats-tagless, else keep the first's) |
 | Polymorphic methods (`def m[A](a: A): F[List[A]]`), multiple parameter lists, by-name / default arguments, varargs | Yes |
+| Dependent method types (`def dependent[A](f: DepFn[A])(out: f.Out): F[A => f.Out]`) | Yes |
 | `F[_]` in argument position (`def transform(in: F[Int]): F[String]`) | Yes via `InvariantK` |
 | Nested algebras (`inner: InnerAlg[F]`) | Yes |
 | Recursive / nested algebra without an explicit instance for the inner type | Yes (the inner instance is derived recursively) |
@@ -88,8 +89,8 @@ Each entry point is an `inline def derived` on Scala 3 and a `def derived` macro
 | `F` nested in a type with several arguments — trait members (`def either(i: Int): EitherT[F, String, Int]`) and case-class fields (`errors: EitherT[F, String, Int]`, `f: Kleisli[F, A, B]`, `Tuple2K[F, Option, A]`) | Yes, through cats-tagless' `FunctorK` / `ContravariantK` / `InvariantK` / `SemigroupalK` of `[F[_]] =>> T[F]` (or yours); a type without one (e.g. `List[F[A]]`) is a compile error, like cats-tagless |
 | Algebras with extra type parameters (`trait Alg[F[_], T]`) | Yes, with a named alias passed explicitly: `type AlgString[F[_]] = Alg[F, String]; KindlingsFunctorK.derived[AlgString]` (Scala 2 and 3; on Scala 3 also the type lambda `[F[_]] =>> Alg[F, String]`). On Scala 2 a type lambda is not supported - kind-projector's `Alg[*[_], String]`, or the one scalac infers when the type argument is left out |
 
-Not supported yet (Hearth gaps, see [feature parity](feature-parity.md#cats-tagless-derivation)): algebras refined with
-type members (`Alg[F] { type T = String }`) and dependent method types. Not ported: cats-tagless' `Derive.functor` & co. for kind `* -> *` algebras,
+Not supported yet (a Hearth gap, see [feature parity](feature-parity.md#cats-tagless-derivation)): algebras refined
+with type members (`Alg[F] { type T = String }`). Not ported: cats-tagless' `Derive.functor` & co. for kind `* -> *` algebras,
 `Derive.const` / `void` / `readerT`, and `Aspect`.
 
 ## Debugging
