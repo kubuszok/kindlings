@@ -1,6 +1,6 @@
 # Hearth gaps met by cats-tagless-derivation's trait algebras
 
-Found 2026-11-27 with Hearth `0.4.5-18-g99ac2ae-SNAPSHOT` (re-checked on 2026-11-28: item 2 fixed in `0.4.5-29-g7665242-SNAPSHOT`, the named-alias part of item 5 in `0.4.5-34-g86dfe7a-SNAPSHOT` (kubuszok/hearth#425); item 3 fixed in `0.4.5-41-g20a373a-SNAPSHOT` (kubuszok/hearth#430), items 1 and 4 still open, the Scala 2 type lambdas by design) (Scala 2.13.18, 3.8.3) while bringing `cats-tagless-derivation`
+Found 2026-11-27 with Hearth `0.4.5-18-g99ac2ae-SNAPSHOT` (re-checked on 2026-11-28: item 2 fixed in `0.4.5-29-g7665242-SNAPSHOT`, the named-alias part of item 5 in `0.4.5-34-g86dfe7a-SNAPSHOT` (kubuszok/hearth#425); item 3 fixed in `0.4.5-42-g047e18e-SNAPSHOT` (kubuszok/hearth#430), items 1 and 4 still open, the Scala 2 type lambdas by design) (Scala 2.13.18, 3.8.3) while bringing `cats-tagless-derivation`
 to parity with cats-tagless 0.16.6 (`docs/user-guide/feature-parity.md`, section cats-tagless-derivation). The visible
 tests are `cats-tagless-derivation/src/test/scala/.../KnownGapsSpec.scala` (each asserts today's compile error, so a fix
 in Hearth makes it fail and forces the docs update) and the fixtures in `UpstreamAlgebras.scala`.
@@ -20,7 +20,7 @@ Wanted: `UntypedType.lambdaOver(tpe: UntypedType, param: UntypedType): UntypedTy
 `byNameUnderlying` now has the class' and the method's type arguments applied; `AlgWithConstantReturnTypes.defer[A](x:
 => A)` derives on both versions (`UpstreamParitySpec`), and Kindlings' own unwrapping of the by-name type is gone.
 
-## 3. ~~Dependent method types in forwarded calls~~ (fixed in Hearth #430, snapshot `0.4.5-41-g20a373a-SNAPSHOT`)
+## 3. ~~Dependent method types in forwarded calls~~ (fixed in Hearth #430, snapshot `0.4.5-42-g047e18e-SNAPSHOT`)
 
 `def dependent[A](f: DepFn[A])(out: f.Out): F[A => f.Out]` (cats-tagless' `autoApplyKTests.AlgWithDependentType`):
 forwarding the override's `out` to the source method used to fail, because Hearth's expected type for `out` was `f.Out`
