@@ -78,8 +78,11 @@ trait TraitAlgebraBodies { this: InvariantKMacrosImpl & MacroCommons & StdExtens
     */
   type NestedAlgebraDeriver = (NestedTc, UntypedType) => Option[MIO[Expr[Any]]]
 
-  protected def lambdaOverProbe(tpe: UntypedType): UntypedType =
-    TypeLambdaOverProbe(this)(tpe).asInstanceOf[UntypedType]
+  /** `[F[_]] =>> T[F]` from `T[KProbe]`: every occurrence of the probe constructor becomes the lambda's parameter (what
+    * cats-tagless' own macros build to look up e.g. `FunctorK[[F[_]] =>> EitherT[F, E, A]]`).
+    */
+  protected def lambdaOverProbe(tpe: UntypedType): Either[String, UntypedType] =
+    UntypedType.lambdaOver(tpe, List(KProbeCtor.asUntyped))
 
   /** The type of a parameter without its by-name wrapper. */
   private def paramType(p: Parameter): ?? = p.byNameUnderlying.getOrElse(p.tpe)
@@ -280,9 +283,10 @@ trait TraitAlgebraBodies { this: InvariantKMacrosImpl & MacroCommons & StdExtens
     eta.flatMap(ctor => deriveNested(tc, ctor)) match {
       case Some(derived) => derived
       case None          =>
-        val lambda = eta.getOrElse(lambdaOverProbe(nested.probeType))
-        val tcType = applyTypeClassToAlgebra[Any, Any](tc.anchor, lambda)
-        tcType.summonExprIgnoring().toEither match {
+        val lambda = eta.map(Right(_)).getOrElse(lambdaOverProbe(nested.probeType))
+        lambda.flatMap { l =>
+          applyTypeClassToAlgebra[Any, Any](tc.anchor, l).summonExprIgnoring().toEither.left.map(_.toString)
+        } match {
           case Right(instance) =>
             val expr = instance.asInstanceOf[Expr[Any]]
             // cats-tagless' own instances (`InvariantK.catsTaglessApplyKForKleisli[A, B]`, ...) are casts of singletons:
