@@ -353,7 +353,7 @@ of values (subtype ordering included), hash consistency with `eqv`, `combine`/`e
 | `F` nested in trait algebra members (`EitherT[F, E, A]` results, `Cokleisli[F, A, B]` parameters, other algebras, builder-style self references), varargs element by element | Yes | Yes | Parity |
 | Algebras with extra type parameters (`AlgWithExtraTP[F, T]`) | Yes | Yes, through a named alias as the explicit type argument (`type L[F[_]] = AlgWithExtraTP[F, String]; KindlingsFunctorK.derived[L]`, Scala 2 and 3); on Scala 3 also a type lambda. Not supported: Scala 2 type lambdas (kind-projector `AlgWithExtraTP[*[_], String]`, or the one scalac infers from an expected type alone) | Parity (difference: Scala 2 type lambdas) |
 | Refined algebras with type members (`AlgWithTypeMember.Aux[F, String]`, `AlgWithTypeBound`, `AlgWithAbstractTypeClass`) | Yes | No (Hearth: anonymous instances of refined types, item 4) | Gap |
-| Dependent method types (`def dependent[A](f: DepFn[A])(out: f.Out)`) | Yes | No (Hearth, item 3) | Gap |
+| Dependent method types (`def dependent[A](f: DepFn[A])(out: f.Out)`) | Yes | Yes | Parity (was a Gap) |
 | By-name parameter of a method type parameter (`def defer[A](x: => A): F[A]`) in SemigroupalK | Yes | Yes | Parity |
 | Mixed members (`F[_]` + plain) | Yes | Yes | Parity |
 | `F[_]` in argument position (`InvariantK`) | Yes | Yes | Parity |

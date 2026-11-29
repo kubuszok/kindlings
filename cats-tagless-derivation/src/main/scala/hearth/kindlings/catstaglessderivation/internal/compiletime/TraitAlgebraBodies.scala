@@ -454,8 +454,8 @@ trait TraitAlgebraBodies { this: InvariantKMacrosImpl & MacroCommons & StdExtens
             onValues = av => {
               val names = av.totalParameters.flatten.toList.map(_._1)
               val byName = names.zip(args).toMap
-              // Cast the arguments of this clause whose type does not conform to the parameter's (transformed,
-              // erased ones; path-dependent ones Hearth's argument check rejects).
+              // Cast the arguments of this clause whose type does not conform to the parameter's (transformed, erased
+              // ones). Arguments of dependent parameter types (`out: f.Out`) conform since kubuszok/hearth#430.
               val current = av.parameters.flatten.toList.map { case (n, p) =>
                 // What Hearth's argument check expects (for a by-name parameter: its underlying type).
                 val expected = p.byNameUnderlying.getOrElse(p.tpe)
