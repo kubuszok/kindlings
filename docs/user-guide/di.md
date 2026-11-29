@@ -403,14 +403,12 @@ To also see the full generation log (the resolution logic **and** the generated 
   the call site are discovered on Scala 2 only.
 - Only the **immediately**-enclosing class exposes a usable `this`; members of *outer* enclosing classes are not
   reachable (enclosing **objects** always are, since they have a stable path).
-- **Scala 2: annotate members that are wired from each other.** On Scala 2.13 an untyped `val c = wire[C]` (or
-  `def make(b: B) = wire[D]`) works, but untyped members whose `wire` calls depend on each other
-  (`lazy val a = wire[A]; lazy val b = wire[B]` with `B(a: A)`) do not: while one of them is being typed it is not a
-  candidate for the other (`Cannot find a value of type: [A]`, `recursive lazy value a needs type`). Write the types
-  (`lazy val a: A = wire[A]`). macwire reads the type of such a member from its `wire[X]` call without typing it.
-- **Not candidates (macwire: candidates):** members brought in by an `import`, constructor parameters of the enclosing
-  class that are not `val`s, values bound by a pattern, local `val`s of a nested block (`if` branches), and on Scala 3
-  any local `val`.
+- **Scala 2: write the result type of a `def` holding a `wire`.** On Scala 2.13 untyped `val`s and `lazy val`s work,
+  including members wired from each other (`lazy val a = wire[A]; lazy val b = wire[B]` with `B(a: A)`), but an untyped
+  `def` whose body holds the `wire` call (`def theA = wire[A]`, `def make(b: B) = wire[D]`) fails with
+  `recursive method make needs result type`: write it (`def make(b: B): D = wire[D]`).
+- **Not candidates (macwire: candidates):** members brought in by an `import`, values bound by a pattern, local `val`s
+  of a nested block (`if` branches), and on Scala 3 any local `val`.
 - **`wireList` order**: the members declared in the class come before the inherited ones (macwire's Scala 3 `wireList`
   test case expects the inherited member first).
 - **Error wording** differs in places (same information), e.g. `unused dependencies: C()` (macwire: `C.apply()`),
