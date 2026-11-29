@@ -46,6 +46,19 @@ object StrictValsInObjectSpec {
     val b = DI.wire[SB]
     val c = DI.wire[SC]
   }
+
+  // untyped `def`s holding a `wire`, wired from their parameters, from each other and from untyped siblings; a parameter
+  // shadows a member of the same type (on Scala 2 the parameters of a `def` being typed are read from its definition).
+  // On Scala 2 an untyped `def` is typed whenever the members are listed (Hearth), i.e. possibly while a sibling it
+  // needs is being typed, so a `def` is declared before the members it needs (see
+  // docs/research/hearth-bug-scala2-untyped-val-enclosing-scope.md)
+  object UntypedDefs {
+    def make(b: SB) = DI.wire[SC]
+    def makeWithA(a: SA, b: SB) = DI.wire[SC]
+    def makeD(c: SC) = DI.wire[SD]
+    def theB = DI.wire[SB]
+    lazy val a = DI.wire[SA]
+  }
 }
 
 final class StrictValsInObjectSpec extends hearth.MacroSuite {
@@ -78,5 +91,17 @@ final class StrictValsInObjectSpec extends hearth.MacroSuite {
     val module = new UntypedSiblingsInClass
     assert(module.c.a eq module.a)
     assert(module.c.b eq module.b)
+  }
+
+  test("wires untyped defs from each other and from their parameters") {
+    val b = new SB
+    val c = UntypedDefs.make(b)
+    assert(c.a eq UntypedDefs.a)
+    assert(c.b eq b)
+    val d = UntypedDefs.makeD(c)
+    assert(d.c eq c)
+    assert(d.b ne b) // `theB` builds a new SB on each call
+    val a = new SA
+    assert(UntypedDefs.makeWithA(a, b).a eq a)
   }
 }

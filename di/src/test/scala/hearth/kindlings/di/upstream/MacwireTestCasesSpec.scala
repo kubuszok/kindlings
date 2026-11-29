@@ -215,7 +215,7 @@ final class MacwireTestCasesSpec extends hearth.MacroSuite {
       case class E(a: A, c: C)
 
       object MethodScope {
-        def someMethod(dependency: A)(implicit implicitDependencyA: A, implicitDependencyB: B): Unit = {
+        def someMethod(dependency: A)(implicit implicitDependencyA: A, implicitDependencyB: B) = {
           val c = wire[C]
           require(c.a eq implicitDependencyA)
           require(c.b eq implicitDependencyB)
@@ -356,7 +356,7 @@ final class MacwireTestCasesSpec extends hearth.MacroSuite {
       case class B(a1: A, a2: A)
 
       class Test {
-          def theB(a2: A, a1: A): B = wire[B]
+          def theB(a2: A, a1: A) = wire[B]
       }
 
       val t = new Test
@@ -498,9 +498,9 @@ final class MacwireTestCasesSpec extends hearth.MacroSuite {
       case class E(a: A, c: C)
 
       trait Test {
-          val theA: A = wire[A]
-          val theB1: B = wire[B]
-          val theB2: B = wire[B]
+          val theA = wire[A]
+          val theB1 = wire[B]
+          val theB2 = wire[B]
           val theC = wire[C]
       }
     """)
@@ -541,7 +541,7 @@ final class MacwireTestCasesSpec extends hearth.MacroSuite {
       case class E(a: A, c: C)
 
       trait Test {
-          val theA: A = wire[A]
+          val theA = wire[A]
           val theC = wire[C]
       }
     """)
@@ -1097,12 +1097,12 @@ object MacwireTestCasesSpec {
     case class E(a: A, c: C)
 
     trait Base {
-      def theA: A = wire[A]
-      def theB: B = wire[B]
+      def theA = wire[A]
+      def theB = wire[B]
     }
 
     trait Test extends Base {
-      def theC: C = wire[C]
+      def theC = wire[C]
     }
 
     val t = new Test {}
@@ -1222,7 +1222,7 @@ object MacwireTestCasesSpec {
         def apply[T](creator: => T): T = creator
       }
 
-      def theC(a: A, b: B): C = Props(wire[C])
+      def theC(a: A, b: B) = Props(wire[C])
     }
 
     val t = new Test
@@ -1249,7 +1249,7 @@ object MacwireTestCasesSpec {
     case class E(a: A, c: C)
 
     class Test {
-      def theC(someB: B, someA: A): C = wire[C]
+      def theC(someB: B, someA: A) = wire[C]
     }
 
     val t = new Test
@@ -1271,7 +1271,7 @@ object MacwireTestCasesSpec {
     case class B(a: A)
 
     class Test {
-      def theB(someA: A): B = wire[B]
+      def theB(someA: A) = wire[B]
     }
 
     val t = new Test
@@ -1299,7 +1299,7 @@ object MacwireTestCasesSpec {
       val b = new B()
 
       // method's parameter 'a' will shadow def 'a'.
-      def a(outerA: A): A => B = {
+      def a(outerA: A) = {
         def innerA(innerA: A): C = wire[C]
         (aa: A) => b
       }
@@ -1396,8 +1396,8 @@ object MacwireTestCasesSpec {
     case class E(a: A, c: C)
 
     trait Test {
-      def theA: A = wire[A]
-      def theB: B = wire[B]
+      def theA = wire[A]
+      def theB = wire[B]
       def theC: C = wire[C]
     }
 

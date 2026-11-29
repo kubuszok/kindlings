@@ -101,7 +101,7 @@ object MacwireScala3TestCasesSpec {
     case class Service()(implicit val dependency: Dependency)
 
     object MethodScope {
-      def someMethod(dependency: Dependency)(implicit implicitDependency: Dependency): Unit = {
+      def someMethod(dependency: Dependency)(implicit implicitDependency: Dependency) = {
         val service = wire[Service]
         require(service.dependency eq implicitDependency)
       }
@@ -118,7 +118,7 @@ object MacwireScala3TestCasesSpec {
     case class Service()(implicit val dependency: Dependency)
 
     object Module {
-      def someMethod(implicit implicitDependency: Dependency): Service = wire[Service]
+      def someMethod(implicit implicitDependency: Dependency) = wire[Service]
     }
     implicit val dependency: Dependency = new Dependency()
 
