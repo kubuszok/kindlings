@@ -416,11 +416,10 @@ To also see the full generation log (the resolution logic **and** the generated 
   the call site are discovered on Scala 2 only.
 - Only the **immediately**-enclosing class exposes a usable `this`; members of *outer* enclosing classes are not
   reachable (enclosing **objects** always are, since they have a stable path).
-- **Scala 2: an untyped `def` holding a `wire` must not need a sibling declared before it.** On Scala 2.13 untyped
-  `val`s, `lazy val`s and `def`s work, including members wired from each other, except that an untyped `def` is typed
-  whenever the members of its class are listed: in `lazy val a = wire[A]; def make(b: B) = wire[C]` (with
-  `C(a: A, b: B)`) typing `a` types `make`, which cannot use `a` yet (`Cannot find a value of type: [A]`). Declare the
-  `def` before the members it needs, or write its result type (`def make(b: B): C = wire[C]`).
+- **Scala 2: generic untyped `def`s holding a `wire`.** On Scala 2.13 untyped `val`s, `lazy val`s and `def`s work,
+  including members wired from each other, as in macwire. A *generic* untyped `def` (`def make[T](t: T) = wire[C]`),
+  or one whose parameter types depend on other parameters, is still typed whenever the members of its class are
+  listed, so it must not need a sibling declared before it: declare it first, or write its result type.
 - **Not candidates (macwire: candidates):** members brought in by an `import`, values bound by a pattern, local `val`s
   of a nested block (`if` branches), and on Scala 3 any local `val`. Constructor parameters of the enclosing class are
   candidates, `val`s or not (as in macwire).

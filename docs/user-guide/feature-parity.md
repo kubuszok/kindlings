@@ -736,7 +736,7 @@ against kindlings-di (`di/src/test/scala*/hearth/kindlings/di/upstream/`).
 | Candidates: local `val`s | Yes | Scala 2 only (top level of the method body) | Difference |
 | Declared members preferred over inherited ones (ambiguity only among candidates of the same priority) | Yes | Yes | Parity |
 | Untyped `val x = wire[X]` / `lazy val x = wire[X]` on Scala 2 (also wired from each other) | Yes | Yes | Parity |
-| Untyped `def x = wire[X]` / `def x(a: A) = wire[X]` on Scala 2 | Yes | Yes, unless it needs a sibling declared before it (then declare it first or write the result type) | Difference (`docs/research/hearth-bug-scala2-untyped-val-enclosing-scope.md`) |
+| Untyped `def x = wire[X]` / `def x(a: A) = wire[X]` on Scala 2 | Yes | Yes (a generic untyped `def` must not need a sibling declared before it) | Parity |
 | Request/session scopes (JVM proxies) | Yes | No | Not ported (cross-platform module) |
 | `DI.plan` (storage strategies, construction overrides, wiring graph) | No | Yes | Improvement |
 | `DICats.wireResource` (macwire `autocats.autowire`) given an instance of the target type | Rebuilds the target from its constructor (fails without its arguments) | Uses that instance as the result | Difference |
