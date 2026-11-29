@@ -112,6 +112,20 @@ Type class derivation that compiles faster, runs faster, and works the same on S
     // Right(Person(Bob,25))
     ```
 
+!!! tip "Using a coding agent? Give it the Kindlings skills"
+
+    The `kindlings` plugin of the [kubuszok/agent-skills](https://github.com/kubuszok/agent-skills) marketplace teaches
+    coding agents which module to pick, how to configure it, the gotchas and the differences from the upstream
+    libraries. In Claude Code:
+
+    ```
+    /plugin marketplace add kubuszok/agent-skills
+    /plugin install kindlings@kubuszok
+    ```
+
+    Codex, Copilot, Cursor, OpenCode, Gemini CLI and sharing the setup with your team: see
+    [AI coding agents](#ai-coding-agents).
+
 
 ## Why Kindlings?
 
