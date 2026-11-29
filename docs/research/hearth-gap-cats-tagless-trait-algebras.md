@@ -1,19 +1,17 @@
 # Hearth gaps met by cats-tagless-derivation's trait algebras
 
-Found 2026-11-27 with Hearth `0.4.5-18-g99ac2ae-SNAPSHOT` (re-checked on 2026-11-28: item 2 fixed in `0.4.5-29-g7665242-SNAPSHOT`, the named-alias part of item 5 in `0.4.5-34-g86dfe7a-SNAPSHOT` (kubuszok/hearth#425); item 3 fixed in `0.4.5-47-gda7b3aa-SNAPSHOT` (kubuszok/hearth#430), items 1 and 4 still open, the Scala 2 type lambdas by design) (Scala 2.13.18, 3.8.3) while bringing `cats-tagless-derivation`
+Found 2026-11-27 with Hearth `0.4.5-18-g99ac2ae-SNAPSHOT` (re-checked on 2026-11-28: item 2 fixed in `0.4.5-29-g7665242-SNAPSHOT`, the named-alias part of item 5 in `0.4.5-34-g86dfe7a-SNAPSHOT` (kubuszok/hearth#425); items 1 and 3 fixed in `0.4.5-47-gda7b3aa-SNAPSHOT` (kubuszok/hearth#436, #430), item 4 still open, the Scala 2 type lambdas by design) (Scala 2.13.18, 3.8.3) while bringing `cats-tagless-derivation`
 to parity with cats-tagless 0.16.6 (`docs/user-guide/feature-parity.md`, section cats-tagless-derivation). The visible
 tests are `cats-tagless-derivation/src/test/scala/.../KnownGapsSpec.scala` (each asserts today's compile error, so a fix
 in Hearth makes it fail and forces the docs update) and the fixtures in `UpstreamAlgebras.scala`.
 
-## 1. No cross-platform type lambda construction (worked around)
+## 1. ~~No cross-platform type lambda construction~~ (fixed in Hearth #433, snapshot `0.4.5-47-gda7b3aa-SNAPSHOT`)
 
 cats-tagless looks up `FunctorK[[F[_]] =>> EitherT[F, E, A]]` (and `ContravariantK` / `InvariantK` / `SemigroupalK`)
-for every member type that nests the algebra's `F`. Hearth can apply a type constructor (`UntypedType.applyTypeArgs`)
-but cannot build `[F[_]] =>> T[F]` from `T[X]`. Kindlings applies the algebra to a marker constructor
-(`CatsTaglessFactories.KProbe`) and replaces it with a lambda parameter in a per-version helper
-(`TypeLambdaOverProbe`: `TypeLambda` + `substituteTypes` on Scala 3, `polyType` + `Type.map` on Scala 2).
-
-Wanted: `UntypedType.lambdaOver(tpe: UntypedType, param: UntypedType): UntypedType` (or a `Type.CtorK1.abstractOver`).
+for every member type that nests the algebra's `F`. Kindlings applies the algebra to a marker constructor
+(`CatsTaglessFactories.KProbe`) and abstracts over it. This used to be a per-version helper (`TypeLambdaOverProbe`:
+`TypeLambda` + `substituteTypes` on Scala 3, `polyType` + `Type.map` on Scala 2); since kubuszok/hearth#436 it is the
+shared `UntypedType.lambdaOver(body, List(Type.Ctor1.of[KProbe].asUntyped))` (`TraitAlgebraBodies.lambdaOverProbe`).
 
 ## 2. ~~`Parameter.byNameUnderlying` is not substituted~~ (fixed in Hearth 0.4.5-29)
 
