@@ -730,8 +730,8 @@ against kindlings-di (`di/src/test/scala*/hearth/kindlings/di/upstream/`).
 | `autowire` (instances, factory functions, `autowireMembersOf`) | Yes (Scala 3 only) | Yes, on Scala 2.13 and 3 | Improvement |
 | `autowire` with `classOf[Impl]` | Yes | Yes | Parity |
 | `@javax.inject.Inject` / `@jakarta.inject.Inject` constructors | Yes | Yes | Parity |
-| Candidates: members of enclosing classes/objects (declared and inherited), `@Module` members, parameters of the enclosing method | Yes | Yes | Parity |
-| Candidates: parameters of outer methods and of enclosing lambdas, non-`val` constructor parameters, pattern-bound values, imported members | Yes | No | Difference (see `di.md`) |
+| Candidates: members of enclosing classes/objects (declared and inherited), non-`val` constructor parameters of the enclosing class, `@Module` members, parameters of the enclosing method | Yes | Yes | Parity |
+| Candidates: parameters of outer methods and of enclosing lambdas, pattern-bound values, imported members | Yes | No | Difference (see `di.md`) |
 | Candidates: local `val`s | Yes | Scala 2 only (top level of the method body) | Difference |
 | Declared members preferred over inherited ones (ambiguity only among candidates of the same priority) | Yes | Yes | Parity |
 | Untyped `val x = wire[X]` on Scala 2 | Yes | Yes, except for untyped members wired from each other (they need `: X`) | Difference (`docs/research/hearth-bug-scala2-untyped-val-enclosing-scope.md`) |
