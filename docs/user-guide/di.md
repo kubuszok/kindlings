@@ -22,6 +22,19 @@ cross-compiles to **JVM, Scala.js and Scala Native** on both Scala 2.13 and Scal
 The [`com.softwaremill.common::tagging`](https://github.com/softwaremill/scala-common) library is pulled in
 transitively so the `@@` tag types are available out of the box.
 
+!!! tip "Using a coding agent?"
+
+    Install the `kindlings` agent skills, so that the agent knows the module's API, configuration and gotchas. In
+    Claude Code:
+
+    ```
+    /plugin marketplace add kubuszok/agent-skills
+    /plugin install kindlings@kubuszok
+    ```
+
+    For Codex, Cursor, GitHub Copilot, OpenCode, Gemini CLI and others, see the
+    [agent-skills README](https://github.com/kubuszok/agent-skills#installation).
+
 ## Quick start
 
 Each `wire[A]` resolves every parameter of `A`'s primary constructor from a value of a compatible type found in the

@@ -37,6 +37,19 @@ But `circe-core` pulls in half the Cats ecosystem (`cats-core`, `cats-kernel`, a
     libraryDependencies += "com.github.plokhotnyuk.jsoniter-scala" %% "jsoniter-scala-core" % "{{ libraries.jsoniterScala }}"
     ```
 
+!!! tip "Using a coding agent?"
+
+    Install the `kindlings` agent skills, so that the agent knows the module's API, configuration and gotchas. In
+    Claude Code:
+
+    ```
+    /plugin marketplace add kubuszok/agent-skills
+    /plugin install kindlings@kubuszok
+    ```
+
+    For Codex, Cursor, GitHub Copilot, OpenCode, Gemini CLI and others, see the
+    [agent-skills README](https://github.com/kubuszok/agent-skills#installation).
+
 ## Quick start
 
 ??? example "Parsing, navigating, and modifying JSON"

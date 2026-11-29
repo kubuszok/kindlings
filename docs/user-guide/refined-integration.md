@@ -29,6 +29,19 @@ Automatic support for [Refined](https://github.com/fthomas/refined) types in all
     libraryDependencies += "eu.timepit" %%% "refined" % "{{ libraries.refined }}"
     ```
 
+!!! tip "Using a coding agent?"
+
+    Install the `kindlings` agent skills, so that the agent knows the module's API, configuration and gotchas. In
+    Claude Code:
+
+    ```
+    /plugin marketplace add kubuszok/agent-skills
+    /plugin install kindlings@kubuszok
+    ```
+
+    For Codex, Cursor, GitHub Copilot, OpenCode, Gemini CLI and others, see the
+    [agent-skills README](https://github.com/kubuszok/agent-skills#installation).
+
 ## How it works
 
 Kindlings' macro extension system automatically discovers the refined integration at compile time via SPI (Service Provider Interface). When the `kindlings-refined-integration` jar is on the classpath, an `IsValueType` provider for `Refined[A, P]` is registered, teaching all derivation modules how to unwrap and validate refined types.

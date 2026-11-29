@@ -31,6 +31,19 @@ Automatic support for [neotype](https://github.com/kitlangton/neotype) `Newtype`
     libraryDependencies += "io.github.kitlangton" %%% "neotype" % "{{ libraries.neotype }}"
     ```
 
+!!! tip "Using a coding agent?"
+
+    Install the `kindlings` agent skills, so that the agent knows the module's API, configuration and gotchas. In
+    Claude Code:
+
+    ```
+    /plugin marketplace add kubuszok/agent-skills
+    /plugin install kindlings@kubuszok
+    ```
+
+    For Codex, Cursor, GitHub Copilot, OpenCode, Gemini CLI and others, see the
+    [agent-skills README](https://github.com/kubuszok/agent-skills#installation).
+
 ## How it works
 
 A neotype is defined by a companion object extending `Newtype[A]` (or `Subtype[A]`), whose opaque `Type` member is the actual wrapper type:

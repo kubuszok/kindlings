@@ -29,6 +29,19 @@ Automatic support for [Cats](https://typelevel.org/cats/) data types in all Kind
     libraryDependencies += "org.typelevel" %%% "cats-core" % "{{ libraries.cats }}"
     ```
 
+!!! tip "Using a coding agent?"
+
+    Install the `kindlings` agent skills, so that the agent knows the module's API, configuration and gotchas. In
+    Claude Code:
+
+    ```
+    /plugin marketplace add kubuszok/agent-skills
+    /plugin install kindlings@kubuszok
+    ```
+
+    For Codex, Cursor, GitHub Copilot, OpenCode, Gemini CLI and others, see the
+    [agent-skills README](https://github.com/kubuszok/agent-skills#installation).
+
 ## How it works
 
 The integration registers `IsCollection`, `IsMap`, `IsEither`, and `IsValueType` providers for Cats data types. These providers are discovered at compile time via SPI (Service Provider Interface) — the macro extension system picks them up automatically when the jar is on the classpath.

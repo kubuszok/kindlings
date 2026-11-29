@@ -30,6 +30,19 @@ Drop-in replacement for Tapir's built-in `Schema.derived` -- derives `Schema[A]`
     //> using dep com.softwaremill.sttp.tapir::tapir-core:{{ libraries.tapir }}
     ```
 
+!!! tip "Using a coding agent?"
+
+    Install the `kindlings` agent skills, so that the agent knows the module's API, configuration and gotchas. In
+    Claude Code:
+
+    ```
+    /plugin marketplace add kubuszok/agent-skills
+    /plugin install kindlings@kubuszok
+    ```
+
+    For Codex, Cursor, GitHub Copilot, OpenCode, Gemini CLI and others, see the
+    [agent-skills README](https://github.com/kubuszok/agent-skills#installation).
+
 ## Quick start
 
 ??? example "Deriving Schema for a case class"

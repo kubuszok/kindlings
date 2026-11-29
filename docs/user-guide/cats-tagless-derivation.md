@@ -24,6 +24,19 @@ Drop-in replacement for [cats-tagless](https://typelevel.org/cats-tagless/)'s `D
 
 The `org.typelevel::cats-tagless-core` dependency (which provides `FunctorK`, `InvariantK`, `Instrument`, …) is brought in transitively.
 
+!!! tip "Using a coding agent?"
+
+    Install the `kindlings` agent skills, so that the agent knows the module's API, configuration and gotchas. In
+    Claude Code:
+
+    ```
+    /plugin marketplace add kubuszok/agent-skills
+    /plugin install kindlings@kubuszok
+    ```
+
+    For Codex, Cursor, GitHub Copilot, OpenCode, Gemini CLI and others, see the
+    [agent-skills README](https://github.com/kubuszok/agent-skills#installation).
+
 ## Quick start
 
 ??? example "Deriving FunctorK and transforming an algebra's effect"
