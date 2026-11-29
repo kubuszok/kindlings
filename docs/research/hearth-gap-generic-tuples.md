@@ -1,6 +1,6 @@
 # Hearth gap: `CaseClass` does not decompose Scala 3 generic tuples
 
-Status: **FIXED in Hearth #432** (kubuszok/hearth#432, snapshot `0.4.5-42-g047e18e-SNAPSHOT`); the Kindlings workaround
+Status: **FIXED in Hearth #432** (kubuszok/hearth#432, snapshot `0.4.5-47-gda7b3aa-SNAPSHOT`); the Kindlings workaround
 (`derivation-commons` `GenericTuples` and the copy in jsoniter-derivation's Scala 3 `CodecMacros`) is removed.
 
 Found 2026-11-28 with Hearth `0.4.5-18-g99ac2ae-SNAPSHOT`, while adding tuples with more than 22 elements to
