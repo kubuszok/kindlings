@@ -189,6 +189,28 @@ object UpstreamAlgebras {
     def dependent[A](f: DepFn[A])(out: f.Out): F[A => f.Out]
   }
 
+  // autoInvariantKTests.AlgWithTypeMember (F also in a parameter)
+  trait InvAlgWithTypeMember[F[_]] {
+    type T
+    def a(i: F[T]): F[T]
+  }
+  object InvAlgWithTypeMember {
+    type Aux[F[_], T0] = InvAlgWithTypeMember[F] { type T = T0 }
+  }
+  type InvAlgWithTypeMemberString[F[_]] = InvAlgWithTypeMember.Aux[F, String]
+
+  /** A type member with `F` only in parameters (ContravariantK). */
+  trait ContraAlgWithTypeMember[F[_]] {
+    type T
+    def size(i: F[T]): Int
+  }
+  object ContraAlgWithTypeMember {
+    type Aux[F[_], T0] = ContraAlgWithTypeMember[F] { type T = T0 }
+  }
+  type ContraAlgWithTypeMemberInt[F[_]] = ContraAlgWithTypeMember.Aux[F, Int]
+
+  type AlgWithTypeMemberUnit[F[_]] = AlgWithTypeMember.Aux[F, Unit]
+
   // autoInstrumentTests
   trait Lookup[F[_]] {
     def ->(id: String): F[Option[Long]]

@@ -1,0 +1,75 @@
+Hearth 0.4.5-41-g8cc76ea-SNAPSHOT (kubuszok/hearth#431); Scala 2.13.18 only (Scala 3 is not affected by either bug)
+Build (in this directory): scala-cli --power package macro-2.13 --library -o macro-2.13.jar -f && scala-cli compile usage-2.13 --jar macro-2.13.jar --dep com.kubuszok::hearth:0.4.5-41-g8cc76ea-SNAPSHOT --repository https://central.sonatype.com/repository/maven-snapshots
+
+Compiling project (Scala 2.13.18, JVM (22))
+[info] ./usage-2.13/Usage.scala:18:12
+[info] generated: ({
+[info]   new usage.Usage.Alg[scala.Option]() {
+[info]     type T = Usage.this.optionAlg.T;
+[info]     override def a: scala.Option[this.T] = null.asInstanceOf[scala.Option[T]].asInstanceOf[scala.Option[this.T]]
+[info]   };
+[info]   
+[info] }: usage.Usage.Alg[scala.Option])
+[info] a: totalParameters = List()
+[info]   val ok = repro.Repro.wrap[Alg[Option]](optionAlg)
+[info]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[info] ./usage-2.13/Usage.scala:20:15
+[info] generated: ({
+[info]   new usage.Usage.Alg[usage.Usage.W]() {
+[info]     type T = Usage.this.wAlg.T;
+[info]     override def a: scala.Any[this.T] = null.asInstanceOf[usage.Usage.W[T]].asInstanceOf[scala.Any[this.T]]
+[info]   };
+[info]   
+[info] }: usage.Usage.Alg[usage.Usage.W])
+[info] a: totalParameters = List()
+[info]   val plain = repro.Repro.wrap[Alg[W]](wAlg)
+[info]               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[error] ./usage-2.13/Usage.scala:20:39
+[error] Any does not take type parameters
+[error]   val plain = repro.Repro.wrap[Alg[W]](wAlg)
+[error]                                       ^
+[info] ./usage-2.13/Usage.scala:22:17
+[info] generated: ({
+[info]   new usage.Usage.Alg[usage.Usage.W]() {
+[info]     type T = scala.Predef.String;
+[info]     override def a: scala.Any[this.T] = null.asInstanceOf[usage.Usage.W[java.lang.String]].asInstanceOf[scala.Any[this.T]]
+[info]   };
+[info]   
+[info] }: usage.Usage.Alg[usage.Usage.W] {
+[info]   type T = String
+[info] })
+[info] a: totalParameters = List()
+[info]   val refined = repro.Repro.wrap[Alg[W] { type T = String }](wRefined)
+[info]                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[error] ./usage-2.13/Usage.scala:22:61
+[error] Any does not take type parameters
+[error]   val refined = repro.Repro.wrap[Alg[W] { type T = String }](wRefined)
+[error]                                                             ^
+[info] ./usage-2.13/UsageTypeClassMember.scala:17:11
+[info] generated: ({
+[info]   new usage.UsageTypeClassMember.AlgTC[scala.Option]() {
+[info]     type TC[T] = UsageTypeClassMember.this.src.TC[T];
+[info]     override def a[T](t: T)(implicit evidence$1: this.TC[T]): scala.Option[java.lang.String] = null.asInstanceOf[scala.Option[java.lang.String]];
+[info]     override def b[T](t: T)(implicit evidence$2: scala.Ordering[T]): scala.Option[java.lang.String] = null.asInstanceOf[scala.Option[java.lang.String]]
+[info]   };
+[info]   
+[info] }: usage.UsageTypeClassMember.AlgTC[scala.Option])
+[info] a: totalParameters = List(List(), List())
+[info] b: totalParameters = List(List(t), List(evidence$2))
+[info]   val w = repro.Repro.wrap[AlgTC[Option]](src)
+[info]           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[info] ./usage-2.13/UsageTypeClassMember.scala:24:12
+[info] generated: ({
+[info]   new usage.UsageTypeClassMember.AlgTC[usage.UsageTypeClassMember.W]() {
+[info]     type TC[T] = UsageTypeClassMember.this.srcW.TC[T];
+[info]     override def a[T](t: T)(implicit evidence$1: this.TC[T]): usage.UsageTypeClassMember.W[java.lang.String] = null.asInstanceOf[usage.UsageTypeClassMember.W[java.lang.String]];
+[info]     override def b[T](t: T)(implicit evidence$2: scala.Ordering[T]): usage.UsageTypeClassMember.W[java.lang.String] = null.asInstanceOf[usage.UsageTypeClassMember.W[java.lang.String]]
+[info]   };
+[info]   
+[info] }: usage.UsageTypeClassMember.AlgTC[usage.UsageTypeClassMember.W])
+[info] a: totalParameters = List(List(), List())
+[info] b: totalParameters = List(List(t), List(evidence$2))
+[info]   val w2 = repro.Repro.wrap[AlgTC[W]](srcW)
+[info]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Error compiling project (Scala 2.13.18, JVM (22))
+Compilation failed

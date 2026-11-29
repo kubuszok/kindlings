@@ -12,12 +12,6 @@ final class KnownGapsSpec extends MacroSuite {
   private def assertGap(errors: String): Unit =
     assert(errors.nonEmpty, "derivation now compiles: move the case to UpstreamParitySpec and update feature-parity.md")
 
-  test("refined algebras with type members (autoFunctorKTests.AlgWithTypeMember) - Hearth gap 4") {
-    assertGap(compileErrors("KindlingsFunctorK.derived[UpstreamAlgebras.AlgWithTypeMemberString]"))
-    assertGap(compileErrors("KindlingsInvariantK.derived[UpstreamAlgebras.AlgWithTypeBoundB]"))
-    assertGap(compileErrors("KindlingsFunctorK.derived[UpstreamAlgebras.AlgWithAbstractTypeClassShow]"))
-  }
-
   test(
     "a kind-projector lambda of an algebra with extra type parameters (AlgWithExtraTP[*[_], String]) - gap 5".ignoreOnScala3
   ) {
