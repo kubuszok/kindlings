@@ -2,8 +2,9 @@
 
 Found by kindlings-di while porting macwire's test cases (`di/src/test/scala*/hearth/kindlings/di/upstream/`).
 
-**Status (2026-11-29, Hearth `0.4.5-41-g1988df8-SNAPSHOT`, kubuszok/hearth#429): FIXED**, except for one ordering
-limitation of untyped `def`s (see "Remaining limitation" below). Untyped `val`s, `lazy val`s and `def`s holding the
+**Status (2026-11-29, Hearth `0.4.5-49-gb65b65c-SNAPSHOT`, kubuszok/hearth#429 and #438): FIXED.** The ordering
+limitation of untyped `def`s ("Remaining limitation" below) is fixed in #438, except for generic untyped `def`s and
+`def`s whose parameter types depend on other parameters. Untyped `val`s, `lazy val`s and `def`s holding the
 macro call work, including members wired from each other: listing the members no longer infers the types of values,
 `Enclosure.Class/Object.uninferredMembers` gives the type of an untyped member's right-hand side typed with macros
 disabled (`unexpandedType`), which kindlings-di matches without inferring the member's type (also for the classes of a
@@ -114,6 +115,6 @@ The two ported macwire cases of this shape (`methodMixedOk`, `simpleDefsInTrait`
 kindlings-di matches an uninferred member by its `unexpandedType` and references it (inferring its type) only when a
 parameter needs it (`WiringMacrosImpl.uninferredCandidate`). The macwire port generator no longer ascribes anything
 (87 errors on Scala 2.13 without the ascriptions with Hearth 0.4.5-29, 2 with 0.4.5-41: the remaining limitation above,
-so those two cases keep one ascription each). `StrictValsInObjectSpec` checks untyped strict vals, untyped members wired
+0 with 0.4.5-49 / #438). `StrictValsInObjectSpec` checks untyped strict vals, untyped members wired
 from each other (in an object, in both declaration orders, and in a class), and untyped `def`s wired from their
-parameters and their siblings.
+parameters and their siblings, declared before or after the members they need, also in a trait.

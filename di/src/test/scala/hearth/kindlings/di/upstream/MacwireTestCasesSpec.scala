@@ -1192,7 +1192,7 @@ object MacwireTestCasesSpec {
 
     class Test {
       lazy val theA = wire[A]
-      def theC(someB: B): C = wire[C]
+      def theC(someB: B) = wire[C]
     }
 
     val t = new Test
@@ -1398,7 +1398,7 @@ object MacwireTestCasesSpec {
     trait Test {
       def theA = wire[A]
       def theB = wire[B]
-      def theC: C = wire[C]
+      def theC = wire[C]
     }
 
     val t = new Test {}

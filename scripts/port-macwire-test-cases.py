@@ -51,13 +51,8 @@ auto = {
   "autowireMembersOfDuplicate": ["duplicate type in dependencies list: A, for: new A()"],
 }
 
-# Scala 2: an untyped `def` holding a `wire` has its signature inferred whenever the members of its class are listed
-# (Hearth limitation, docs/research/hearth-bug-scala2-untyped-val-enclosing-scope.md), i.e. while a sibling is typed:
-# if it depends on that sibling, the sibling is not a candidate yet. Ascribed for that reason only (the dependent def).
-case_ascriptions = {
-  'methodMixedOk': [('def theC(someB: B) = wire[C]', 'def theC(someB: B): C = wire[C]')],
-  'simpleDefsInTrait': [('def theC = wire[C]', 'def theC: C = wire[C]')],
-}
+# replacements applied to a case's source before porting (none needed since Hearth #438)
+case_ascriptions = {}
 # cases whose objects must stay local to the block: a block-level implicit must not be visible inside them
 no_hoist = {'implicitDepsWiredWithImplicitValsFromMethodScope', 'methodWithSingleImplicitParamOk'}
 
