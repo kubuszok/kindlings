@@ -11,8 +11,8 @@ import scala.util.Try
 
 /** Algebras with type members (cats-tagless' `autoFunctorKTests` / `autoInvariantKTests` `AlgWithTypeMember`,
   * `AlgWithTypeBound`, `AlgWithAbstractTypeClass`, `AspectTests`): refined (`Alg.Aux[F, String]`: the type member is
-  * fixed by the refinement and kept by the derived instance) and plain (`Alg[F]`: the abstract type member is taken over
-  * from the source algebra, `type T = af.T`, like cats-tagless' `delegateAbstractTypes`).
+  * fixed by the refinement and kept by the derived instance) and plain (`Alg[F]`: the abstract type member is taken
+  * over from the source algebra, `type T = af.T`, like cats-tagless' `delegateAbstractTypes`).
   */
 final class RefinedAlgebrasSpec extends MacroSuite {
   import UpstreamAlgebras.*
@@ -23,6 +23,7 @@ final class RefinedAlgebrasSpec extends MacroSuite {
   private val gk: FunctionK[Option, Try] = new FunctionK[Option, Try] {
     def apply[A](fa: Option[A]): Try[A] = Try(fa.get)
   }
+
   /** Compiles only when `A` and `B` are the same type. */
   private def assertSameType[A, B](implicit ev: A =:= B): Unit = assert(ev != null)
 
@@ -87,7 +88,8 @@ final class RefinedAlgebrasSpec extends MacroSuite {
     }
 
     test("ContravariantK of ContraAlgWithTypeMember.Aux[F, Int]") {
-      val contravariantK: ContravariantK[ContraAlgWithTypeMemberInt] = KindlingsContravariantK.derived[ContraAlgWithTypeMemberInt]
+      val contravariantK: ContravariantK[ContraAlgWithTypeMemberInt] =
+        KindlingsContravariantK.derived[ContraAlgWithTypeMemberInt]
       val tryAlg: ContraAlgWithTypeMember.Aux[Try, Int] = new ContraAlgWithTypeMember[Try] {
         type T = Int
         def size(i: Try[Int]): Int = i.getOrElse(-1)
@@ -161,7 +163,8 @@ final class RefinedAlgebrasSpec extends MacroSuite {
     }
 
     test("ContravariantK of ContraAlgWithTypeMember") {
-      val contravariantK: ContravariantK[ContraAlgWithTypeMember] = KindlingsContravariantK.derived[ContraAlgWithTypeMember]
+      val contravariantK: ContravariantK[ContraAlgWithTypeMember] =
+        KindlingsContravariantK.derived[ContraAlgWithTypeMember]
       val tryAlg = new ContraAlgWithTypeMember[Try] {
         type T = Int
         def size(i: Try[Int]): Int = i.getOrElse(-1)
