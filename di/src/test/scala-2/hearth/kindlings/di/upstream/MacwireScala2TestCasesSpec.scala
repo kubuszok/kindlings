@@ -40,8 +40,8 @@ final class MacwireScala2TestCasesSpec extends hearth.MacroSuite {
           def create(dependency: => A) = { created.append("a"); new Component(dependency) }
         }
 
-        val dependency: A = wire[A]
-        val component: Component = wireWith(Component.create _)
+        val dependency = wire[A]
+        val component = wireWith(Component.create _)
       }
 
       require(Test.component.a != null)
@@ -122,17 +122,17 @@ final class MacwireScala2TestCasesSpec extends hearth.MacroSuite {
       case class E(a: A, c: C)
 
       class Base {
-          lazy val theA: A = wire[A]
-          lazy val theB: B = wire[B]
+          lazy val theA = wire[A]
+          lazy val theB = wire[B]
       }
 
       class Main(val base: Base) {
           import base.{theA}
 
           // not ambiguous as `base.theB` hasn't been imported
-          lazy val myB: B = wire[B]
+          lazy val myB = wire[B]
 
-          lazy val theC: C = wire[C]
+          lazy val theC = wire[C]
       }
 
       val main = new Main(new Base)
@@ -156,17 +156,17 @@ final class MacwireScala2TestCasesSpec extends hearth.MacroSuite {
       case class E(a: A, c: C)
 
       class Base {
-          lazy val theA: A = wire[A]
-          lazy val theB: B = wire[B]
+          lazy val theA = wire[A]
+          lazy val theB = wire[B]
       }
 
       class Main(val base: Base) {
           import base._
 
-          lazy val myA: A = wire[A]
+          lazy val myA = wire[A]
 
           // error: both `myA` and `theA` are matching
-          lazy val theC: C = wire[C]
+          lazy val theC = wire[C]
       }
 
       val main = new Main(new Base)
@@ -212,14 +212,14 @@ final class MacwireScala2TestCasesSpec extends hearth.MacroSuite {
       case class E(a: A, c: C)
 
       class Base {
-          lazy val theA: A = wire[A]
-          lazy val theB: B = wire[B]
+          lazy val theA = wire[A]
+          lazy val theB = wire[B]
       }
 
       class Main(val base: Base) {
           import base.{theA => blabla, theB => blibli}
 
-          lazy val theC: C = wire[C]
+          lazy val theC = wire[C]
       }
 
       val main = new Main(new Base)
@@ -241,14 +241,14 @@ final class MacwireScala2TestCasesSpec extends hearth.MacroSuite {
       case class E(a: A, c: C)
 
       class Base {
-          lazy val theA: A = wire[A]
-          lazy val theB: B = wire[B]
+          lazy val theA = wire[A]
+          lazy val theB = wire[B]
       }
 
       class Main(val base: Base) {
           import base._
 
-          lazy val theC: C = wire[C]
+          lazy val theC = wire[C]
       }
 
       val main = new Main(new Base)
@@ -272,7 +272,7 @@ final class MacwireScala2TestCasesSpec extends hearth.MacroSuite {
       case class E(a: A, c: C)
 
       class Base {
-          lazy val theA: A = wire[A]
+          lazy val theA = wire[A]
       }
 
       case class Stuff(a: A, i: Int, str: String)
@@ -285,7 +285,7 @@ final class MacwireScala2TestCasesSpec extends hearth.MacroSuite {
           lazy val someInt = 42
           lazy val someString = "toto"
 
-          lazy val stuff: Stuff = wire[Stuff]
+          lazy val stuff = wire[Stuff]
       }
 
       val main = new Main(new Base)
@@ -308,18 +308,18 @@ final class MacwireScala2TestCasesSpec extends hearth.MacroSuite {
       case class E(a: A, c: C)
 
       class Base {
-          private lazy val theA: A = wire[A]
-          lazy val theB: B = wire[B]
+          private lazy val theA = wire[A]
+          lazy val theB = wire[B]
       }
 
       class Main(val base: Base) {
           import base._
 
-          lazy val myA: A = wire[A]
+          lazy val myA = wire[A]
 
           // if visibility isn't taken into account we'll end up with an ambiguous error:
           // macwire we'll find both `base.theA` and `this.myA` to be eligible
-          lazy val theC: C = wire[C]
+          lazy val theC = wire[C]
       }
 
       val main = new Main(new Base)
@@ -441,13 +441,13 @@ object MacwireScala2TestCasesSpec {
     case class B(a: A)
 
     trait Parent {
-      lazy val a: A = wire[A]
+      lazy val a = wire[A]
     }
 
     object Test extends Parent {
 
       def build: B = {
-        val b: B = wire[B]
+        val b = wire[B]
 
         // there used to be a bug where forwardA would be found eligible
         // and preferred over Parent.a
@@ -456,7 +456,7 @@ object MacwireScala2TestCasesSpec {
       }
 
       def buildWithLazyDep: B = {
-        val b: B = wire[B]
+        val b = wire[B]
 
         // even though forwardA is lazy it is still not enough for it to
         // be eligible - if it was (eligible), that would fail too in a forward reference error
@@ -475,7 +475,7 @@ object MacwireScala2TestCasesSpec {
 
     object MethodScope {
       def someMethod(dependency: Dependency)(implicit implicitDependency: Dependency): Unit = {
-        val service: Service = wire[Service]
+        val service = wire[Service]
         require(service.dependency eq implicitDependency)
       }
     }
@@ -495,8 +495,8 @@ object MacwireScala2TestCasesSpec {
 
       import scala.collection.mutable.*
 
-      lazy val a: A = wire[A]
-      lazy val b: B = wire[B]
+      lazy val a = wire[A]
+      lazy val b = wire[B]
     }
 
     require(Test.b.a eq Test.a)
@@ -513,15 +513,15 @@ object MacwireScala2TestCasesSpec {
     trait OptionT[F[_], T]
 
     trait Base1[F[_]] {
-      lazy val a: A[F] = wire[A[F]]
+      lazy val a = wire[A[F]]
     }
 
     trait Child1[F[_]] extends Base1[F] {
-      lazy val b: B[F] = wire[B[F]]
+      lazy val b = wire[B[F]]
     }
 
     trait Child2[F[_]] extends Base1[F] with Child1[F] {
-      lazy val c: C[F] = wire[C[F]]
+      lazy val c = wire[C[F]]
     }
 
     object ChildIO extends Child2[IO]
@@ -610,21 +610,21 @@ object MacwireScala2TestCasesSpec {
     }
 
     trait ModuleSimple[MSF[_]] { this: AProvider[MSF] =>
-      lazy val b: B[MSF] = wire[B[MSF]]
-      lazy val c: C[MSF] = wire[C[MSF]]
+      lazy val b = wire[B[MSF]]
+      lazy val c = wire[C[MSF]]
     }
 
     trait ModuleMultiple[MMF[_]] { this: AProvider[MMF] with BProvider[MMF] =>
-      lazy val c: C[MMF] = wire[C[MMF]]
+      lazy val c = wire[C[MMF]]
     }
 
     trait AProviderImpl[AIF[_]] extends AProvider[AIF] {
-      lazy val a: A[AIF] = wire[A[AIF]]
+      lazy val a = wire[A[AIF]]
     }
 
     trait ABProviderImpl[ABIF[_]] extends AProvider[ABIF] with BProvider[ABIF] {
-      lazy val a: A[ABIF] = wire[A[ABIF]]
-      lazy val b: B[ABIF] = wire[B[ABIF]]
+      lazy val a = wire[A[ABIF]]
+      lazy val b = wire[B[ABIF]]
     }
 
     object TestSimple extends ModuleSimple[IO] with AProviderImpl[IO]
@@ -642,7 +642,7 @@ object MacwireScala2TestCasesSpec {
     }
 
     trait AliasedMultiModule[AMMF[_]] { this: ProviderAliasing.AAndB[AMMF] =>
-      lazy val c: C[AMMF] = wire[C[AMMF]]
+      lazy val c = wire[C[AMMF]]
     }
 
     object TestAliasedMultiple extends AliasedMultiModule[IO] with ABProviderImpl[IO]
@@ -654,13 +654,13 @@ object MacwireScala2TestCasesSpec {
     class Test1(val s: Set[String])
 
     val set1: Set[String] = Set()
-    val t1: Test1 = wire[Test1]
+    val t1 = wire[Test1]
 
     require(t1.s eq Set[String]())
 
     class Test2(val list: List[String])
     val list2 = List[String]()
-    val t2: Test2 = wire[Test2]
+    val t2 = wire[Test2]
 
     require(t2.list eq List[String]())
     ()

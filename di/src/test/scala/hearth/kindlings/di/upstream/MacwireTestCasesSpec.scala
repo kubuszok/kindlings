@@ -111,7 +111,7 @@ final class MacwireTestCasesSpec extends hearth.MacroSuite {
           }
 
           val a = A(3)
-          val pc: PrivConstructor = wire[PrivConstructor]
+          val pc = wire[PrivConstructor]
       }
     """)
     assert(errors.nonEmpty, "expected a compilation error")
@@ -191,7 +191,7 @@ final class MacwireTestCasesSpec extends hearth.MacroSuite {
       implicit val b: B = new B()
 
       object Test  {
-        val c: C = wire[C]
+        val c = wire[C]
       }
 
       require(false) // oops! macro didn't fail as expected..
@@ -216,7 +216,7 @@ final class MacwireTestCasesSpec extends hearth.MacroSuite {
 
       object MethodScope {
         def someMethod(dependency: A)(implicit implicitDependencyA: A, implicitDependencyB: B): Unit = {
-          val c: C = wire[C]
+          val c = wire[C]
           require(c.a eq implicitDependencyA)
           require(c.b eq implicitDependencyB)
         }
@@ -501,7 +501,7 @@ final class MacwireTestCasesSpec extends hearth.MacroSuite {
           val theA: A = wire[A]
           val theB1: B = wire[B]
           val theB2: B = wire[B]
-          val theC: C = wire[C]
+          val theC = wire[C]
       }
     """)
     assert(errors.nonEmpty, "expected a compilation error")
@@ -518,31 +518,8 @@ final class MacwireTestCasesSpec extends hearth.MacroSuite {
     MacwireTestCasesSpec.case_simpleValsInClass()
   }
 
-  test(
-    "simpleValsInClassParameters (documented difference: constructor parameters of the enclosing class that are not vals are not candidates)"
-  ) {
-    val errors: String = compileErrors("""
-      case class A()
-      case class B()
-      case class C(a: A, b: B)
-
-      // not always used
-      case class D(c: C)
-      case class E(a: A, c: C)
-
-      class Test(theA: A,
-                 val theB :B) {
-
-          val theC: C = wire[C]
-      }
-
-      val a = A()
-      val test = new Test(a, B())
-
-      require(test.theC.a eq a)
-      require(test.theC.b eq test.theB)
-    """)
-    assert(errors.nonEmpty, "this macwire case now compiles: move it back to the supported cases")
+  test("simpleValsInClassParameters") {
+    MacwireTestCasesSpec.case_simpleValsInClassParameters()
   }
 
   test("simpleValsInObject") {
@@ -565,7 +542,7 @@ final class MacwireTestCasesSpec extends hearth.MacroSuite {
 
       trait Test {
           val theA: A = wire[A]
-          val theC: C = wire[C]
+          val theC = wire[C]
       }
     """)
     assert(errors.nonEmpty, "expected a compilation error")
@@ -597,7 +574,7 @@ final class MacwireTestCasesSpec extends hearth.MacroSuite {
       case class E(s: String)
 
       object Test {
-          lazy val d: E = wireRec[E]
+          lazy val d = wireRec[E]
       }
     """)
     assert(errors.nonEmpty, "expected a compilation error")
@@ -668,7 +645,7 @@ object MacwireTestCasesSpec {
       }
 
       val dependency = new A()
-      val component: Component = wire[Component]
+      val component = wire[Component]
     }
 
     require(Test.component.a != null)
@@ -691,10 +668,10 @@ object MacwireTestCasesSpec {
 
     object Test {
       val a = new A()
-      val b: B = wire[B]
+      val b = wire[B]
       val cString = new C[String]()
       val cInt = new C[Int]()
-      val d: D = wire[D]
+      val d = wire[D]
     }
 
     require(Test.b.a eq Test.a)
@@ -714,10 +691,10 @@ object MacwireTestCasesSpec {
     class DImpl(val c: C)
 
     trait Test {
-      lazy val theA: AImpl = wire[AImpl]
-      lazy val theB: BImpl = wire[BImpl]
-      lazy val theC: CImpl = wire[CImpl]
-      lazy val theD: DImpl = wire[DImpl]
+      lazy val theA = wire[AImpl]
+      lazy val theB = wire[BImpl]
+      lazy val theC = wire[CImpl]
+      lazy val theD = wire[DImpl]
     }
 
     val t = new Test {}
@@ -745,7 +722,7 @@ object MacwireTestCasesSpec {
       }
 
       val a = A(3)
-      val pc: PrivConstructor = wire[PrivConstructor]
+      val pc = wire[PrivConstructor]
     }
 
     require(Test.pc.a == A(4))
@@ -794,15 +771,15 @@ object MacwireTestCasesSpec {
     class AnotherService(val dependency: Dependency)
 
     trait A {
-      val dependency: Dependency = wire[Dependency]
+      val dependency = wire[Dependency]
     }
 
     trait B extends A {
-      val service: Service = wire[Service]
+      val service = wire[Service]
     }
 
     object C extends A with B {
-      val anotherService: AnotherService = wire[AnotherService]
+      val anotherService = wire[AnotherService]
     }
 
     require(C.dependency != null)
@@ -822,7 +799,7 @@ object MacwireTestCasesSpec {
     object ModuleScope {
       implicit val a: A = new A()
       implicit val b: B = new B()
-      val c: C = wire[C]
+      val c = wire[C]
     }
     require(ModuleScope.c.a eq ModuleScope.a)
     require(ModuleScope.c.b eq ModuleScope.b)
@@ -843,7 +820,7 @@ object MacwireTestCasesSpec {
     }
 
     object ParentsScope extends DependencyProvider {
-      val c: C = wire[C]
+      val c = wire[C]
     }
 
     require(ParentsScope.c.a eq ParentsScope.a)
@@ -873,7 +850,7 @@ object MacwireTestCasesSpec {
 
     object Test extends Abstract {
       implicit override val dependency: Dependency = new Dependency
-      val service: Service = wire[Service]
+      val service = wire[Service]
     }
 
     require(Test.service.dependency eq Test.dependency)
@@ -886,7 +863,7 @@ object MacwireTestCasesSpec {
     implicit def dependency: Dependency = new Dependency
 
     object Test {
-      val service: Service = wire[Service]
+      val service = wire[Service]
     }
   }
 
@@ -897,7 +874,7 @@ object MacwireTestCasesSpec {
     implicit val dependency: Dependency = new Dependency
 
     object Test {
-      val service: Service = wire[Service]
+      val service = wire[Service]
     }
 
     require(Test.service.dependency eq dependency)
@@ -909,7 +886,7 @@ object MacwireTestCasesSpec {
 
     object ModuleScope {
       implicit val moduleImplicitDependency: Dependency = new Dependency()
-      val service: Service = wire[Service]
+      val service = wire[Service]
     }
     require(ModuleScope.service.dependency eq ModuleScope.moduleImplicitDependency)
   }
@@ -923,7 +900,7 @@ object MacwireTestCasesSpec {
     }
 
     object ParentsScope extends DependencyProvider {
-      val service: Service = wire[Service]
+      val service = wire[Service]
     }
 
     require(ParentsScope.service.dependency eq ParentsScope.implicitDependency)
@@ -943,12 +920,12 @@ object MacwireTestCasesSpec {
     }
 
     trait Y {
-      lazy val a: A = wire[A]
-      lazy val c: C = wire[C]
+      lazy val a = wire[A]
+      lazy val c = wire[C]
     }
 
     object Z extends Y with X {
-      val b: B = wire[B]
+      val b = wire[B]
     }
 
     require(Z.b.a eq Z.a)
@@ -968,13 +945,13 @@ object MacwireTestCasesSpec {
     class DImpl(val c: C)
 
     trait Base {
-      lazy val theA: AImpl = wire[AImpl]
-      lazy val theB: BImpl = wire[BImpl]
+      lazy val theA = wire[AImpl]
+      lazy val theB = wire[BImpl]
     }
 
     trait Test extends Base {
-      lazy val theC: CImpl = wire[CImpl]
-      lazy val theD: DImpl = wire[DImpl]
+      lazy val theC = wire[CImpl]
+      lazy val theD = wire[DImpl]
     }
 
     val t = new Test {}
@@ -1001,15 +978,15 @@ object MacwireTestCasesSpec {
     case class E(a: A, c: C)
 
     trait Base1 {
-      lazy val theA: A = wire[A]
+      lazy val theA = wire[A]
     }
 
     trait Base2 {
-      lazy val theB: B = wire[B]
+      lazy val theB = wire[B]
     }
 
     trait Test extends Base1 with Base2 {
-      lazy val theC: C = wire[C]
+      lazy val theC = wire[C]
     }
 
     val t = new Test {}
@@ -1032,12 +1009,12 @@ object MacwireTestCasesSpec {
     case class E(a: A, c: C)
 
     class Base(name: String) {
-      lazy val theA: A = wire[A]
-      lazy val theB: B = wire[B]
+      lazy val theA = wire[A]
+      lazy val theB = wire[B]
     }
 
     object t extends Base("toto") {
-      lazy val theC: C = wire[C]
+      lazy val theC = wire[C]
     }
 
     require(t.theC.a eq t.theA)
@@ -1145,12 +1122,12 @@ object MacwireTestCasesSpec {
     case class E(a: A, c: C)
 
     trait Base {
-      lazy val theA: A = wire[A]
-      lazy val theB: B = wire[B]
+      lazy val theA = wire[A]
+      lazy val theB = wire[B]
     }
 
     trait Test extends Base {
-      lazy val theC: C = wire[C]
+      lazy val theC = wire[C]
     }
 
     val t = new Test {}
@@ -1173,17 +1150,17 @@ object MacwireTestCasesSpec {
     case class E(a: A, c: C)
 
     trait Base1 {
-      lazy val theA: A = wire[A]
-      lazy val theB: B = wire[B]
+      lazy val theA = wire[A]
+      lazy val theB = wire[B]
     }
 
     trait Base2 extends Base1 {
-      lazy val theC: C = wire[C]
+      lazy val theC = wire[C]
     }
 
     trait Test extends Base2 {
-      lazy val theD: D = wire[D]
-      lazy val theE: E = wire[E]
+      lazy val theD = wire[D]
+      lazy val theE = wire[E]
     }
 
     val t = new Test {}
@@ -1214,7 +1191,7 @@ object MacwireTestCasesSpec {
     case class E(a: A, c: C)
 
     class Test {
-      lazy val theA: A = wire[A]
+      lazy val theA = wire[A]
       def theC(someB: B): C = wire[C]
     }
 
@@ -1369,21 +1346,21 @@ object MacwireTestCasesSpec {
     }
 
     trait ModuleSimple { this: AProvider =>
-      lazy val b: B = wire[B]
-      lazy val c: C = wire[C]
+      lazy val b = wire[B]
+      lazy val c = wire[C]
     }
 
     trait ModuleMultiple { this: AProvider with BProvider =>
-      lazy val c: C = wire[C]
+      lazy val c = wire[C]
     }
 
     trait AProviderImpl extends AProvider {
-      lazy val a: A = wire[A]
+      lazy val a = wire[A]
     }
 
     trait ABProviderImpl extends AProvider with BProvider {
-      lazy val a: A = wire[A]
-      lazy val b: B = wire[B]
+      lazy val a = wire[A]
+      lazy val b = wire[B]
     }
 
     object TestSimple extends ModuleSimple with AProviderImpl
@@ -1401,7 +1378,7 @@ object MacwireTestCasesSpec {
     }
 
     trait AliasedMultiModule { this: ProviderAliasing.AAndB =>
-      lazy val c: C = wire[C]
+      lazy val c = wire[C]
     }
 
     object TestAliasedMultiple extends AliasedMultiModule with ABProviderImpl
@@ -1445,10 +1422,10 @@ object MacwireTestCasesSpec {
     case class LocalB[X](la: LocalA[X])
 
     object Test {
-      val la: LocalA[Int] = wire[LocalA[Int]]
-      val lb: LocalB[Int] = wire[LocalB[Int]]
-      val a: A[IO] = wire[A[IO]]
-      val b: B[IO] = wire[B[IO]]
+      val la = wire[LocalA[Int]]
+      val lb = wire[LocalB[Int]]
+      val a = wire[A[IO]]
+      val b = wire[B[IO]]
     }
 
     require(Test.lb.la eq Test.la)
@@ -1465,9 +1442,9 @@ object MacwireTestCasesSpec {
     case class E(a: A, c: C)
 
     trait Test {
-      lazy val theA: A = wire[A]
-      lazy val theB: B = wire[B]
-      lazy val theC: C = wire[C]
+      lazy val theA = wire[A]
+      lazy val theB = wire[B]
+      lazy val theC = wire[C]
     }
 
     val t = new Test {}
@@ -1490,10 +1467,10 @@ object MacwireTestCasesSpec {
     case class E(a: A, c: C)
 
     trait Test {
-      lazy val theD: D = wire[D]
-      lazy val theC: C = wire[C]
-      lazy val theB: B = wire[B]
-      lazy val theA: A = wire[A]
+      lazy val theD = wire[D]
+      lazy val theC = wire[C]
+      lazy val theB = wire[B]
+      lazy val theA = wire[A]
     }
 
     val t = new Test {}
@@ -1527,8 +1504,8 @@ object MacwireTestCasesSpec {
     trait Test {
       import Implicits.*
 
-      val theA: A = wire[A]
-      val theF: F = wire[F]
+      val theA = wire[A]
+      val theF = wire[F]
     }
 
     val t = new Test {}
@@ -1550,9 +1527,9 @@ object MacwireTestCasesSpec {
     case class E(a: A, c: C)
 
     class Test {
-      val theA: A = wire[A]
-      val theB: B = wire[B]
-      val theC: C = wire[C]
+      val theA = wire[A]
+      val theB = wire[B]
+      val theC = wire[C]
     }
 
     val t = new Test {}
@@ -1562,6 +1539,28 @@ object MacwireTestCasesSpec {
 
     require(t.theC.a eq t.theA)
     require(t.theC.b eq t.theB)
+    ()
+  }
+
+  def case_simpleValsInClassParameters(): Unit = {
+    case class A()
+    case class B()
+    case class C(a: A, b: B)
+
+    // not always used
+    case class D(c: C)
+    case class E(a: A, c: C)
+
+    class Test(theA: A, val theB: B) {
+
+      val theC = wire[C]
+    }
+
+    val a = A()
+    val test = new Test(a, B())
+
+    require(test.theC.a eq a)
+    require(test.theC.b eq test.theB)
     ()
   }
 
@@ -1575,9 +1574,9 @@ object MacwireTestCasesSpec {
     case class E(a: A, c: C)
 
     object Test {
-      val theA: A = wire[A]
-      val theB: B = wire[B]
-      val theC: C = wire[C]
+      val theA = wire[A]
+      val theB = wire[B]
+      val theC = wire[C]
 
       require(theC.a != null)
       require(theC.b != null)
@@ -1600,9 +1599,9 @@ object MacwireTestCasesSpec {
     case class E(a: A, c: C)
 
     trait Test {
-      val theA: A = wire[A]
-      val theB: B = wire[B]
-      val theC: C = wire[C]
+      val theA = wire[A]
+      val theB = wire[B]
+      val theC = wire[C]
     }
 
     val t = new Test {}
@@ -1627,11 +1626,11 @@ object MacwireTestCasesSpec {
     case class F(a: A, b: B)(val c: C)(val d: D)
 
     trait Test {
-      val theA: A = wire[A]
-      val theB: B = wire[B]
-      val theC: C = wire[C]
-      val theD: D = wire[D]
-      val theF: F = wire[F]
+      val theA = wire[A]
+      val theB = wire[B]
+      val theC = wire[C]
+      val theD = wire[D]
+      val theF = wire[F]
     }
 
     val t = new Test {}
@@ -1664,8 +1663,8 @@ object MacwireTestCasesSpec {
     case class E(a: A, c: C)
 
     trait Test {
-      val theA: A = wire[A]
-      val theB: B = wire[B]
+      val theA = wire[A]
+      val theB = wire[B]
       val theC: C = wire[C]
       val theD = new D(theC) // reference
     }
@@ -1692,7 +1691,7 @@ object MacwireTestCasesSpec {
     trait Test {
       def theA: A
       def theB: B
-      lazy val theC: C = wire[C]
+      lazy val theC = wire[C]
     }
 
     val t = new Test {
@@ -1719,12 +1718,12 @@ object MacwireTestCasesSpec {
     class Service(val a: A, implicit val b: B)
 
     object Test {
-      lazy val a: A = wire[A]
-      lazy val b: B = wire[B]
+      lazy val a = wire[A]
+      lazy val b = wire[B]
 
       // if macwire let the compiler wire the dependencies it will fail
       // as `a` isn't implicit
-      lazy val service: Service = wire[Service]
+      lazy val service = wire[Service]
     }
 
     require(Test.service.a eq Test.a)

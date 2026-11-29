@@ -51,8 +51,11 @@ auto = {
   "autowireMembersOfDuplicate": ["duplicate type in dependencies list: A, for: new A()"],
 }
 
+# Scala 2: a `def` whose body holds the macro call needs its result type - Hearth's `enclosingMethodParameters` reads
+# the signature of the method being typed ("recursive method m needs result type"), see
+# docs/research/hearth-bug-scala2-untyped-val-enclosing-scope.md. Untyped `val`s/`lazy val`s need no ascription.
+# The `def ... = wire[X]` ones are ascribed in `load`, the others here.
 ascriptions = [
-  ('val component = wireWith(Component.create _)', 'val component: Component = wireWith(Component.create _)'),
   ('def someMethod(dependency: Dependency)(implicit implicitDependency: Dependency) = {',
    'def someMethod(dependency: Dependency)(implicit implicitDependency: Dependency): Unit = {'),
   ('  def create() = {\n    val s = "foo"', '  def create(): A = {\n    val s = "foo"'),
@@ -61,11 +64,23 @@ ascriptions = [
    'def someMethod(dependency: A)(implicit implicitDependencyA: A, implicitDependencyB: B): Unit = {'),
   ('  def a(outerA: A) = {', '  def a(outerA: A): A => B = {'),
 ]
+# Scala 2: failure cases (checked with `compileErrors`, i.e. typed with `c.typecheck`) whose untyped members are wired
+# from each other: Hearth's `uninferredMembers` finds the definitions of a class in the compilation unit, so it does not
+# see the classes of a `c.typecheck`ed snippet, and the type of a sibling is inferred while the members are listed -
+# the case reports `Cannot find a value of type: [A]` instead of macwire's error. Ascribed for that reason only.
+case_ascriptions = {
+  'simpleValsDuplicateValue': [('val theA = wire[A]', 'val theA: A = wire[A]'), ('val theB1 = wire[B]', 'val theB1: B = wire[B]'),
+                               ('val theB2 = wire[B]', 'val theB2: B = wire[B]')],
+  'simpleValsMissingValue': [('val theA = wire[A]', 'val theA: A = wire[A]')],
+}
 # cases whose objects must stay local to the block: a block-level implicit must not be visible inside them
 no_hoist = {'implicitDepsWiredWithImplicitValsFromMethodScope', 'methodWithSingleImplicitParamOk'}
 
 def load(path):
     src = open(path).read()
+    for old, new in case_ascriptions.get(name_of(os.path.basename(path))[0], []):
+        assert old in src, path
+        src = src.replace(old, new)
     def repl(m):
         return open(inc_dir + m.group(1)).read()
     src = re.sub(r'#include ([a-zA-Z]+)', repl, src)
@@ -73,10 +88,7 @@ def load(path):
     src = src.replace('com.softwaremill.macwire.Module', 'hearth.kindlings.di.Module')
     src = braces(src)
     src = re.sub(r'(?m)^(\s*)assert\(', r'\1require(', src)
-    # Scala 2: untyped members whose `wire` calls need each other (`lazy val a = wire[A]; lazy val b = wire[B]`) fail -
-    # while one is typed it is not a candidate for the other
-    # (docs/research/hearth-bug-scala2-untyped-val-enclosing-scope.md): the ported cases get the type ascriptions.
-    src = re.sub(r'(?m)^(\s*(?:private )?(?:lazy val|val|def) [A-Za-z0-9_]+(?:\([^)]*\))*) = (wire|wireRec)\[(.+)\][ \t]*$', r'\1: \3 = \2[\3]', src)
+    src = re.sub(r'(?m)^(\s*(?:private )?def [A-Za-z0-9_]+(?:\([^)]*\))*) = (wire|wireRec)\[(.+)\][ \t]*$', r'\1: \3 = \2[\3]', src)
     for old, new in ascriptions:
         src = src.replace(old, new)
     return src
@@ -116,7 +128,6 @@ differences = {
   'nestedMethodsWired': 'parameters of outer enclosing methods are not candidates',
   'methodWithWiredWithinIfThenElse': 'parameters of outer enclosing methods are not candidates',
   'methodWithWiredWithinPatternMatch': 'values bound by a pattern are not candidates',
-  'simpleValsInClassParameters': 'constructor parameters of the enclosing class that are not vals are not candidates',
   'import': 'members brought in by an import are not candidates',
   'importRename': 'members brought in by an import are not candidates',
   'importWildcard': 'members brought in by an import are not candidates',
