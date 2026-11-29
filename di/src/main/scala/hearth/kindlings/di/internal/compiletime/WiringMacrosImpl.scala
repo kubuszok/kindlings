@@ -197,7 +197,7 @@ private[di] trait WiringMacrosImpl
     * flattens across all scopes.
     */
   protected def collectScopes: List[List[Candidate]] = {
-    val parameters = enclosingMethodParametersSafe.flatten.map(p => Candidate(p.name, p.ref))
+    val parameters = Environment.enclosingMethodParameters.flatten.map(p => Candidate(p.name, p.ref))
     // The parameters belong to the innermost enclosing method, i.e. the first `Enclosure.Method` of the chain (a class
     // boundary before any method means there are no parameters at all).
     var parametersPending = parameters.nonEmpty
@@ -215,24 +215,6 @@ private[di] trait WiringMacrosImpl
     }.toList
     (if (parametersPending) parameters :: scopes else scopes).filter(_.nonEmpty)
   }
-
-  /** [[hearth.Environments.EnvironmentModule.enclosingMethodParameters]], except that the cyclic reference it throws on
-    * Scala 2 when the macro call is the right-hand side of a `lazy val` without a type ascription (it reads the
-    * parameter lists of the lazy accessor, i.e. its signature, while it is being inferred) means "no parameters" - what
-    * it returns for a `lazy val` with an ascription (the lookup stops at the accessor, which has no parameters). For an
-    * untyped `def` it is rethrown (the compiler reports "recursive method m needs result type"): whether the method has
-    * parameters - which must shadow the members of the same type - cannot be told without its signature. See
-    * `docs/research/hearth-bug-scala2-untyped-val-enclosing-scope.md`; remove once Hearth does not read the signature
-    * of a symbol being typed.
-    */
-  private def enclosingMethodParametersSafe: List[List[Enclosure.Parameter]] =
-    try Environment.enclosingMethodParameters
-    catch {
-      case scala.util.control.NonFatal(e)
-          if e.getClass.getName.endsWith("CyclicReference") &&
-            enclosingScope.head.isInstanceOf[Enclosure.Value] =>
-        Nil
-    }
 
   /** The members of an enclosing instance, ranked as in macwire (its `EligibleValuesFinder`):
     *   1. the members declared in the class/object itself;
