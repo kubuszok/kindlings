@@ -20,7 +20,17 @@ trait DecoderHandleAsTupleRuleImpl {
     @scala.annotation.nowarn("msg=is never used")
     def apply[A: DecoderCtx]: MIO[Rule.Applicability[Expr[A]]] =
       tupleElementTypes[A] match {
-        case None           => MIO.pure(Rule.yielded(s"The type ${Type[A].prettyPrint} is not a tuple"))
+        case None =>
+          // A tuple behind a recursive type alias (`type R = (Int, Option[R])`), which Hearth's `CaseClass` does not
+          // parse: decoded as the tuple the alias stands for.
+          unfoldRecursiveAlias[A].filter(isTupleType(_)) match {
+            case Some(unfolded) =>
+              import unfolded.Underlying as Unfolded
+              deriveDecoderRecursively[Unfolded](using dctx.nest[Unfolded](dctx.reader)).map { decoded =>
+                Rule.matched(Expr.quote(Expr.splice(decoded).asInstanceOf[A]))
+              }
+            case None => MIO.pure(Rule.yielded(s"The type ${Type[A].prettyPrint} is not a tuple"))
+          }
         case Some(elements) =>
           implicit val JsonReaderT: Type[JsonReader] = CTypes.JsonReader
           val reader = dctx.reader
@@ -54,9 +64,10 @@ trait DecoderHandleAsTupleRuleImpl {
                       Log.error(err.message) >> MIO.fail(err)
                   }
                 case None =>
-                  constructGenericTuple[A](reads) match {
-                    case Some(expr) => MIO.pure(expr)
-                    case None       =>
+                  // `EmptyTuple` (Scala 3)
+                  SingletonValue.unapply(Type[A]) match {
+                    case Some(singleton) => MIO.pure(singleton.singletonExpr)
+                    case None            =>
                       val err = CodecDerivationError.CannotConstructType(Type[A].prettyPrint, isSingleton = false)
                       Log.error(err.message) >> MIO.fail(err)
                   }
