@@ -32,6 +32,19 @@ in the test suite), plus a thin [`TapirOpenApi`](#the-tapir-bridge) bridge that 
     Scala Native). The underlying jsoniter codecs (`OpenApiJsoniter`) are cross-platform, including Native — so on Native
     you can still serialize an `sttp.apispec.openapi.OpenAPI` you built another way.
 
+!!! tip "Using a coding agent?"
+
+    Install the `kindlings` agent skills, so that the agent knows the module's API, configuration and gotchas. In
+    Claude Code:
+
+    ```
+    /plugin marketplace add kubuszok/agent-skills
+    /plugin install kindlings@kubuszok
+    ```
+
+    For Codex, Cursor, GitHub Copilot, OpenCode, Gemini CLI and others, see the
+    [agent-skills README](https://github.com/kubuszok/agent-skills#installation).
+
 ## The tapir bridge
 
 `TapirOpenApi` drives tapir's `OpenAPIDocsInterpreter` and serializes the result with this module's codec — one call, no

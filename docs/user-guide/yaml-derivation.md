@@ -29,6 +29,19 @@ Drop-in replacement for scala-yaml's built-in `derives` — derives `YamlEncoder
     libraryDependencies += "org.virtuslab" %%% "scala-yaml" % "{{ libraries.scalaYaml }}"
     ```
 
+!!! tip "Using a coding agent?"
+
+    Install the `kindlings` agent skills, so that the agent knows the module's API, configuration and gotchas. In
+    Claude Code:
+
+    ```
+    /plugin marketplace add kubuszok/agent-skills
+    /plugin install kindlings@kubuszok
+    ```
+
+    For Codex, Cursor, GitHub Copilot, OpenCode, Gemini CLI and others, see the
+    [agent-skills README](https://github.com/kubuszok/agent-skills#installation).
+
 ## Quick start
 
 ??? example "Encoding and decoding a case class"

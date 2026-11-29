@@ -37,6 +37,19 @@ Automatic support for [Iron](https://github.com/Iltotore/iron) constrained types
     libraryDependencies += "io.github.iltotore" %%% "iron" % "{{ libraries.iron }}"
     ```
 
+!!! tip "Using a coding agent?"
+
+    Install the `kindlings` agent skills, so that the agent knows the module's API, configuration and gotchas. In
+    Claude Code:
+
+    ```
+    /plugin marketplace add kubuszok/agent-skills
+    /plugin install kindlings@kubuszok
+    ```
+
+    For Codex, Cursor, GitHub Copilot, OpenCode, Gemini CLI and others, see the
+    [agent-skills README](https://github.com/kubuszok/agent-skills#installation).
+
 ## How it works
 
 Iron types (`IronType[A, C]`, written as `A :| C`) are opaque types with an `<: A` upper bound. The integration registers an `IsValueType` provider that teaches all derivation modules how to unwrap and validate Iron-constrained types.

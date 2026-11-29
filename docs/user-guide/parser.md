@@ -49,6 +49,19 @@ The documentation is split into:
     //> using dep com.kubuszok::kindlings-parser:{{ kindlings_version() }}
     ```
 
+!!! tip "Using a coding agent?"
+
+    Install the `kindlings` agent skills, so that the agent knows the module's API, configuration and gotchas. In
+    Claude Code:
+
+    ```
+    /plugin marketplace add kubuszok/agent-skills
+    /plugin install kindlings@kubuszok
+    ```
+
+    For Codex, Cursor, GitHub Copilot, OpenCode, Gemini CLI and others, see the
+    [agent-skills README](https://github.com/kubuszok/agent-skills#installation).
+
 ## Quick start
 
 A calculator: a left-recursive grammar with operator precedence, evaluated while it is parsed.

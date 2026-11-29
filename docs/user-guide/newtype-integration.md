@@ -38,6 +38,19 @@ Works on Scala 2.13 (with the original `@newtype` macro annotation) and on Scala
     }
     ```
 
+!!! tip "Using a coding agent?"
+
+    Install the `kindlings` agent skills, so that the agent knows the module's API, configuration and gotchas. In
+    Claude Code:
+
+    ```
+    /plugin marketplace add kubuszok/agent-skills
+    /plugin install kindlings@kubuszok
+    ```
+
+    For Codex, Cursor, GitHub Copilot, OpenCode, Gemini CLI and others, see the
+    [agent-skills README](https://github.com/kubuszok/agent-skills#installation).
+
 ## How it works
 
 `@newtype case class UserId(value: Int)` expands into a type alias and a companion:
