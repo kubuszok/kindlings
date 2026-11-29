@@ -2,8 +2,8 @@
 
 Found by kindlings-di while porting macwire's test cases (`di/src/test/scala*/hearth/kindlings/di/upstream/`).
 
-**Status (2026-11-29, Hearth `0.4.5-49-gb65b65c-SNAPSHOT`, kubuszok/hearth#429 and #438): FIXED.** The ordering
-limitation of untyped `def`s ("Remaining limitation" below) is fixed in #438, except for generic untyped `def`s and
+**Status (2026-11-29, Hearth `0.4.5-58-g154fa32-SNAPSHOT`, kubuszok/hearth#429 and #438): FIXED.** The ordering
+limitation of untyped `def`s ("Remaining limitation" below) is fixed in #443 (the rebased #438), except for generic untyped `def`s and
 `def`s whose parameter types depend on other parameters. Untyped `val`s, `lazy val`s and `def`s holding the
 macro call work, including members wired from each other: listing the members no longer infers the types of values,
 `Enclosure.Class/Object.uninferredMembers` gives the type of an untyped member's right-hand side typed with macros
