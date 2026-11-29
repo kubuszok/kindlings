@@ -19,16 +19,7 @@ trait EncoderHandleAsTupleRuleImpl {
     def apply[A: EncoderCtx]: MIO[Rule.Applicability[Expr[Unit]]] =
       tupleElementTypes[A] match {
         case None =>
-          // A tuple behind a recursive type alias (`type R = (Int, Option[R])`), which Hearth's `CaseClass` does not
-          // parse: encoded as the tuple the alias stands for.
-          unfoldRecursiveAlias[A].filter(isTupleType(_)) match {
-            case Some(unfolded) =>
-              import unfolded.Underlying as Unfolded
-              deriveEncoderRecursively[Unfolded](using
-                ectx.nest[Unfolded](Expr.quote(Expr.splice(ectx.value).asInstanceOf[Unfolded]))
-              ).map(Rule.matched(_))
-            case None => MIO.pure(Rule.yielded(s"The type ${Type[A].prettyPrint} is not a tuple"))
-          }
+          MIO.pure(Rule.yielded(s"The type ${Type[A].prettyPrint} is not a tuple"))
         case Some(_) =>
           implicit val UnitT: Type[Unit] = CTypes.Unit
           implicit val JsonWriterT: Type[JsonWriter] = CTypes.JsonWriter

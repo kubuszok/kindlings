@@ -98,11 +98,6 @@ trait CodecMacrosImpl
     */
   protected def nullableUnionUnderlying[A: Type]: Option[??] = None
 
-  /** The type a recursive type alias stands for (Scala 3 `type R = (value: Int, next: Option[R])`, which `dealias` does
-    * not unfold), or `None` (always on Scala 2).
-    */
-  protected def unfoldRecursiveAlias[A: Type]: Option[??] = None
-
   /** The default value of a constructor parameter. A default of a non-first parameter list may depend on the preceding
     * parameters: it is only available when `argumentValues` provides all of them (as in jsoniter-scala, which computes
     * such defaults from the decoded/encoded values).

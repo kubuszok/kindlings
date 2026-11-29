@@ -47,10 +47,10 @@ generic tuples, which is how the modules tell them from `TupleN`.
 Covered by `GenericTupleSpec` (scala-3 test dirs of pureconfig-derivation and sconfig-derivation),
 `JsoniterScala3ParitySpec` and `PureConfigScala3OracleSpec`.
 
-## Remaining gap: a recursive type alias of a `TupleN`
+## ~~Remaining gap: a recursive type alias of a `TupleN`~~ (fixed in Hearth #447)
 
-`type R = (Int, Option[R])` is not a `CaseClass` (`Type[R].isCaseClass` is `false`: `dealias` does not unfold a
-recursive alias, and Hearth's generic tuple unfolding only applies when the unfolded type is a `*:` chain).
-jsoniter-derivation (the only module supporting it, `JsoniterScala3ParitySpec`) unfolds the alias itself
-(`unfoldRecursiveAlias`, as it already did for recursive named tuples) and derives the tuple it stands for. Hearth could
-treat a recursive alias of a `TupleN` as that `TupleN`'s `CaseClass`.
+`type R = (Int, Option[R])` was not a `CaseClass` (`dealias` does not unfold a recursive alias), so jsoniter-derivation
+unfolded the alias itself (`unfoldRecursiveAlias`, also for recursive named tuples). Since kubuszok/hearth#447 (snapshot
+`0.4.5-64-g4542074-SNAPSHOT`) a recursive alias of a `TupleN`, of a `*:` chain or of a named tuple is a `CaseClass` /
+`NamedTuple`, and jsoniter's unfolding is removed (`JsoniterScala3ParitySpec`). Recursive aliases with type parameters
+(`type R[A] = (A, Option[R[A]])`) are not covered by Hearth.

@@ -27,16 +27,7 @@ trait EncoderHandleAsNamedTupleRuleImpl {
                 case None             => MIO.pure(Rule.yielded(s"Failed to build helper for ${Type[A].prettyPrint}"))
               }
             } yield result
-          case Left(reason) =>
-            // A named tuple behind a recursive type alias: encoded as the named tuple the alias stands for.
-            unfoldRecursiveAlias[A].filter(_.Underlying.isNamedTuple) match {
-              case Some(unfolded) =>
-                import unfolded.Underlying as Unfolded
-                deriveEncoderRecursively[Unfolded](using
-                  ectx.nest[Unfolded](Expr.quote(Expr.splice(ectx.value).asInstanceOf[Unfolded]))
-                ).map(Rule.matched(_))
-              case None => MIO.pure(Rule.yielded(reason))
-            }
+          case Left(reason) => MIO.pure(Rule.yielded(reason))
         }
       }
 

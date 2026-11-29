@@ -43,15 +43,6 @@ final private[jsoniterderivation] class CodecMacros(q: Quotes)
     }
   }
 
-  override protected def unfoldRecursiveAlias[A: Type]: Option[??] = {
-    import q.reflect.*
-    TypeRepr.of[A].dealias match {
-      case tr: TypeRef if tr.typeSymbol.isAliasType =>
-        Some(UntypedType.as_??(tr.translucentSuperType.asInstanceOf[UntypedType]))
-      case _ => None
-    }
-  }
-
   /** `T | Null` (jsoniter-scala's "nullable" types): `T` without the `Null` member(s). */
   override protected def nullableUnionUnderlying[A: Type]: Option[??] = {
     import q.reflect.*
