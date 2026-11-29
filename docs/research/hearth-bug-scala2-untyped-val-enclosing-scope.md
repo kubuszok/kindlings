@@ -1,11 +1,14 @@
-# Hearth bug: on Scala 2, `Environment.enclosingScope` fails for an untyped `val`/`def` holding the macro call (partly fixed)
+# Hearth bug: on Scala 2, `Environment.enclosingScope` fails for an untyped `val`/`def` holding the macro call (fixed)
 
 Found by kindlings-di while porting macwire's test cases (`di/src/test/scala*/hearth/kindlings/di/upstream/`).
 
-**Status (2026-11-28, Hearth `0.4.5-29-g7665242-SNAPSHOT`): PARTLY FIXED.** The member holding the macro call works
-untyped now (`Enclosure.Value.tpe` is `Any` while the member is typed, and the member is left out of the enclosing
-class's `members`), see `StrictValsInObjectSpec` ("wires untyped strict vals"). Still failing: **untyped members whose
-macro calls need each other** - see "Remaining case" below. The ported macwire cases keep their type ascriptions.
+**Status (2026-11-29, Hearth `0.4.5-41-g1988df8-SNAPSHOT`, kubuszok/hearth#429): FIXED**, except for one ordering
+limitation of untyped `def`s (see "Remaining limitation" below). Untyped `val`s, `lazy val`s and `def`s holding the
+macro call work, including members wired from each other: listing the members no longer infers the types of values,
+`Enclosure.Class/Object.uninferredMembers` gives the type of an untyped member's right-hand side typed with macros
+disabled (`unexpandedType`), which kindlings-di matches without inferring the member's type (also for the classes of a
+`c.typecheck`ed snippet), and `Environment.enclosingMethodParameters` reads the parameters of a `def` being typed from
+its definition (`Nil` for a value being typed). See `StrictValsInObjectSpec`.
 
 ## Symptom
 
@@ -70,9 +73,47 @@ So the remaining part is a feature request: macwire reads the type of an untyped
 `wire[X]` call as `X` from the tree, without typing it. That would need Hearth to expose such a member's right-hand side
 (or a syntactic type) while it is being typed. Asked in the Hearth session on 2026-11-28.
 
+## Remaining limitation (Hearth 0.4.5-41): untyped `def`s are typed when the members are listed
+
+Hearth still infers the signature of an untyped `def` while it lists the members of its class (a `def`'s signature
+includes its parameters, which `members` exposes). So while a member is typed (its macro expanded), every untyped
+sibling `def` is typed too, expanding its own macro - and if that `def` needs the member being typed, the member is not
+a candidate yet:
+
+```scala
+object T {
+  lazy val a = wire[A]
+  def make(b: B) = wire[C] // C(a: A, b: B): Cannot find a value of type: [A]
+}
+trait U {
+  def theA = wire[A]
+  def theB = wire[B]
+  def theC = wire[C]       // C(a: A, b: B): Cannot find a value of type: [A]
+}
+```
+
+Typing `a` (resp. `theA`) lists the members, which types `make` (resp. `theB`, and from there `theC`), whose `wire`
+needs `a` (resp. `theA`, `theB`), still being typed. Declaring the `def` before the members it needs, or writing its
+result type, works. Hearth-only reproducer:
+
+```scala
+// macro: the names of the declared members of the closest enclosing object
+object Two { lazy val a = Repro.members(); def b(x: Int) = Repro.members() }
+// expanding `a` types `b` (its macro expands while `a` is being typed): `b`'s expansion does not list `a`
+```
+
+Expected: describe an untyped `def` among `members` without inferring its result type (its parameters are known from
+the definition), e.g. with a lazy `knownReturning`, as for values (`uninferredMembers` could list it, with
+`unexpandedType` typed with its parameters in scope).
+
+The two ported macwire cases of this shape (`methodMixedOk`, `simpleDefsInTrait`) keep a result type on the dependent
+`def` (`scripts/port-macwire-test-cases.py`, `case_ascriptions`).
+
 ## In Kindlings
 
-The ported macwire cases carry the type ascriptions (the generator adds them, see the header of
-`MacwireTestCasesSpec`; without them 87 errors on Scala 2.13 with Hearth 0.4.5-29, all of the "Remaining case" kind),
-and `docs/user-guide/di.md` ("Differences from macwire") tells Scala 2 users to annotate members wired from each other.
-`StrictValsInObjectSpec` checks both the annotated and the untyped form.
+kindlings-di matches an uninferred member by its `unexpandedType` and references it (inferring its type) only when a
+parameter needs it (`WiringMacrosImpl.uninferredCandidate`). The macwire port generator no longer ascribes anything
+(87 errors on Scala 2.13 without the ascriptions with Hearth 0.4.5-29, 2 with 0.4.5-41: the remaining limitation above,
+so those two cases keep one ascription each). `StrictValsInObjectSpec` checks untyped strict vals, untyped members wired
+from each other (in an object, in both declaration orders, and in a class), and untyped `def`s wired from their
+parameters and their siblings.
