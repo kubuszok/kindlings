@@ -1,7 +1,7 @@
 package hearth.kindlings.jsoniterderivation
 
 import hearth.MacroSuite
-import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, readFromString, writeToString}
+import com.github.plokhotnyuk.jsoniter_scala.core.{readFromString, writeToString, JsonValueCodec}
 
 /** A smart constructor guards the invariant: nothing outside the companion may call the constructor. */
 final case class JsoniterSmartEmail private (value: String)
@@ -36,7 +36,8 @@ final class InaccessibleConstructorSpec extends MacroSuite {
 
   test("a private constructor, derived inside the companion: the companion's instance is used for a field") {
     val value = JsoniterUserWithCompanionEmail("Ann", JsoniterCompanionEmail("a@b.c"))
-    val codec: JsonValueCodec[JsoniterUserWithCompanionEmail] = KindlingsJsonValueCodec.derived[JsoniterUserWithCompanionEmail]
+    val codec: JsonValueCodec[JsoniterUserWithCompanionEmail] =
+      KindlingsJsonValueCodec.derived[JsoniterUserWithCompanionEmail]
     readFromString[JsoniterUserWithCompanionEmail](writeToString(value)(codec))(codec) ==> value
   }
 

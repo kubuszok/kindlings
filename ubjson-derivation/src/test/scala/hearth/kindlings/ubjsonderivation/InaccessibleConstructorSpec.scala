@@ -37,12 +37,16 @@ final class InaccessibleConstructorSpec extends MacroSuite {
   test("a private constructor, derived inside the companion: the companion's instance is used for a field") {
     val value = UbUserWithCompanionEmail("Ann", UbCompanionEmail("a@b.c"))
     val codec: UBJsonValueCodec[UbUserWithCompanionEmail] = UBJsonValueCodec.derived[UbUserWithCompanionEmail]
-    UBJsonDerivationUtils.readFromBytes[UbUserWithCompanionEmail](UBJsonDerivationUtils.writeToBytes[UbUserWithCompanionEmail](value)(codec))(codec) ==> value
+    UBJsonDerivationUtils.readFromBytes[UbUserWithCompanionEmail](
+      UBJsonDerivationUtils.writeToBytes[UbUserWithCompanionEmail](value)(codec)
+    )(codec) ==> value
   }
 
   test("a private[pkg] constructor, derived inside the package") {
     val value = new UbPackageEmail("a@b.c")
     val codec: UBJsonValueCodec[UbPackageEmail] = UBJsonValueCodec.derived[UbPackageEmail]
-    UBJsonDerivationUtils.readFromBytes[UbPackageEmail](UBJsonDerivationUtils.writeToBytes[UbPackageEmail](value)(codec))(codec) ==> value
+    UBJsonDerivationUtils.readFromBytes[UbPackageEmail](
+      UBJsonDerivationUtils.writeToBytes[UbPackageEmail](value)(codec)
+    )(codec) ==> value
   }
 }
