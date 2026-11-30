@@ -41,6 +41,16 @@ trait DecoderHandleAsCaseClassRuleImpl {
       implicit val AnyT: Type[Any] = DTypes.Any
       implicit val xmlNameT: Type[xmlName] = DTypes.XmlNameAnnotation
 
+      inaccessibleConstructorReason(
+        caseClass.primaryConstructor,
+        "XmlDecoder",
+        "e.g. mapping XmlDecoder[String]"
+      ) match {
+        case Some(reason) =>
+          val err = DecoderDerivationError.CannotConstructType(Type[A].prettyPrint, Some(reason))
+          return Log.error(err.message) >> MIO.fail(err)
+        case None => // OK
+      }
       val constructor = caseClass.primaryConstructor
 
       // Where each field is read from (shared with the encoder), or what is wrong with the annotations
@@ -177,14 +187,17 @@ trait DecoderHandleAsCaseClassRuleImpl {
           buildDecodeExpr[A](caseClass, constructor, fields, decodings)
         case Right(_) =>
           caseClass
-            .construct[MIO](new CaseClass.ConstructField[MIO] {
-              def apply(field: Parameter): MIO[Expr[field.tpe.Underlying]] =
-                MIO.fail(
-                  new RuntimeException(
-                    s"Unexpected parameter in zero-argument case class ${Type[A].prettyPrint}"
+            .construct[MIO](
+              new CaseClass.ConstructField[MIO] {
+                def apply(field: Parameter): MIO[Expr[field.tpe.Underlying]] =
+                  MIO.fail(
+                    new RuntimeException(
+                      s"Unexpected parameter in zero-argument case class ${Type[A].prettyPrint}"
+                    )
                   )
-                )
-            })
+              },
+              AtCallSite
+            )
             .flatMap {
               case Some(constructExpr) =>
                 MIO.pure(Expr.quote {

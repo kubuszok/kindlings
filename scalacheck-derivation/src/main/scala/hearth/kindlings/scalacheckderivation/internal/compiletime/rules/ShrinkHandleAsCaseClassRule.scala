@@ -35,6 +35,12 @@ trait ShrinkHandleAsCaseClassRuleImpl { this: ShrinkMacrosImpl & MacroCommons & 
     private def deriveCaseClassShrink[A: ShrinkCtx](
         caseClass: CaseClass[A]
     ): MIO[Expr[Shrink[A]]] = {
+      inaccessibleConstructorReason(caseClass.primaryConstructor, "Shrink", "e.g. Shrink.xmap(...)") match {
+        case Some(reason) =>
+          val err = ShrinkDerivationError.CannotConstructType(Type[A].prettyPrint, reason)
+          return Log.error(err.message) >> MIO.fail(err)
+        case None => // OK
+      }
       val constructor = caseClass.primaryConstructor
       val fieldsList = constructor.totalParameters.flatten.toList
       implicit val ShrinkA: Type[Shrink[A]] = ShrinkTypes.Shrink[A]

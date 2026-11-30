@@ -171,6 +171,25 @@ follow jsoniter-scala: such a parameter is a compile-time error (`'b' parameter 
 pureconfig, sconfig, xml encoders, cats `Show`/`Eq`/`Order`/`Hash`, fast-show-pretty, diff) or failed to derive (cats
 `Semigroup`, `Monoid`, `Functor`, `Traverse`, ...).
 
+## Can a decoder bypass the smart constructor of a case class with a `private` constructor?
+
+No. Kindlings never builds a value through a constructor that is not accessible where the derivation expands, so a
+smart constructor guarding the type's invariants is never skipped. This differs from Scala 3 `Mirror`-based derivation
+(e.g. circe's `derives Decoder`), where `Mirror.ProductOf[A].fromProduct` calls a `private` constructor anyway.
+Decoders, readers and other type classes that construct values (`Arbitrary`, `Shrink`, `Semigroup`, `Monoid`,
+`Empty`, ...) report a derivation error instead:
+
+```
+Cannot construct Email: its primary constructor is not accessible here, so a Decoder cannot be derived without
+bypassing it (e.g. a smart constructor). Derive it where the constructor is accessible (e.g. in the companion object)
+or provide an instance built from the companion's smart constructor (e.g. Decoder[String].emap(...))
+```
+
+Either provide an instance, e.g. `Decoder[String].emap(s => Email.from(s).toRight("invalid email"))`, or derive it
+where the constructor is accessible: in the companion object (`implicit val decoder: Decoder[Email] =
+KindlingsDecoder.derived[Email]`) or, for a `private[pkg]` constructor, anywhere in `pkg`. Encoders, `Show`, `Eq` and
+other type classes that only read fields are not affected.
+
 ## Which parts of Kindlings end up in my application at runtime? Can I remove the rest from a fat JAR?
 
 Kindlings modules are normal `Compile` dependencies, so all of their code ends up on your runtime classpath and in every

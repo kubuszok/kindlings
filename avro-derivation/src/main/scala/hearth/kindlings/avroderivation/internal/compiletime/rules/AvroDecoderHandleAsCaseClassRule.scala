@@ -43,6 +43,16 @@ trait AvroDecoderHandleAsCaseClassRuleImpl {
       implicit val avroScalePrecisionT: Type[avroScalePrecision] = SfTypes.AvroScalePrecision
       implicit val avroAliasT: Type[avroAlias] = DecTypes.AvroAlias
 
+      inaccessibleConstructorReason(
+        caseClass.primaryConstructor,
+        "AvroDecoder",
+        "e.g. mapping AvroDecoder[String]"
+      ) match {
+        case Some(reason) =>
+          val err = DecoderDerivationError.CannotConstructType(Type[A].prettyPrint, isSingleton = false, Some(reason))
+          return Log.error(err.message) >> MIO.fail(err)
+        case None => // OK
+      }
       val constructor = caseClass.primaryConstructor
       val fieldsList = constructor.totalParameters.flatten.toList
 
@@ -83,20 +93,23 @@ trait AvroDecoderHandleAsCaseClassRuleImpl {
         case None =>
           // All fields are transient or there are no fields — validate input and construct with defaults
           caseClass
-            .construct[MIO](new CaseClass.ConstructField[MIO] {
-              def apply(field: Parameter): MIO[Expr[field.tpe.Underlying]] =
-                transientDefaults.get(field.name) match {
-                  case Some(defaultExpr) =>
-                    MIO.pure(defaultExpr.value.asInstanceOf[Expr[field.tpe.Underlying]])
-                  case None =>
-                    val err = DecoderDerivationError.CannotConstructType(
-                      Type[A].prettyPrint,
-                      isSingleton = false,
-                      Some(s"Unexpected parameter in zero-argument case class")
-                    )
-                    Log.error(err.message) >> MIO.fail(err)
-                }
-            })
+            .construct[MIO](
+              new CaseClass.ConstructField[MIO] {
+                def apply(field: Parameter): MIO[Expr[field.tpe.Underlying]] =
+                  transientDefaults.get(field.name) match {
+                    case Some(defaultExpr) =>
+                      MIO.pure(defaultExpr.value.asInstanceOf[Expr[field.tpe.Underlying]])
+                    case None =>
+                      val err = DecoderDerivationError.CannotConstructType(
+                        Type[A].prettyPrint,
+                        isSingleton = false,
+                        Some(s"Unexpected parameter in zero-argument case class")
+                      )
+                      Log.error(err.message) >> MIO.fail(err)
+                  }
+              },
+              AtCallSite
+            )
             .flatMap {
               case Some(expr) =>
                 MIO.pure(Expr.quote {

@@ -83,6 +83,17 @@ trait ReaderHandleAsCaseClassRuleImpl {
         case None    => Expr.quote(Expr.splice(rctx.config).allowUnknownKeys)
       }
 
+      inaccessibleConstructorReason(
+        caseClass.primaryConstructor,
+        "ConfigReader",
+        "e.g. ConfigReader[String].emap(...)"
+      ) match {
+        case Some(reason) =>
+          val err = ReaderDerivationError.CannotConstructType(Type[A].prettyPrint, isSingleton = false, Some(reason))
+          return Log.error(err.message) >> MIO.fail(err)
+        case None => // OK
+      }
+
       val constructor = caseClass.primaryConstructor
       val fieldsList = constructor.totalParameters.flatten.toList
 
@@ -112,20 +123,23 @@ trait ReaderHandleAsCaseClassRuleImpl {
         case None =>
           // Zero non-transient fields: just construct from transient defaults (if any).
           caseClass
-            .construct[MIO](new CaseClass.ConstructField[MIO] {
-              def apply(field: Parameter): MIO[Expr[field.tpe.Underlying]] =
-                transientDefaults.get(field.name) match {
-                  case Some(defaultExpr) =>
-                    MIO.pure(defaultExpr.value.asInstanceOf[Expr[field.tpe.Underlying]])
-                  case None =>
-                    val err = ReaderDerivationError.CannotConstructType(
-                      Type[A].prettyPrint,
-                      isSingleton = false,
-                      Some(s"Unexpected parameter in zero-argument case class")
-                    )
-                    Log.error(err.message) >> MIO.fail(err)
-                }
-            })
+            .construct[MIO](
+              new CaseClass.ConstructField[MIO] {
+                def apply(field: Parameter): MIO[Expr[field.tpe.Underlying]] =
+                  transientDefaults.get(field.name) match {
+                    case Some(defaultExpr) =>
+                      MIO.pure(defaultExpr.value.asInstanceOf[Expr[field.tpe.Underlying]])
+                    case None =>
+                      val err = ReaderDerivationError.CannotConstructType(
+                        Type[A].prettyPrint,
+                        isSingleton = false,
+                        Some(s"Unexpected parameter in zero-argument case class")
+                      )
+                      Log.error(err.message) >> MIO.fail(err)
+                  }
+              },
+              AtCallSite
+            )
             .flatMap {
               case Some(expr) =>
                 // Like upstream, the value must be an object and a strict `ProductHint` rejects every key of it.

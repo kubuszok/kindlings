@@ -130,10 +130,37 @@ trait CodecMacrosImpl
         }
       }
 
+  /** Why `product` cannot be decoded: its constructor is not accessible where the macro expands (a smart constructor is
+    * never bypassed).
+    */
+  private[compiletime] def inaccessibleProductConstructor[A: Type](product: ProductType[A]): Option[String] =
+    inaccessibleConstructorReason(
+      product.primaryConstructor,
+      "JsonValueCodec",
+      "e.g. JsonValueCodec[String].mapDecode(...)(...)"
+    )
+
+  /** [[inaccessibleProductConstructor]] as the derivation error. */
+  private[compiletime] def inaccessibleConstructorError[A: Type](
+      product: ProductType[A]
+  ): Option[CodecDerivationError] =
+    inaccessibleProductConstructor[A](product).map(reason =>
+      CodecDerivationError.CannotConstructType(Type[A].prettyPrint, isSingleton = false, Some(reason))
+    )
+
   /** Constructs a one-value class (see [[oneValueClassField]]) from its field's value and the defaults of its transient
     * parameters.
     */
   private[compiletime] def constructOneValueClass[A: Type](
+      product: ProductType[A],
+      fieldName: String,
+      value: Expr_??
+  ): Either[String, Expr[A]] = inaccessibleProductConstructor[A](product) match {
+    case Some(reason) => Left(reason)
+    case None         => constructAccessibleOneValueClass[A](product, fieldName, value)
+  }
+
+  private def constructAccessibleOneValueClass[A: Type](
       product: ProductType[A],
       fieldName: String,
       value: Expr_??
