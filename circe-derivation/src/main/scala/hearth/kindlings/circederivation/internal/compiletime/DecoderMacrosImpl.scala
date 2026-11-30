@@ -35,6 +35,15 @@ trait DecoderMacrosImpl
     with rules.DecoderDerivationPolicyRuleImpl {
   this: MacroCommons & StdExtensions & AnnotationSupport & LoadStandardExtensionsOnce =>
 
+  /** Decoders call the primary constructor, so it must be accessible where the macro expands (a smart constructor is
+    * never bypassed).
+    */
+  protected def rejectInaccessibleConstructor[A: Type](caseClass: CaseClass[A], macroName: String): Option[String] =
+    inaccessibleConstructorReason(caseClass.primaryConstructor, "Decoder", "e.g. Decoder[String].emap(...)")
+      .map(reason =>
+        s"$macroName: ${DecoderDerivationError.CannotConstructType(Type[A].prettyPrint, isSingleton = false, Some(reason)).message}"
+      )
+
   // $COVERAGE-OFF$
   override protected def derivationPolicyTypeClassName: String = "KindlingsDecoder"
   // $COVERAGE-ON$
@@ -325,6 +334,7 @@ trait DecoderMacrosImpl
         )
     }
     rejectMultipleParameterLists[A](caseClass, "KindlingsDecoder.patch").foreach(Environment.reportErrorAndAbort(_))
+    rejectInaccessibleConstructor[A](caseClass, "KindlingsDecoder.patch").foreach(Environment.reportErrorAndAbort(_))
     val evConfig: Option[Configuration] = semiEvalConfig(configExpr)
     evaluatedConfigFlags = evConfig
 
@@ -466,6 +476,7 @@ trait DecoderMacrosImpl
         Environment.reportErrorAndAbort(s"$macroName: ${Type[C].prettyPrint} is not a case class.")
     }
     rejectMultipleParameterLists[C](caseClass, macroName).foreach(Environment.reportErrorAndAbort(_))
+    rejectInaccessibleConstructor[C](caseClass, macroName).foreach(Environment.reportErrorAndAbort(_))
     val params: List[(String, Parameter)] = caseClass.primaryConstructor.totalParameters.flatten.toList
 
     // A `Labelled[Name, V]` takes the field named `Name` (circe-generic's shapeless `FieldType`), selected first; each
@@ -662,6 +673,9 @@ trait DecoderMacrosImpl
     val singleField: (CaseClass[A], Parameter) = singleFieldCaseClass[A]("KindlingsDecoder.deriveUnwrapped")
     val caseClass: CaseClass[A] = singleField._1
     val param: Parameter = singleField._2
+    rejectInaccessibleConstructor[A](caseClass, "KindlingsDecoder.deriveUnwrapped").foreach(
+      Environment.reportErrorAndAbort(_)
+    )
     import param.tpe.Underlying as Field
     implicit val DecoderField: Type[Decoder[Field]] = DTypes.Decoder[Field]
     val evConfig: Option[Configuration] = semiEvalConfig(configExpr)

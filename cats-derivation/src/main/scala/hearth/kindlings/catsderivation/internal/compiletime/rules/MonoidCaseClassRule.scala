@@ -28,6 +28,12 @@ trait MonoidCaseClassRuleImpl {
     private def deriveMonoidCaseClassEmpty[A: MonoidCtx](
         caseClass: CaseClass[A]
     ): MIO[Expr[A]] = {
+      inaccessibleConstructorReason(caseClass.primaryConstructor, "Monoid", "") match {
+        case Some(reason) =>
+          val err = CatsDerivationError.CannotConstructResult(Type[A].prettyPrint, reason)
+          return failDerivation(err)
+        case None => // OK
+      }
       val constructor = caseClass.primaryConstructor
       val fields = constructor.totalParameters.flatten.toList
 

@@ -404,6 +404,16 @@ trait DecoderHandleAsCaseClassRuleImpl {
       implicit val fieldNameT: Type[fieldNameAnn] = CTypes.FieldName
       implicit val transientFieldT: Type[transientField] = CTypes.TransientField
 
+      inaccessibleConstructorReason(
+        caseClass.primaryConstructor,
+        "UBJsonValueCodec",
+        "e.g. UBJsonValueCodec[String].mapDecode(...)(...)"
+      ) match {
+        case Some(reason) =>
+          val err = CodecDerivationError.CannotConstructType(Type[A].prettyPrint, isSingleton = false, Some(reason))
+          return Log.error(err.message) >> MIO.fail(err)
+        case None => // OK
+      }
       val constructor = caseClass.primaryConstructor
       val fieldsList = constructor.totalParameters.flatten.toList
 
@@ -577,6 +587,16 @@ trait DecoderHandleAsCaseClassRuleImpl {
       implicit val fieldNameT: Type[fieldNameAnn] = CTypes.FieldName
       implicit val transientFieldT: Type[transientField] = CTypes.TransientField
 
+      inaccessibleConstructorReason(
+        caseClass.primaryConstructor,
+        "UBJsonValueCodec",
+        "e.g. UBJsonValueCodec[String].mapDecode(...)(...)"
+      ) match {
+        case Some(reason) =>
+          val err = CodecDerivationError.CannotConstructType(Type[A].prettyPrint, isSingleton = false, Some(reason))
+          return Log.error(err.message) >> MIO.fail(err)
+        case None => // OK
+      }
       val constructor = caseClass.primaryConstructor
       val fieldsList = constructor.totalParameters.flatten.toList
 

@@ -33,6 +33,12 @@ trait SemigroupCaseClassRuleImpl {
         x: Expr[A],
         y: Expr[A]
     ): MIO[Expr[A]] = {
+      inaccessibleConstructorReason(caseClass.primaryConstructor, "Semigroup", "") match {
+        case Some(reason) =>
+          val err = CatsDerivationError.CannotConstructResult(Type[A].prettyPrint, reason)
+          return failDerivation(err)
+        case None => // OK
+      }
       val fieldsX = allCaseFieldValuesAt(caseClass, x).toList
       val fieldsY = allCaseFieldValuesAt(caseClass, y).toList
 

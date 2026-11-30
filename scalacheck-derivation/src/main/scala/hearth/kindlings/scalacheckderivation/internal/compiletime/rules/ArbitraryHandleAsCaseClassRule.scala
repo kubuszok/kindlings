@@ -35,6 +35,16 @@ trait ArbitraryHandleAsCaseClassRuleImpl { this: ArbitraryMacrosImpl & MacroComm
     private def deriveCaseClassArbitrary[A: ArbitraryCtx](
         caseClass: CaseClass[A]
     ): MIO[Expr[Gen[A]]] = {
+      inaccessibleConstructorReason(
+        caseClass.primaryConstructor,
+        "Arbitrary",
+        "e.g. Arbitrary(Gen.alphaStr.map(...))"
+      ) match {
+        case Some(reason) =>
+          val err = ArbitraryDerivationError.CannotConstructType(Type[A].prettyPrint, reason)
+          return Log.error(err.message) >> MIO.fail(err)
+        case None => // OK
+      }
       val constructor = caseClass.primaryConstructor
       val fieldsList = constructor.totalParameters.flatten.toList
 

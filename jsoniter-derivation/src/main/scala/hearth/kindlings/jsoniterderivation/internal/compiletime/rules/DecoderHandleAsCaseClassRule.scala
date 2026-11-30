@@ -398,8 +398,11 @@ trait DecoderHandleAsCaseClassRuleImpl {
 
     /** Decodes a product as a JSON object, with the optimized codegen when the config is known at compile time. */
     private[compiletime] def decodeProduct[A: DecoderCtx](caseClass: ProductType[A]): MIO[Expr[A]] =
-      if (dctx.evaluatedConfig.isDefined) decodeCaseClassFieldsOptimized[A](caseClass)
-      else decodeCaseClassFields[A](caseClass)
+      inaccessibleConstructorError[A](caseClass) match {
+        case Some(err)                              => Log.error(err.message) >> MIO.fail(err)
+        case None if dctx.evaluatedConfig.isDefined => decodeCaseClassFieldsOptimized[A](caseClass)
+        case None                                   => decodeCaseClassFields[A](caseClass)
+      }
 
     @scala.annotation.nowarn("msg=is never used|unused explicit parameter|Non local returns")
     private def decodeCaseClassFields[A: DecoderCtx](
@@ -854,6 +857,10 @@ trait DecoderHandleAsCaseClassRuleImpl {
       implicit val fieldNameT: Type[fieldNameAnn] = CTypes.FieldName
       implicit val transientFieldT: Type[transientField] = CTypes.TransientField
       implicit val stringifiedT: Type[stringified] = CTypes.Stringified
+
+      inaccessibleConstructorError[A](caseClass).foreach { err =>
+        return Log.error(err.message) >> MIO.fail(err)
+      }
 
       val constructor = caseClass.primaryConstructor
       val fieldsList = constructor.totalParameters.flatten.toList

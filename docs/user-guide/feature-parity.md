@@ -24,6 +24,14 @@ declared type's default is used (`mutable.HashMap`, `ArrayBuffer`). Upstream lib
 collection type to a fixed implementation (jsoniter-scala) build the declared type's default there. To get a specific
 implementation, declare that type (`mutable.HashMap[String, mutable.ListMap[String, Int]]`).
 
+**Case classes whose constructor is not accessible at the derivation site** (every module that constructs values:
+decoders, config readers, `Arbitrary`/`Shrink`, `Semigroup`/`Monoid`/`Group`/`Empty` and the like): a smart constructor
+is never bypassed. Deriving such an instance for `final case class Email private (value: String)` outside its companion
+is a derivation error (`Cannot construct Email: its primary constructor is not accessible here, so a Decoder cannot be
+derived without bypassing it ...`); derived inside the companion (or, for a `private[pkg]` constructor, inside `pkg`)
+it works. Upstream Scala 3 `Mirror`-based derivations (e.g. circe's `derives`) construct the value through
+`Mirror.ProductOf.fromProduct`, which skips the access check. Encoders, `Show`, `Eq` and other type classes that only read fields are not affected. **Improvement**.
+
 ---
 
 ## avro-derivation

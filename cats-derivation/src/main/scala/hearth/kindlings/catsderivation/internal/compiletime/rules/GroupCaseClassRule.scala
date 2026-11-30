@@ -23,6 +23,12 @@ trait GroupCaseClassRuleImpl {
     private def deriveGroupCaseClass[A: GroupCtx](
         caseClass: CaseClass[A]
     ): MIO[GroupDerivationResult[A]] = {
+      inaccessibleConstructorReason(caseClass.primaryConstructor, "Group", "") match {
+        case Some(reason) =>
+          val err = CatsDerivationError.CannotConstructResult(Type[A].prettyPrint, reason)
+          return failDerivation(err)
+        case None => // OK
+      }
       val constructor = caseClass.primaryConstructor
       val fields = constructor.totalParameters.flatten.toList
 

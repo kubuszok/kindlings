@@ -104,6 +104,11 @@ trait DecoderHandleAsCaseClassRuleImpl {
           DecoderDerivationError.CannotConstructType(Type[A].prettyPrint, isSingleton = false, Some(msg))
         )
       }
+      inaccessibleConstructorReason(caseClass.primaryConstructor, "Decoder", "e.g. Decoder[String].emap(...)").foreach {
+        reason =>
+          val err = DecoderDerivationError.CannotConstructType(Type[A].prettyPrint, isSingleton = false, Some(reason))
+          return Log.error(err.message) >> MIO.fail(err)
+      }
       val constructor = caseClass.primaryConstructor
       val fieldsList = constructor.totalParameters.flatten.toList
 
@@ -127,16 +132,19 @@ trait DecoderHandleAsCaseClassRuleImpl {
         case None =>
           // Zero-parameter case class: construct directly, but check strictDecoding
           caseClass
-            .construct[MIO](new CaseClass.ConstructField[MIO] {
-              def apply(field: Parameter): MIO[Expr[field.tpe.Underlying]] = {
-                val err = DecoderDerivationError.CannotConstructType(
-                  Type[A].prettyPrint,
-                  isSingleton = false,
-                  Some(s"Unexpected parameter in zero-argument case class")
-                )
-                Log.error(err.message) >> MIO.fail(err)
-              }
-            })
+            .construct[MIO](
+              new CaseClass.ConstructField[MIO] {
+                def apply(field: Parameter): MIO[Expr[field.tpe.Underlying]] = {
+                  val err = DecoderDerivationError.CannotConstructType(
+                    Type[A].prettyPrint,
+                    isSingleton = false,
+                    Some(s"Unexpected parameter in zero-argument case class")
+                  )
+                  Log.error(err.message) >> MIO.fail(err)
+                }
+              },
+              AtCallSite
+            )
             .flatMap {
               case Some(expr) =>
                 implicit val ValidatedNelDFA: Type[ValidatedNel[DecodingFailure, A]] = DTypes.ValidatedNelDF[A]
