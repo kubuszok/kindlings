@@ -70,7 +70,10 @@ final class InaccessibleConstructorSpec extends MacroSuite {
 
   test("a private constructor, derived inside the companion: the companion's instance is used for a field") {
     val monoid = cats.kernel.Monoid.derived[CatsWithCompanionCount]
-    monoid.combine(CatsWithCompanionCount("a", CatsCompanionCount(1)), CatsWithCompanionCount("b", CatsCompanionCount(2))) ==>
+    monoid.combine(
+      CatsWithCompanionCount("a", CatsCompanionCount(1)),
+      CatsWithCompanionCount("b", CatsCompanionCount(2))
+    ) ==>
       CatsWithCompanionCount("ab", CatsCompanionCount(3))
   }
 

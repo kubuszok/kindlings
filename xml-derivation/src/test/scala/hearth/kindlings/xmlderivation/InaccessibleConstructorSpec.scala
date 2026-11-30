@@ -35,7 +35,9 @@ final class InaccessibleConstructorSpec extends MacroSuite {
 
   test("a private constructor, derived inside the companion: the companion's instance is used for a field") {
     val value = XmlUserWithCompanionEmail("Ann", XmlCompanionEmail("a@b.c"))
-    KindlingsXmlDecoder.fromXmlString[XmlUserWithCompanionEmail](KindlingsXmlEncoder.toXmlString(value, "p")) ==> Right(value)
+    KindlingsXmlDecoder.fromXmlString[XmlUserWithCompanionEmail](KindlingsXmlEncoder.toXmlString(value, "p")) ==> Right(
+      value
+    )
   }
 
   test("a private[pkg] constructor, derived inside the package") {
