@@ -1,5 +1,5 @@
 //> using scala 2.13.18
-//> using dep com.kubuszok::hearth:0.4.5-41-g8cc76ea-SNAPSHOT
+//> using dep com.kubuszok::hearth:0.4.5-72-g0bcbd8c-SNAPSHOT
 //> using repository https://central.sonatype.com/repository/maven-snapshots
 //> using options -Xsource:3
 package repro
