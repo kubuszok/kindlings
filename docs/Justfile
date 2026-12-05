@@ -9,13 +9,15 @@ test-snippets:
   set -euo pipefail
   cd ..
   sbt --client "publish-local-for-tests"
-  # Determine the published version with a NON-client sbt (`-batch -error`). `sbt --client`'s thin
-  # client does NOT write the `print` result to the captured stdout in a non-TTY, so `$(...)` came
-  # back empty and broke the release (it only "worked" in PR CI by winning a flush race). This is
-  # exactly how hearth queries its version, and it works for both SNAPSHOT and release. `-batch
-  # -error` prints just the value. Keep the sbt call and the grep pipeline as SEPARATE statements,
-  # each `|| true`, so `set -euo pipefail` can't abort silently (grep no-match -> 1; head SIGPIPE
-  # -> 141) before the guard. Capture raw output so the guard can surface it on failure.
+  # Determine the published version with `sbt -batch -error 'print ...'`. `sbt --client 'print ...'`
+  # did NOT write the result to the captured stdout in a non-TTY, so `$(...)` came back empty and broke
+  # the release (it only "worked" in PR CI by winning a flush race). `-batch` is not a separate,
+  # non-client sbt: on sbt 2 it also goes through the sbtn thin client and only closes stdin (see the
+  # `sbt-server` skill of the `sbt@kubuszok` plugin). This is how hearth queries its version too, and it
+  # works for both SNAPSHOT and release. `-error` prints just the value. Keep the sbt call and the
+  # grep pipeline as SEPARATE statements, each `|| true`, so `set -euo pipefail` can't abort silently
+  # (grep no-match -> 1; head SIGPIPE -> 141) before the guard.
+  # Capture raw output so the guard can surface it on failure.
   raw="$(sbt -batch -error 'print fastShowPretty/version' 2>&1 || true)"
   kindlings_version="$(printf '%s\n' "${raw}" | sed -E 's/\x1b\[[0-9;?]*[A-Za-z]//g' | grep -oE '[0-9]+\.[0-9]+\.[0-9]+[A-Za-z0-9.+-]*' | head -1 || true)"
   if [ -z "${kindlings_version}" ]; then
