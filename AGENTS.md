@@ -8,7 +8,7 @@
 
 ## MCP — Always verify APIs via MCP before using them
 
-Metals MCP at `.metals/mcp.json` (`kindlings-metals`). Query definitions/types/symbols, check compilation errors before running sbt. Fix MCP issues before running sbt to avoid long feedback loops.
+The Metals MCP server is `metals`, from the `metals@kubuszok` plugin enabled in `.claude/settings.json` (one headless Metals per worktree/session; see the plugin's `metals-mcp` skill). It imports one Scala version at a time, so check the other one with sbt. Query definitions/types/symbols, check compilation errors before running sbt. Fix MCP issues before running sbt to avoid long feedback loops.
 
 ## Agent skills: `hearth` plugin, and keeping the `kindlings` plugin in sync
 
@@ -39,10 +39,10 @@ to `agent-skills` directly.
    Do NOT hide failures by moving tests to platform-specific directories (`scala-2/`,
    `scala-3/`, `scalajvm/`). Those are only for platform-specific language features or
    dependencies available on one platform only.
- - **Always use `sbt --client`** — never bare `sbt`. Connects to running server instead of launching new JVM.
+ - **sbt server**: follow the `sbt@kubuszok` plugin (always `sbt --client "a ; b"`, its hooks enforce it and shut down worktree servers).
  - **Redirect sbt output**: `sbt --client "module/clean ; test-jvm-2_13" 2>&1 | tee /tmp/sbt-output.txt`
    Then inspect with `grep`/`tail`/`head`. Only re-run sbt if code was modified.
- - Only run `sbt compile`/`sbt test` after MCP shows no compilation issues.
+ - Only run sbt `compile`/`test` after MCP shows no compilation issues.
  - **Do not modify `dev.properties`** — used by the developer for IDE platform focus.
  - **Do not add yourself as co-author** — no `Co-Authored-By: Claude ...` in commits.
  - **Keep the runtime / compile-time package split strict.** The FAQ section "Which parts of Kindlings end up in my
@@ -331,4 +331,4 @@ When writing or editing documentation snippets in `docs/user-guide/`. Covers: `/
 
 ### Finishing work in a worktree
 
-When done with a worktree, suggest `sbt --client shutdown` to free memory — each worktree gets its own SBT server that persists after the worktree is removed.
+Each worktree gets its own sbt server and Metals instance; shutting them down is covered by the `sbt@kubuszok` and `metals@kubuszok` plugins.

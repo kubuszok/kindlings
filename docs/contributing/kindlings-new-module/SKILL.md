@@ -16,7 +16,7 @@ Guide for bootstrapping a new type class derivation module in the Kindlings proj
 
 ## Before writing code
 
-1. **Use MCP to verify available APIs** -- query the `kindlings-metals` MCP server
+1. **Use MCP to verify available APIs** -- query the `metals` MCP server (`metals@kubuszok` plugin)
 2. **Read the reference implementation** -- study `FastShowPrettyMacrosImpl.scala` and
    the `rules/` trait files
 3. **Check hearth documentation** -- see

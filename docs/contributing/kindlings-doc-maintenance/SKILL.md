@@ -100,19 +100,14 @@ From the project root:
 # Publish all modules locally (required before running snippets)
 sbt --client "publish-local-for-tests"
 
-# Run all snippet tests
-scala-cli run scripts/test-snippets.scala -- \
-  --extra "kindlings-version=$(sbt -batch -error 'print fastShowPretty/version' 2>/dev/null | grep -oE '^[0-9][^ \[]*')" \
-  "$PWD/docs/user-guide"
-
-# Run tests for a specific file
+# Run tests for a specific file (with the version publish-local-for-tests published)
 scala-cli run scripts/test-snippets.scala -- \
   --extra "kindlings-version=0.1.2-40-g35f482d-SNAPSHOT" \
   --test-only "fast-show-pretty.md*" \
   "$PWD/docs/user-guide"
 ```
 
-Or using the Justfile (from `docs/`):
+Run all snippet tests with the Justfile (from `docs/`), which also determines the published version:
 
 ```bash
 cd docs && just test-snippets
