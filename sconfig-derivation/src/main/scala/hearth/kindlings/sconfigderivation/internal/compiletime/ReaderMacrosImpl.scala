@@ -4,7 +4,14 @@ import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.std.*
 
-import hearth.kindlings.sconfigderivation.{ConfigDecodingError, ConfigReader, CoproductHint, ProductHint, SConfig}
+import hearth.kindlings.sconfigderivation.{
+  ConfigDecodingError,
+  ConfigKeyReader,
+  ConfigReader,
+  CoproductHint,
+  ProductHint,
+  SConfig
+}
 import hearth.kindlings.sconfigderivation.annotations.{configKey, transientField}
 import hearth.kindlings.sconfigderivation.internal.runtime.SConfigDerivationUtils
 import org.ekrich.config.{ConfigList, ConfigObject, ConfigValue}
@@ -309,6 +316,7 @@ trait ReaderMacrosImpl
   private[compiletime] object RTypes {
 
     def ConfigReader: Type.Ctor1[ConfigReader] = Type.Ctor1.of[ConfigReader]
+    def ConfigKeyReader: Type.Ctor1[ConfigKeyReader] = Type.Ctor1.of[ConfigKeyReader]
     val ReaderLogDerivation: Type[hearth.kindlings.sconfigderivation.ConfigReader.LogDerivation] =
       Type.of[hearth.kindlings.sconfigderivation.ConfigReader.LogDerivation]
     val ConfigValue: Type.Lazy[ConfigValue] = Type.Lazy(Type.of[ConfigValue])

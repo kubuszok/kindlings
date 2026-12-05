@@ -29,14 +29,14 @@ final class MapKeyScala3Spec extends MacroSuite {
 
     group("opaque newtype over String as key") {
 
-      test("reader reads the key as a string value") {
+      test("reader reads the key as a string with the key reader") {
         import SconfigOpaqueMapKeys.*
         val r = ConfigReader.derived[WithOpaqueKey]
         r.from(value("by-name { alice = 1, bob = 2 }")) ==>
           Right(WithOpaqueKey(Map(Name("alice") -> 1, Name("bob") -> 2)))
       }
 
-      test("writer writes the unwrapped string") {
+      test("writer writes the key with the key writer") {
         import SconfigOpaqueMapKeys.*
         val w = ConfigWriter.derived[WithOpaqueKey]
         renderConcise(w.to(WithOpaqueKey(Map(Name("alice") -> 1)))) ==> """{"by-name":{"alice":1}}"""
@@ -50,8 +50,7 @@ final class MapKeyScala3Spec extends MacroSuite {
       }
     }
 
-    group("Scala 3 enum as key (encoded as strings: no discriminator)") {
-      implicit val cfg: SConfig = SConfig().withWrappedSubtypes
+    group("Scala 3 enum as key") {
 
       test("reader reads the transformed case name") {
         val r = ConfigReader.derived[WithScala3EnumKey]

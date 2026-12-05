@@ -145,6 +145,16 @@ the `{ _1, _2 }` object form is read only for `TupleN` types (`(A, B)`, `Tuple2[
 - Default values are evaluated only when the key is missing.
 - A case object or a case class without parameters is read only from an object, and with `allowUnknownKeys = false` (the global config or a `KindlingsProductHint` for it) every key of that object is an `UnknownKey` (for a subtype of a sealed family: every key but the discriminator).
 
+### Maps and map keys
+
+HOCON object keys are always strings, so a map key is read from / written to its **string representation** only — never a number, an object or a collection (the pureconfig counterpart of circe's `KeyDecoder`/`KeyEncoder`, jsoniter's `JsonKeyCodec`, yaml's `YamlKeyDecoder`/`YamlKeyEncoder`, sconfig's `ConfigKeyReader`/`ConfigKeyWriter`). `Map[String, V]` keeps using upstream's own `mapReader` / `mapWriter` (reused, as before). Any other `Map[K, V]` is derived by the macro when `K` has a key codec, tried in this order:
+
+1. a user-provided `KindlingsConfigKeyReader[K]` / `KindlingsConfigKeyWriter[K]` in scope, e.g. `KindlingsConfigKeyReader.instance(s => s.toIntOption.toRight(...))`;
+2. a built-in one: `String`, `Boolean`, `Char`, the numeric primitives, `BigInt`, `BigDecimal` — these parse the key's string, so `Map[Int, V]` reads `8080`-style keys and a non-numeric key fails with `CannotConvert` under that key;
+3. a derived one: a value type (`AnyVal` / opaque / Iron / refined / neotype wrapper — the smart constructor validates the key) and an enum of case objects (keyed by its configured, transformed names; an unknown name is a `CannotConvert` under that key).
+
+A key type with none of these is a compile-time derivation error. Like upstream's `genericMapReader`, a key that its key reader cannot read fails under that key, and all failures of a map (keys and values) are accumulated.
+
 ## Annotations
 
 | Annotation | Description |

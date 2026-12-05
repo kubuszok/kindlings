@@ -2,12 +2,14 @@ package hearth.kindlings.sconfigderivation
 
 import hearth.MacroSuite
 import hearth.kindlings.sconfigderivation.ConfigDecodingError.{CannotConvert, WrongType}
-import org.ekrich.config.{ConfigFactory, ConfigRenderOptions, ConfigValue, ConfigValueType}
+import org.ekrich.config.{ConfigFactory, ConfigRenderOptions, ConfigValue}
 
-/** Issue #416: a `Map` whose key is not `String` (a value type, an enum of case objects, any type with a reader) is
-  * derived — the key is read with its `ConfigReader` from the key's string value (failures reported under the key),
-  * and written with its `ConfigWriter` (which should write a string for the key to round-trip). `String` keys keep
-  * the fast path.
+/** Issue #416: a `Map[K, V]` whose key is not `String` is derived when `K` has a key codec — a user-provided
+  * `ConfigKeyReader` / `ConfigKeyWriter`, a built-in one (`String`, `Boolean`, `Char`, the numeric primitives,
+  * `BigInt`, `BigDecimal`), or a derived one (a value type, an enum of case objects). Key codecs deal only with the
+  * string representation of the key: the key is read from its string with the key reader (failures reported under the
+  * key) and written to the object key's string with the key writer. `String` keys keep the fast path unless a
+  * user-provided `ConfigKeyReader[String]` / `ConfigKeyWriter[String]` is in scope.
   */
 final class MapKeySpec extends MacroSuite {
 
@@ -22,13 +24,13 @@ final class MapKeySpec extends MacroSuite {
 
     group("value type (AnyVal) keys") {
 
-      test("reader reads each key as a string value with the key's reader") {
+      test("reader reads each key as a string with the key reader") {
         val r = ConfigReader.derived[WithRoleMap]
         r.from(value("roles { admin = [1, 2], user = [3] }")) ==>
           Right(WithRoleMap(Map(RoleName("admin") -> Vector(1, 2), RoleName("user") -> Vector(3))))
       }
 
-      test("writer writes each key with the key's writer (a string)") {
+      test("writer writes each key with the key writer") {
         val w = ConfigWriter.derived[WithRoleMap]
         renderConcise(w.to(WithRoleMap(Map(RoleName("admin") -> Vector(1, 2))))) ==> """{"roles":{"admin":[1,2]}}"""
       }
@@ -48,9 +50,6 @@ final class MapKeySpec extends MacroSuite {
     }
 
     group("enum (case object family) keys") {
-      // Case-object families encoded as plain strings (no discriminator: `withWrappedSubtypes`), so that the
-      // key's writer writes a string.
-      implicit val cfg: SConfig = SConfig().withWrappedSubtypes
 
       test("reader reads each key by the transformed case name") {
         val r = ConfigReader.derived[WithDirectionMap]
@@ -64,7 +63,7 @@ final class MapKeySpec extends MacroSuite {
           """{"by-direction":{"north":"up"}}"""
       }
 
-      test("codec round-trips") {
+      test("codec round-trips (independently of the discriminator: keys are strings)") {
         val c = ConfigCodec.derived[WithDirectionMap]
         val v = WithDirectionMap(Map(North -> "up", West -> "left"))
         c.from(c.to(v)) ==> Right(v)
@@ -81,37 +80,37 @@ final class MapKeySpec extends MacroSuite {
       }
     }
 
-    group("enum keys written as objects (default discriminator) are rejected on write") {
-      test("the key's writer writes an object, which cannot be an object key") {
-        val w = ConfigWriter.derived[WithDirectionMap]
-        intercept[IllegalArgumentException] {
-          w.to(WithDirectionMap(Map(North -> "up")))
-        }
-      }
-    }
+    group("built-in scalar keys") {
 
-    group("keys with a summoned reader") {
-
-      test("a user-provided ConfigReader[Int] reads numeric keys from their string form") {
-        implicit val intKeyReader: ConfigReader[Int] = new ConfigReader[Int] {
-          def from(v: ConfigValue): Either[ConfigDecodingError, Int] =
-            v.valueType match {
-              case ConfigValueType.STRING =>
-                try Right(v.unwrapped.asInstanceOf[String].toInt)
-                catch {
-                  case _: NumberFormatException =>
-                    Left(ConfigDecodingError.CannotConvert(Nil, s"Cannot convert '${v.unwrapped}' to Int"))
-                }
-              case other => Left(ConfigDecodingError.WrongType(Nil, "STRING", other.toString))
-            }
-        }
+      test("Map[Int, String] reads numeric keys from their string form") {
         val r = ConfigReader.derived[WithIntKeyMap]
         r.from(value("ports { 8080 = http, 80 = web }")) ==> Right(WithIntKeyMap(Map(8080 -> "http", 80 -> "web")))
       }
 
-      test("the writer stringifies what the key's writer writes (a number)") {
+      test("Map[Int, String] writes numeric keys as their string form") {
         val w = ConfigWriter.derived[WithIntKeyMap]
         renderConcise(w.to(WithIntKeyMap(Map(8080 -> "http")))) ==> """{"ports":{"8080":"http"}}"""
+      }
+
+      test("a non-numeric Int key fails under that key") {
+        val r = ConfigReader.derived[WithIntKeyMap]
+        failures(r.from(value("ports { x = http }"))) ==> List(
+          CannotConvert(List("ports", "x"), "Cannot convert 'x' to Int")
+        )
+      }
+    }
+
+    group("user-provided key codecs") {
+
+      test("a user ConfigKeyReader/ConfigKeyWriter takes precedence (even for String keys)") {
+        implicit val reversingKeyReader: ConfigKeyReader[String] =
+          ConfigKeyReader.instance(s => Right(s.reverse))
+        implicit val reversingKeyWriter: ConfigKeyWriter[String] =
+          ConfigKeyWriter.instance(_.reverse)
+        val c = ConfigCodec.derived[WithMap]
+        val v = WithMap(Map("ab" -> 1))
+        renderConcise(c.to(v)) ==> """{"scores":{"ba":1}}"""
+        c.from(value("{ scores { ba = 1 } }")) ==> Right(v)
       }
     }
   }

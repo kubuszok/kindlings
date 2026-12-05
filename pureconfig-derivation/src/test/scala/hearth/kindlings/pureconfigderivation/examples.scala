@@ -62,6 +62,9 @@ case class PersonFull(name: String, address: FullAddress)
 case class WithOption(name: String, nickname: Option[String])
 case class WithList(items: List[Int])
 case class WithMap(scores: Map[String, Int])
+case class WithWrappedStringKeyMap(roles: Map[WrappedString, Vector[Int]])
+case class WithDirectionMap(byDirection: Map[CardinalDirection, String])
+case class WithIntKeyMap(ports: Map[Int, String])
 
 // --- Value class ---
 

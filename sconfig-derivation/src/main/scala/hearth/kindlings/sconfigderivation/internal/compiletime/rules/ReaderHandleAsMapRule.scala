@@ -6,8 +6,9 @@ import hearth.fp.effect.*
 import hearth.fp.syntax.*
 import hearth.std.*
 
-import hearth.kindlings.sconfigderivation.{ConfigDecodingError, ConfigReader}
+import hearth.kindlings.sconfigderivation.{ConfigDecodingError, ConfigKeyReader}
 import hearth.kindlings.sconfigderivation.internal.runtime.SConfigDerivationUtils
+import hearth.kindlings.derivation.compiletime.StableChildrenOrder
 import org.ekrich.config.ConfigValue
 
 trait ReaderHandleAsMapRuleImpl {
@@ -29,7 +30,8 @@ trait ReaderHandleAsMapRuleImpl {
       }
 
     /** Whether the key is a plain `String` (used as is, the fast path): a `String` that is not a value type wrapping
-      * one.
+      * one (an Iron / refined / neotype / opaque / `AnyVal` newtype over `String` is a subtype of `String` but still
+      * read with its own key reader, so its validation runs).
       */
     private def isPlainStringKey[K: Type]: Boolean = {
       implicit val StringT: Type[String] = RTypes.String
@@ -38,6 +40,18 @@ trait ReaderHandleAsMapRuleImpl {
         case _              => true
       })
     }
+
+    /** The built-in key readers of `ConfigKeyReader`'s companion: not user-provided (the macro reads these types
+      * itself).
+      */
+    private lazy val builtInKeyReaders: Seq[UntypedMethod] =
+      Type.of[ConfigKeyReader.type].unsortedMethods.collect {
+        case method if method.isImplicit => method.asUntyped
+      }
+
+    /** A user-provided `ConfigKeyReader[K]` in scope (not one of the built-in ones). */
+    private def userKeyReader[K: Type]: Option[Expr[ConfigKeyReader[K]]] =
+      RTypes.ConfigKeyReader[K].summonExprIgnoring(builtInKeyReaders*).toOption
 
     // Exposed so the combined collection-or-map rule can call it after a single IsCollection parse.
     @scala.annotation.nowarn("msg=is never used")
@@ -49,173 +63,337 @@ trait ReaderHandleAsMapRuleImpl {
       implicit val ConfigValueT: Type[ConfigValue] = RTypes.ConfigValue
       implicit val EitherValueT: Type[Either[ConfigDecodingError, Value]] = RTypes.ReaderResult[Value]
       implicit val EitherA: Type[Either[ConfigDecodingError, A]] = RTypes.ReaderResult[A]
-      implicit val ReaderKeyT: Type[ConfigReader[Key]] = RTypes.ConfigReader[Key]
       implicit val EitherKeyT: Type[Either[ConfigDecodingError, Key]] = RTypes.ReaderResult[Key]
+      implicit val KeyFnT: Type[String => Either[ConfigDecodingError, Key]] =
+        Type.of[String => Either[ConfigDecodingError, Key]]
 
-      // `String` keys keep the fast path (the key is used as is) — but not a value type wrapping a `String` (an
-      // AnyVal / opaque / Iron / neotype newtype over `String`): that one is read with its own `ConfigReader`, so its
-      // validation runs. Any other key type is read from the key's string value with its own `ConfigReader` —
-      // summoned or derived: a value type, an enum of case objects, ... — and its failures are reported under the
-      // key (issue #416).
-      val keyReaderMIO: MIO[Option[Expr[ConfigReader[Key]]]] =
-        if (isPlainStringKey[Key])
+      // `String` keys keep the fast path (the key is used as is) unless a user-provided `ConfigKeyReader[String]` is
+      // in scope. Any other key type is read from the key's string with its key reader — user-provided, built-in, or
+      // derived (a value type, an enum of case objects) — and its failures are reported under the key (issue #416).
+      val keyDecoderMIO: MIO[Option[Expr[String => Either[ConfigDecodingError, Key]]]] =
+        if (isPlainStringKey[Key] && userKeyReader[Key].isEmpty)
           MIO.pure(None)
         else
+          deriveKeyReader[Key]
+
+      keyDecoderMIO.flatMap { keyDecoderOpt =>
+        if (keyDecoderOpt.isEmpty && !isPlainStringKey[Key])
+          MIO.pure(
+            Rule.yielded(
+              s"Map key type ${Key.prettyPrint} is not String and no key reader could be derived" +
+                hearth.kindlings.derivation.compiletime.ValueTypeIntegrationHints
+                  .hint(ReaderHandleAsMapRuleImpl.this)(Key)
+            )
+          )
+        else
           LambdaBuilder
-            .of1[ConfigValue]("keyValue")
-            .traverse { keyValueExpr =>
-              deriveReaderRecursively[Key](using rctx.nest[Key](keyValueExpr))
+            .of1[ConfigValue]("valueValue")
+            .traverse { valueValueExpr =>
+              deriveReaderRecursively[Value](using rctx.nest[Value](valueValueExpr))
             }
-            .map { keyBuilder =>
-              val decodeKeyFn = keyBuilder.build[Either[ConfigDecodingError, Key]]
-              Some(Expr.quote(SConfigDerivationUtils.readerFromFn[Key](Expr.splice(decodeKeyFn)))): Option[
-                Expr[ConfigReader[Key]]
-              ]
-            }
+            .map { builder =>
+              val decodeFn = builder.build[Either[ConfigDecodingError, Value]]
+              val factoryExpr = isMap.factory
+              val buildStep = isMap.build
 
-      keyReaderMIO.flatMap { keyReaderOpt =>
-        LambdaBuilder
-          .of1[ConfigValue]("valueValue")
-          .traverse { valueValueExpr =>
-            deriveReaderRecursively[Value](using rctx.nest[Value](valueValueExpr))
+              val readLoop: Expr[scala.collection.mutable.Builder[Pair, CtorResult]] = keyDecoderOpt match {
+                case None =>
+                  Expr.quote {
+                    val mapBuilder = Expr.splice(factoryExpr).newBuilder
+                    val reader = SConfigDerivationUtils.readerFromFn(Expr.splice(decodeFn))
+                    val obj = SConfigDerivationUtils.asObject(Expr.splice(rctx.value)) match {
+                      case Right(o) => o
+                      case Left(e)  => throw new SConfigDerivationUtils.CollectionBuildException(e)
+                    }
+                    val iter = {
+                      import scala.jdk.CollectionConverters.*
+                      obj.entrySet().iterator().asScala
+                    }
+                    // Every value is read and all failures are reported (each under its key), as upstream
+                    // PureConfig's `mapObject` does.
+                    val failures = new SConfigDerivationUtils.FailureAccumulator
+                    while (iter.hasNext) {
+                      val entry = iter.next()
+                      reader.from(entry.getValue) match {
+                        case Right(v) =>
+                          if (failures.isEmpty)
+                            mapBuilder += Expr.splice(
+                              isMap.pair(Expr.quote(entry.getKey.asInstanceOf[Key]), Expr.quote(v))
+                            )
+                        case Left(e) => failures.add(e.withParentPath(entry.getKey))
+                      }
+                    }
+                    failures.throwIfAny()
+                    mapBuilder
+                  }
+
+                case Some(keyDecoderExpr) =>
+                  Expr.quote {
+                    val mapBuilder = Expr.splice(factoryExpr).newBuilder
+                    val reader = SConfigDerivationUtils.readerFromFn(Expr.splice(decodeFn))
+                    val keyDecode = Expr.splice(keyDecoderExpr)
+                    val obj = SConfigDerivationUtils.asObject(Expr.splice(rctx.value)) match {
+                      case Right(o) => o
+                      case Left(e)  => throw new SConfigDerivationUtils.CollectionBuildException(e)
+                    }
+                    val iter = {
+                      import scala.jdk.CollectionConverters.*
+                      obj.entrySet().iterator().asScala
+                    }
+                    // Every key and value is read and all failures are reported (each under its key), as upstream
+                    // PureConfig's `mapObject` does; a key that its key reader cannot read fails under that key.
+                    val failures = new SConfigDerivationUtils.FailureAccumulator
+                    while (iter.hasNext) {
+                      val entry = iter.next()
+                      val keyStr = entry.getKey
+                      keyDecode(keyStr) match {
+                        case Right(key) =>
+                          reader.from(entry.getValue) match {
+                            case Right(v) =>
+                              if (failures.isEmpty)
+                                mapBuilder += Expr.splice(isMap.pair(Expr.quote(key), Expr.quote(v)))
+                            case Left(e) => failures.add(e.withParentPath(keyStr))
+                          }
+                        case Left(e) => failures.add(e.withParentPath(keyStr))
+                      }
+                    }
+                    failures.throwIfAny()
+                    mapBuilder
+                  }
+              }
+              val buildResultExpr = buildStep.ctor(readLoop)
+
+              buildStep match {
+                case _: CtorLikeOf.PlainValue[?, ?] =>
+                  Rule.matched(Expr.quote {
+                    try Right(Expr.splice(buildResultExpr.asInstanceOf[Expr[A]]))
+                    catch {
+                      case e: SConfigDerivationUtils.CollectionBuildException => Left(e.error)
+                    }
+                  })
+
+                case _: CtorLikeOf.EitherStringOrValue[?, ?] =>
+                  val eitherExpr = buildResultExpr.asInstanceOf[Expr[Either[String, A]]]
+                  Rule.matched(Expr.quote {
+                    try
+                      Expr.splice(eitherExpr) match {
+                        case Right(value) => Right(value)
+                        case Left(err)    => Left(SConfigDerivationUtils.liftStringError(err))
+                      }
+                    catch {
+                      case e: SConfigDerivationUtils.CollectionBuildException => Left(e.error)
+                    }
+                  })
+
+                case _: CtorLikeOf.EitherIterableStringOrValue[?, ?] =>
+                  val eitherExpr = buildResultExpr.asInstanceOf[Expr[Either[Iterable[String], A]]]
+                  Rule.matched(Expr.quote {
+                    try
+                      Expr.splice(eitherExpr) match {
+                        case Right(value) => Right(value)
+                        case Left(errs)   =>
+                          Left(SConfigDerivationUtils.liftStringError(errs.mkString("\n")))
+                      }
+                    catch {
+                      case e: SConfigDerivationUtils.CollectionBuildException => Left(e.error)
+                    }
+                  })
+
+                case _: CtorLikeOf.EitherThrowableOrValue[?, ?] =>
+                  val eitherExpr = buildResultExpr.asInstanceOf[Expr[Either[Throwable, A]]]
+                  Rule.matched(Expr.quote {
+                    try
+                      Expr.splice(eitherExpr) match {
+                        case Right(value) => Right(value)
+                        case Left(err)    =>
+                          Left(SConfigDerivationUtils.liftStringError(err.getMessage))
+                      }
+                    catch {
+                      case e: SConfigDerivationUtils.CollectionBuildException => Left(e.error)
+                    }
+                  })
+
+                case _: CtorLikeOf.EitherIterableThrowableOrValue[?, ?] =>
+                  val eitherExpr = buildResultExpr.asInstanceOf[Expr[Either[Iterable[Throwable], A]]]
+                  Rule.matched(Expr.quote {
+                    try
+                      Expr.splice(eitherExpr) match {
+                        case Right(value) => Right(value)
+                        case Left(errs)   =>
+                          Left(SConfigDerivationUtils.liftStringError(errs.map(_.getMessage).mkString("\n")))
+                      }
+                    catch {
+                      case e: SConfigDerivationUtils.CollectionBuildException => Left(e.error)
+                    }
+                  })
+              }
+            }
+      }
+    }
+
+    /** The decoding of a map key from its string: with its key reader — user-provided, built-in, or derived for a value
+      * type (which validates the key) or an enum of case objects (by their configured names). `None` when no key reader
+      * could be derived.
+      */
+    private def deriveKeyReader[K: Type](implicit
+        ctx: ReaderCtx[?]
+    ): MIO[Option[Expr[String => Either[ConfigDecodingError, K]]]] =
+      Log.info(s"Attempting to derive key reader for ${Type[K].prettyPrint}") >> {
+        // 1. A user-provided ConfigKeyReader[K] takes precedence over the built-in and derived ones.
+        userKeyReader[K] match {
+          case Some(codec) =>
+            Log.info(s"Found user-provided ConfigKeyReader[${Type[K].prettyPrint}]") >>
+              cacheKeyReader(codec).map(cached => Some(keyReaderFn(cached)))
+          case None =>
+            // 2. A built-in key reader of the companion (String, Boolean, Char, the numeric primitives, ...).
+            RTypes.ConfigKeyReader[K].summonExprIgnoring().toEither match {
+              case Right(codec) =>
+                Log.info(s"Found built-in ConfigKeyReader[${Type[K].prettyPrint}]") >>
+                  cacheKeyReader(codec).map(cached => Some(keyReaderFn(cached)))
+              case Left(_) =>
+                if (Type[K].isNamedTuple) MIO.pure(None)
+                else
+                  Type[K] match {
+                    // 3. A value type: read the key with the inner key reader, then wrap (validating) it.
+                    case IsValueType(isValueType) =>
+                      import isValueType.Underlying as Inner
+                      deriveKeyReader[Inner].map {
+                        case Some(innerFn) => Some(buildValueTypeKeyReader[K, Inner](isValueType.value, innerFn))
+                        case None          => None
+                      }
+                    // 4. An enum of case objects: read the key by the (configured) name of the case.
+                    case _ =>
+                      Enum.parse[K].toOption match {
+                        case Some(enumm) => deriveEnumKeyReader[K](enumm)
+                        case None        => MIO.pure(None)
+                      }
+                  }
+            }
+        }
+      }
+
+    private def keyReaderFn[K: Type](codec: Expr[ConfigKeyReader[K]]): Expr[String => Either[ConfigDecodingError, K]] =
+      Expr.quote((s: String) => Expr.splice(codec).fromKey(s))
+
+    /** A summoned key reader as a lazy val of the derived instance: resolved once, not on every key. */
+    private def cacheKeyReader[K: Type](
+        codec: Expr[ConfigKeyReader[K]]
+    )(implicit ctx: ReaderCtx[?]): MIO[Expr[ConfigKeyReader[K]]] = {
+      implicit val KeyReaderK: Type[ConfigKeyReader[K]] = RTypes.ConfigKeyReader[K]
+      val cacheKey = s"cached-key-reader:${Type[K].plainPrint}"
+      for {
+        state <- ctx.cache.get
+        builder = ValDefBuilder.ofLazy[ConfigKeyReader[K]](s"keyReader_${Type[K].shortName}")
+        _ <-
+          if (builder.isBuilt(state, cacheKey)) MIO.pure(())
+          else ctx.cache.buildCachedWith(cacheKey, builder)(_ => codec)
+        cached <- ctx.cache.get0Ary[ConfigKeyReader[K]](cacheKey).map(_.get)
+      } yield cached
+    }
+
+    /** Build a `String => Either[ConfigDecodingError, K]` that reads the key with the inner key reader and wraps it
+      * into the value type (a validating wrap's `Left` becomes a `CannotConvert` failure).
+      */
+    private def buildValueTypeKeyReader[K: Type, Inner: Type](
+        isValueType: IsValueTypeOf[K, Inner],
+        innerKeyReader: Expr[String => Either[ConfigDecodingError, Inner]]
+    ): Expr[String => Either[ConfigDecodingError, K]] =
+      isValueType.wrap match {
+        case _: CtorLikeOf.PlainValue[?, ?] =>
+          Expr.quote { (s: String) =>
+            Expr.splice(innerKeyReader).apply(s).map { (inner: Inner) =>
+              Expr.splice(isValueType.wrap.apply(Expr.quote(inner)).asInstanceOf[Expr[K]])
+            }
           }
-          .map { builder =>
-            val decodeFn = builder.build[Either[ConfigDecodingError, Value]]
-            val factoryExpr = isMap.factory
-            val buildStep = isMap.build
-
-            val readLoop: Expr[scala.collection.mutable.Builder[Pair, CtorResult]] = keyReaderOpt match {
-              case None =>
-                Expr.quote {
-                  val mapBuilder = Expr.splice(factoryExpr).newBuilder
-                  val reader = SConfigDerivationUtils.readerFromFn(Expr.splice(decodeFn))
-                  val obj = SConfigDerivationUtils.asObject(Expr.splice(rctx.value)) match {
-                    case Right(o) => o
-                    case Left(e)  => throw new SConfigDerivationUtils.CollectionBuildException(e)
-                  }
-                  val iter = {
-                    import scala.jdk.CollectionConverters.*
-                    obj.entrySet().iterator().asScala
-                  }
-                  // Every value is read and all failures are reported (each under its key), as upstream PureConfig's
-                  // `mapObject` does.
-                  val failures = new SConfigDerivationUtils.FailureAccumulator
-                  while (iter.hasNext) {
-                    val entry = iter.next()
-                    reader.from(entry.getValue) match {
-                      case Right(v) =>
-                        if (failures.isEmpty)
-                          mapBuilder += Expr.splice(
-                            isMap.pair(Expr.quote(entry.getKey.asInstanceOf[Key]), Expr.quote(v))
-                          )
-                      case Left(e) => failures.add(e.withParentPath(entry.getKey))
-                    }
-                  }
-                  failures.throwIfAny()
-                  mapBuilder
-                }
-
-              case Some(keyReaderExpr) =>
-                Expr.quote {
-                  val mapBuilder = Expr.splice(factoryExpr).newBuilder
-                  val reader = SConfigDerivationUtils.readerFromFn(Expr.splice(decodeFn))
-                  val keyReader = Expr.splice(keyReaderExpr)
-                  val obj = SConfigDerivationUtils.asObject(Expr.splice(rctx.value)) match {
-                    case Right(o) => o
-                    case Left(e)  => throw new SConfigDerivationUtils.CollectionBuildException(e)
-                  }
-                  val iter = {
-                    import scala.jdk.CollectionConverters.*
-                    obj.entrySet().iterator().asScala
-                  }
-                  // Every key and value is read and all failures are reported (each under its key), as upstream
-                  // PureConfig's `mapObject` does; a key that its reader cannot read fails under that key.
-                  val failures = new SConfigDerivationUtils.FailureAccumulator
-                  while (iter.hasNext) {
-                    val entry = iter.next()
-                    val keyStr = entry.getKey
-                    keyReader.from(SConfigDerivationUtils.stringValue(keyStr)) match {
-                      case Right(key) =>
-                        reader.from(entry.getValue) match {
-                          case Right(v) =>
-                            if (failures.isEmpty)
-                              mapBuilder += Expr.splice(isMap.pair(Expr.quote(key), Expr.quote(v)))
-                          case Left(e) => failures.add(e.withParentPath(keyStr))
-                        }
-                      case Left(e) => failures.add(e.withParentPath(keyStr))
-                    }
-                  }
-                  failures.throwIfAny()
-                  mapBuilder
-                }
-            }
-            val buildResultExpr = buildStep.ctor(readLoop)
-
-            buildStep match {
-              case _: CtorLikeOf.PlainValue[?, ?] =>
-                Rule.matched(Expr.quote {
-                  try Right(Expr.splice(buildResultExpr.asInstanceOf[Expr[A]]))
-                  catch {
-                    case e: SConfigDerivationUtils.CollectionBuildException => Left(e.error)
-                  }
-                })
-
-              case _: CtorLikeOf.EitherStringOrValue[?, ?] =>
-                val eitherExpr = buildResultExpr.asInstanceOf[Expr[Either[String, A]]]
-                Rule.matched(Expr.quote {
-                  try
-                    Expr.splice(eitherExpr) match {
-                      case Right(value) => Right(value)
-                      case Left(err)    => Left(SConfigDerivationUtils.liftStringError(err))
-                    }
-                  catch {
-                    case e: SConfigDerivationUtils.CollectionBuildException => Left(e.error)
-                  }
-                })
-
-              case _: CtorLikeOf.EitherIterableStringOrValue[?, ?] =>
-                val eitherExpr = buildResultExpr.asInstanceOf[Expr[Either[Iterable[String], A]]]
-                Rule.matched(Expr.quote {
-                  try
-                    Expr.splice(eitherExpr) match {
-                      case Right(value) => Right(value)
-                      case Left(errs)   =>
-                        Left(SConfigDerivationUtils.liftStringError(errs.mkString("\n")))
-                    }
-                  catch {
-                    case e: SConfigDerivationUtils.CollectionBuildException => Left(e.error)
-                  }
-                })
-
-              case _: CtorLikeOf.EitherThrowableOrValue[?, ?] =>
-                val eitherExpr = buildResultExpr.asInstanceOf[Expr[Either[Throwable, A]]]
-                Rule.matched(Expr.quote {
-                  try
-                    Expr.splice(eitherExpr) match {
-                      case Right(value) => Right(value)
-                      case Left(err)    =>
-                        Left(SConfigDerivationUtils.liftStringError(err.getMessage))
-                    }
-                  catch {
-                    case e: SConfigDerivationUtils.CollectionBuildException => Left(e.error)
-                  }
-                })
-
-              case _: CtorLikeOf.EitherIterableThrowableOrValue[?, ?] =>
-                val eitherExpr = buildResultExpr.asInstanceOf[Expr[Either[Iterable[Throwable], A]]]
-                Rule.matched(Expr.quote {
-                  try
-                    Expr.splice(eitherExpr) match {
-                      case Right(value) => Right(value)
-                      case Left(errs)   =>
-                        Left(SConfigDerivationUtils.liftStringError(errs.map(_.getMessage).mkString("\n")))
-                    }
-                  catch {
-                    case e: SConfigDerivationUtils.CollectionBuildException => Left(e.error)
-                  }
-                })
+        case _: CtorLikeOf.EitherStringOrValue[?, ?] =>
+          Expr.quote { (s: String) =>
+            Expr.splice(innerKeyReader).apply(s).flatMap { (inner: Inner) =>
+              Expr
+                .splice(isValueType.wrap.apply(Expr.quote(inner)).asInstanceOf[Expr[Either[String, K]]])
+                .left
+                .map((msg: String) => SConfigDerivationUtils.liftStringError(msg))
             }
           }
+        case _: CtorLikeOf.EitherIterableStringOrValue[?, ?] =>
+          Expr.quote { (s: String) =>
+            Expr.splice(innerKeyReader).apply(s).flatMap { (inner: Inner) =>
+              Expr
+                .splice(isValueType.wrap.apply(Expr.quote(inner)).asInstanceOf[Expr[Either[Iterable[String], K]]])
+                .left
+                .map((errs: Iterable[String]) => SConfigDerivationUtils.liftStringError(errs.mkString("\n")))
+            }
+          }
+        case _: CtorLikeOf.EitherThrowableOrValue[?, ?] =>
+          Expr.quote { (s: String) =>
+            Expr.splice(innerKeyReader).apply(s).flatMap { (inner: Inner) =>
+              Expr
+                .splice(isValueType.wrap.apply(Expr.quote(inner)).asInstanceOf[Expr[Either[Throwable, K]]])
+                .left
+                .map((err: Throwable) => SConfigDerivationUtils.liftStringError(err.getMessage))
+            }
+          }
+        case _: CtorLikeOf.EitherIterableThrowableOrValue[?, ?] =>
+          Expr.quote { (s: String) =>
+            Expr.splice(innerKeyReader).apply(s).flatMap { (inner: Inner) =>
+              Expr
+                .splice(
+                  isValueType.wrap.apply(Expr.quote(inner)).asInstanceOf[Expr[Either[Iterable[Throwable], K]]]
+                )
+                .left
+                .map((errs: Iterable[Throwable]) =>
+                  SConfigDerivationUtils.liftStringError(errs.map(_.getMessage).mkString("\n"))
+                )
+            }
+          }
+      }
+
+    /** A key reader for an enum of case objects (a sealed family of case objects, a Scala 3 `enum`, a Java enum): the
+      * key is the (configured) name of the case; an unknown name is a `CannotConvert` failure. The name -> case lookup
+      * is a lazy val of the derived instance, built once, not on every key.
+      */
+    private def deriveEnumKeyReader[K: Type](
+        enumm: Enum[K]
+    )(implicit ctx: ReaderCtx[?]): MIO[Option[Expr[String => Either[ConfigDecodingError, K]]]] = {
+      implicit val StringT: Type[String] = RTypes.String
+      implicit val FnK: Type[String => Either[ConfigDecodingError, K]] =
+        Type.of[String => Either[ConfigDecodingError, K]]
+      implicit val MapStringK: Type[Map[String, K]] = Type.of[Map[String, K]]
+
+      val childrenList = StableChildrenOrder.directChildren(ReaderHandleAsMapRuleImpl.this)(enumm)
+      val singletons: List[(String, Expr[K])] = childrenList.flatMap { case (name, child) =>
+        import child.Underlying as ChildType
+        SingletonValue.unapply(Type[ChildType]).map(sv => (name, sv.singletonExpr.asInstanceOf[Expr[K]]))
+      }
+      if (childrenList.isEmpty || singletons.size != childrenList.size) MIO.pure(None)
+      else {
+        def mapExpr(entries: List[(Expr[String], Expr[K])]): Expr[Map[String, K]] =
+          entries.foldRight(Expr.quote(Map.empty[String, K])) { case ((k, v), acc) =>
+            Expr.quote(Expr.splice(acc).updated(Expr.splice(k), Expr.splice(v)))
+          }
+        // the (transformed) names of the cases: constants when the config is known at compile time, otherwise
+        // computed once per instance (the lookup map is a lazy val)
+        val lookupMapExpr: Expr[Map[String, K]] = ctx.evaluatedConfig match {
+          case Some(c) =>
+            mapExpr(singletons.map { case (name, e) => (Expr(c.transformConstructorNames(name)): Expr[String], e) })
+          case None =>
+            Expr.quote {
+              val transform = Expr.splice(ctx.instanceConfig).transformConstructorNames
+              Expr.splice(
+                mapExpr(singletons.map { case (name, e) => (Expr.quote(transform(Expr.splice(Expr(name)))), e) })
+              )
+            }
+        }
+        val cacheKey = s"cached-enum-key-lookup:${Type[K].plainPrint}"
+        for {
+          state <- ctx.cache.get
+          builder = ValDefBuilder.ofLazy[Map[String, K]](s"enumKeyLookup_${Type[K].shortName}")
+          _ <-
+            if (builder.isBuilt(state, cacheKey)) MIO.pure(())
+            else ctx.cache.buildCachedWith(cacheKey, builder)(_ => lookupMapExpr)
+          lookup <- ctx.cache.get0Ary[Map[String, K]](cacheKey).map(_.get)
+        } yield Some(Expr.quote { (s: String) =>
+          SConfigDerivationUtils.decodeEnumKey[K](s, Expr.splice(lookup), Expr.splice(Expr(Type[K].shortName)))
+        })
       }
     }
   }

@@ -4,7 +4,7 @@ import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.std.*
 
-import hearth.kindlings.sconfigderivation.{ConfigWriter, CoproductHint, ProductHint, SConfig}
+import hearth.kindlings.sconfigderivation.{ConfigKeyWriter, ConfigWriter, CoproductHint, ProductHint, SConfig}
 import hearth.kindlings.sconfigderivation.annotations.{configKey, transientField}
 import org.ekrich.config.ConfigValue
 
@@ -301,6 +301,7 @@ trait WriterMacrosImpl
     val ListStringType: Type.Lazy[List[String]] = Type.Lazy(Type.of[List[String]])
 
     def ConfigWriter: Type.Ctor1[ConfigWriter] = Type.Ctor1.of[ConfigWriter]
+    def ConfigKeyWriter: Type.Ctor1[ConfigKeyWriter] = Type.Ctor1.of[ConfigKeyWriter]
     val WriterLogDerivation: Type[hearth.kindlings.sconfigderivation.ConfigWriter.LogDerivation] =
       Type.of[hearth.kindlings.sconfigderivation.ConfigWriter.LogDerivation]
     val ConfigValue: Type.Lazy[ConfigValue] = Type.Lazy(Type.of[ConfigValue])

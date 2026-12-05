@@ -5,6 +5,7 @@ import hearth.fp.effect.*
 import hearth.std.*
 
 import hearth.kindlings.pureconfigderivation.{
+  KindlingsConfigKeyReader,
   KindlingsConfigReader,
   KindlingsCoproductHint,
   KindlingsProductHint,
@@ -60,7 +61,8 @@ trait ReaderMacrosImpl
     deriveReaderFromCtxAndAdaptForEntrypoint[A, KindlingsConfigReader[A]](
       "KindlingsConfigReader.derived",
       selfType,
-      evConfig
+      evConfig,
+      Some(configExpr)
     ) { callReader =>
       ValDefs.createVal[PureConfig](configExpr).use { configVal =>
         Expr.quote {
@@ -83,7 +85,8 @@ trait ReaderMacrosImpl
   def deriveReaderFromCtxAndAdaptForEntrypoint[A: Type, Out: Type](
       macroName: String,
       selfType: Option[??],
-      evConfig: Option[PureConfig]
+      evConfig: Option[PureConfig],
+      rootConfig: Option[Expr[PureConfig]] = None
   )(
       adapt: ((Expr[ConfigCursor], Expr[PureConfig]) => Expr[Either[ConfigReaderFailures, A]]) => Expr[Out]
   ): Expr[Out] = {
@@ -110,7 +113,9 @@ trait ReaderMacrosImpl
           _ <- MIO.scoped { runSafe =>
             runSafe(cache.buildCachedWith(entryKey, entryBuilder) { case (_, (cursor, config)) =>
               runSafe(
-                deriveReaderRecursively[A](using ReaderCtx(Type[A], cursor, config, cache, selfType, evConfig))
+                deriveReaderRecursively[A](using
+                  ReaderCtx(Type[A], cursor, config, cache, selfType, evConfig, rootConfig)
+                )
               )
             })
           }
@@ -165,8 +170,14 @@ trait ReaderMacrosImpl
       config: Expr[PureConfig],
       cache: MLocal[ValDefsCache],
       derivedType: Option[??],
-      evaluatedConfig: Option[PureConfig] = None
+      evaluatedConfig: Option[PureConfig] = None,
+      // The config expression of the entry point (`config` is a parameter of the cached defs): what per-instance
+      // `lazy val`s of the reader (computed once, not per read) can read when the config is only known at runtime.
+      rootConfig: Option[Expr[PureConfig]] = None
   ) {
+
+    /** The config for per-instance values: the entry point's config expression ([[config]] when it is not known). */
+    def instanceConfig: Expr[PureConfig] = rootConfig.getOrElse(config)
 
     def nest[B: Type](newCursor: Expr[ConfigCursor]): ReaderCtx[B] = copy[B](
       tpe = Type[B],
@@ -237,14 +248,16 @@ trait ReaderMacrosImpl
         cursor: Expr[ConfigCursor],
         config: Expr[PureConfig],
         derivedType: Option[??],
-        evaluatedConfig: Option[PureConfig] = None
+        evaluatedConfig: Option[PureConfig] = None,
+        rootConfig: Option[Expr[PureConfig]] = None
     ): ReaderCtx[A] = ReaderCtx(
       tpe = Type[A],
       cursor = cursor,
       config = config,
       cache = ValDefsCache.mlocal,
       derivedType = derivedType,
-      evaluatedConfig = evaluatedConfig
+      evaluatedConfig = evaluatedConfig,
+      rootConfig = rootConfig
     )
   }
 
@@ -315,6 +328,7 @@ trait ReaderMacrosImpl
 
     def ConfigReader: Type.Ctor1[ConfigReader] = Type.Ctor1.of[ConfigReader]
     def KindlingsConfigReader: Type.Ctor1[KindlingsConfigReader] = Type.Ctor1.of[KindlingsConfigReader]
+    def KindlingsConfigKeyReader: Type.Ctor1[KindlingsConfigKeyReader] = Type.Ctor1.of[KindlingsConfigKeyReader]
     val ReaderLogDerivation: Type[hearth.kindlings.pureconfigderivation.KindlingsConfigReader.LogDerivation] =
       Type.of[hearth.kindlings.pureconfigderivation.KindlingsConfigReader.LogDerivation]
     val ConfigCursor: Type.Lazy[ConfigCursor] = Type.Lazy(Type.of[ConfigCursor])
@@ -338,6 +352,7 @@ trait ReaderMacrosImpl
       Type.of[List[Either[ConfigReaderFailures, Any]]]
     val OptionFailures: Type[Option[ConfigReaderFailures]] = Type.of[Option[ConfigReaderFailures]]
     val ListString: Type.Lazy[List[String]] = Type.Lazy(Type.of[List[String]])
+    val ArrayString: Type.Lazy[Array[String]] = Type.Lazy(Type.of[Array[String]])
     val SetString: Type.Lazy[Set[String]] = Type.Lazy(Type.of[Set[String]])
     val OptionString: Type.Lazy[Option[String]] = Type.Lazy(Type.of[Option[String]])
     val StringToString: Type.Lazy[String => String] = Type.Lazy(Type.of[String => String])

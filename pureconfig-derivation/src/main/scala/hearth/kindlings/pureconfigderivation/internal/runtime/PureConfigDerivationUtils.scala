@@ -204,6 +204,31 @@ object PureConfigDerivationUtils {
       )
     )
 
+  /** A `CannotConvert` failure for a map key string (read by a key reader, which has no cursor of its own), without
+    * path or origin: the derived map reader reports it under the key (see [[keyFailuresAtCursor]]).
+    */
+  def keyCannotConvert(key: String, toType: String, because: String): ConfigReaderFailures =
+    ConfigReaderFailures(ConvertFailure(CannotConvert(key, toType, because), None, ""))
+
+  /** The failures of a map key (read by a key reader, which has no cursor) reported at the map entry's cursor `cursor`
+    * (whose path already ends with the key), like upstream's `genericMapReader` reports a key parse failure at the
+    * entry (via `valueCur.failureFor`).
+    */
+  def keyFailuresAtCursor(cursor: ConfigCursor, failures: ConfigReaderFailures): ConfigReaderFailures = {
+    val repathed = failures.toList.map {
+      case f: ConvertFailure => f.copy(origin = cursor.origin, path = cursor.path)
+      case other             => other
+    }
+    ConfigReaderFailures(repathed.head, repathed.tail*)
+  }
+
+  /** The failure for a map key string that names no case object of an enumeration (read with a derived
+    * `KindlingsConfigKeyReader`), like [[EnumerationFailures.invalidEnumValue]] but without a cursor: the derived map
+    * reader reports it under the key.
+    */
+  def decodeEnumKey[K](key: String, lookup: Map[String, K], typeName: String): Either[ConfigReaderFailures, K] =
+    lookup.get(key).toRight(keyCannotConvert(key, typeName, "The value is not a valid enum option."))
+
   // --- Reader helpers ---
 
   /** Wrap a function as a [[ConfigReader]]. Used by the macro to materialise lambdas as standalone reader values when

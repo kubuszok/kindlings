@@ -885,6 +885,7 @@ Type-class instances for primitives, collections, java.time, `java.net`, `java.n
 | Lazily evaluated default values | Scala 3: defaults are evaluated only for missing keys; Scala 2 (Shapeless) evaluates every default on every read | Evaluated only for missing keys, on both | Parity (Scala 3); Improvement (Scala 2) |
 | `List`/`Vector`/`Seq`/`Set`/`Array` | Yes (via `CollectionReaders`) | Reused from upstream | Parity |
 | `Map[String, A]` | Yes | Reused from upstream | Parity |
+| `Map[K, V]`, `K` not `String` | No (only via `genericMapReader`/`genericMapWriter` with a hand-written `String => Either[FailureReason, K]` key parser) | Yes — key codecs `KindlingsConfigKeyReader[K]` / `KindlingsConfigKeyWriter[K]`: user-provided, built-in for the scalar types (they parse the key's string), derived for value types (validated) and case-object enums (by configured name); key failures reported under the key | Improvement |
 | `URL`, `URI`, `Path`, `File`, `UUID`, `Pattern`, `Regex` | Yes | Reused from upstream | Parity |
 | Java time (`Instant`, `Duration`, `Period`, `ZoneOffset`, `ZoneId`, `Year`, …) | Yes | Reused from upstream | Parity |
 | `FiniteDuration`, `ConfigMemorySize` | Yes | Reused from upstream | Parity |
@@ -1204,7 +1205,7 @@ Collection (`List`, `Vector`, `Seq`, `Set`) and `Map[String, A]` readers / write
 | Primitives, `String`, `BigDecimal`, `BigInt` | Manual `config.getString(path)` / `getInt(path)` | Built-in instances | |
 | `Option[A]` | Manual `if (config.hasPath) … else None` | Built-in instance + macro `HandleAsOptionRule` | Missing key produces `None` automatically when the field type is `Option[T]` |
 | `List`/`Vector`/`Seq`/`Set` | Manual iteration over `ConfigList` | Macro `HandleAsCollectionRule` | Works for any `IsCollection` provider |
-| `Map[K, V]` | Manual iteration over `ConfigObject` entries (keys are always strings) | Macro `HandleAsMapRule` | Any `K` with a `ConfigReader`/`ConfigWriter` (summoned or derived: value types, case-object enums encoded as strings, …): the key is read from its string value with `K`'s reader (failures reported under the key) and written with `K`'s writer (a written string is the object key, a number/boolean is stringified, an object/list is rejected); `String` keys keep a fast path |
+| `Map[K, V]` | Manual iteration over `ConfigObject` entries (keys are always strings) | Macro `HandleAsMapRule` | Any `K` with a key codec `ConfigKeyReader[K]` / `ConfigKeyWriter[K]` (string-only, like circe's `KeyDecoder`/`KeyEncoder`): user-provided, built-in for the scalars (they parse the key's string, so `Map[Int, V]` works), or derived (value types with validation, case-object enums by configured name); a key that cannot be read fails under that key; `String` keys keep a fast path |
 | Case classes | Manual field-by-field reading | Macro `HandleAsCaseClassRule` | Honours `@configKey`, `@transientField`, `useDefaults` |
 | Value classes / `AnyVal` wrappers | Manual unwrap | Automatic via `IsValueType` | |
 | Refined types (Scala 2 + Scala 3) | Manual validation | Automatic via `kindlings-refined-integration` (`Either[String, A]` wrap detected) | |
@@ -1248,7 +1249,7 @@ The two modules are deliberately built to be drop-in equivalents at the API surf
 | Failure types | Upstream's `ConfigReaderFailures` / `FailureReason`s | Own `ConfigDecodingError` ADT with the corresponding cases |
 | Strict mode (reject unknown keys) | `PureConfig.withStrictDecoding` global / `KindlingsProductHint(allowUnknownKeys = false)` per type | `SConfig.withStrictDecoding` global / `ProductHint(allowUnknownKeys = false)` per type |
 | Built-in primitive instances | Inherited from PureConfig | Defined directly in the companion |
-| Collection / map handling | Inherited from PureConfig | Synthesised by the macro |
+| Collection / map handling | `Map[String, V]` inherited from PureConfig; other `Map[K, V]` synthesised by the macro with key codecs (`KindlingsConfigKeyReader[K]` / `KindlingsConfigKeyWriter[K]`) | Synthesised by the macro, with the same key codecs (`ConfigKeyReader[K]` / `ConfigKeyWriter[K]`) |
 | `derives` clause (Scala 3) | Yes | Yes |
 | Combined Codec on Scala 3 | Inline composition (Reader + Writer derived independently, combined at runtime — sidesteps sibling-splice isolation) | Same — inline composition |
 | Combined Codec on Scala 2 | Single macro that derives both in one expansion (no sibling-splice issue on Scala 2) | Same — single macro |

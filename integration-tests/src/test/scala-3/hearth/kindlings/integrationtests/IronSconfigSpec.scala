@@ -44,5 +44,23 @@ age = -1""")
         s"Expected a failure under the blank key, got $err"
       )
     }
+
+    test("map keyed by an Iron newtype over Int round-trips (issue #416)") {
+      val reader: ConfigReader[WithIronIntKeyMap] = ConfigReader.derived[WithIronIntKeyMap]
+      val writer: ConfigWriter[WithIronIntKeyMap] = ConfigWriter.derived[WithIronIntKeyMap]
+      val v = WithIronIntKeyMap(Map((2: Int :| Positive) -> 1, (3: Int :| Positive) -> 2))
+      reader.from(writer.to(v)) ==> Right(v)
+    }
+
+    test("map keyed by an Iron newtype over Int: an invalid key fails under that key (issue #416)") {
+      val reader: ConfigReader[WithIronIntKeyMap] = ConfigReader.derived[WithIronIntKeyMap]
+      val config = org.ekrich.config.ConfigFactory.parseString("""values { "-1" = 1 }""")
+      val result = reader.from(config.root)
+      val Left(err) = result: @unchecked
+      assert(
+        ConfigDecodingError.flatten(err).exists(_.path == List("values", "-1")),
+        s"Expected a failure under the '-1' key, got $err"
+      )
+    }
   }
 }
