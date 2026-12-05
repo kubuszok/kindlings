@@ -9,8 +9,8 @@ import pureconfig.error.{CannotConvert, ConfigReaderFailures, ConvertFailure}
   * `KindlingsConfigKeyReader` / `KindlingsConfigKeyWriter`, a built-in one (`String`, `Boolean`, `Char`, the numeric
   * primitives, `BigInt`, `BigDecimal`), or a derived one (a value type, an enum of case objects). Key codecs deal only
   * with the string representation of the key: the key is read from its string with the key reader (failures reported
-  * under the key) and written to the object key's string with the key writer. `String` keys keep the fast path unless
-  * a user-provided `KindlingsConfigKeyReader[String]` / `KindlingsConfigKeyWriter[String]` is in scope.
+  * under the key) and written to the object key's string with the key writer. `String` keys keep the fast path unless a
+  * user-provided `KindlingsConfigKeyReader[String]` / `KindlingsConfigKeyWriter[String]` is in scope.
   */
 final class MapKeySpec extends MacroSuite {
 
@@ -66,7 +66,11 @@ final class MapKeySpec extends MacroSuite {
     test("an unknown key name fails under that key") {
       val r = KindlingsConfigReader.derived[WithDirectionMap]
       reasons(r.from(cursor("by-direction { sideways = x }"))) ==> List(
-        "by-direction.sideways" -> CannotConvert("sideways", "CardinalDirection", "The value is not a valid enum option.")
+        "by-direction.sideways" -> CannotConvert(
+          "sideways",
+          "CardinalDirection",
+          "The value is not a valid enum option."
+        )
       )
     }
   }
@@ -105,6 +109,72 @@ final class MapKeySpec extends MacroSuite {
       val v = WithWrappedStringKeyMap(Map(WrappedString("ab") -> Vector(1)))
       renderConcise(w.to(v)) ==> """{"roles":{"ba":[1]}}"""
       r.from(cursor("roles { ba = [1] }")) ==> Right(v)
+    }
+  }
+
+  group("key codec built-ins and combinators") {
+
+    def cannotConvert(key: String, toType: String, because: String = ""): ConfigReaderFailures =
+      ConfigReaderFailures(ConvertFailure(CannotConvert(key, toType, because), None, ""))
+
+    test("built-in key readers parse the key's string") {
+      KindlingsConfigKeyReader[String].fromKey("abc") ==> Right("abc")
+      KindlingsConfigKeyReader[Boolean].fromKey("true") ==> Right(true)
+      KindlingsConfigKeyReader[Boolean].fromKey("x") ==> Left(cannotConvert("x", "Boolean"))
+      KindlingsConfigKeyReader[Char].fromKey("c") ==> Right('c')
+      KindlingsConfigKeyReader[Char].fromKey("cc") ==> Left(cannotConvert("cc", "Char"))
+      KindlingsConfigKeyReader[Byte].fromKey("1") ==> Right(1.toByte)
+      KindlingsConfigKeyReader[Byte].fromKey("x") ==> Left(cannotConvert("x", "Byte"))
+      KindlingsConfigKeyReader[Short].fromKey("2") ==> Right(2.toShort)
+      KindlingsConfigKeyReader[Short].fromKey("x") ==> Left(cannotConvert("x", "Short"))
+      KindlingsConfigKeyReader[Int].fromKey("3") ==> Right(3)
+      KindlingsConfigKeyReader[Int].fromKey("x") ==> Left(cannotConvert("x", "Int"))
+      KindlingsConfigKeyReader[Long].fromKey("4") ==> Right(4L)
+      KindlingsConfigKeyReader[Long].fromKey("x") ==> Left(cannotConvert("x", "Long"))
+      KindlingsConfigKeyReader[Float].fromKey("1.5") ==> Right(1.5f)
+      KindlingsConfigKeyReader[Float].fromKey("x") ==> Left(cannotConvert("x", "Float"))
+      KindlingsConfigKeyReader[Double].fromKey("2.5") ==> Right(2.5)
+      KindlingsConfigKeyReader[Double].fromKey("x") ==> Left(cannotConvert("x", "Double"))
+      KindlingsConfigKeyReader[BigInt].fromKey("42") ==> Right(BigInt(42))
+      KindlingsConfigKeyReader[BigInt].fromKey("x") ==> Left(cannotConvert("x", "BigInt"))
+      KindlingsConfigKeyReader[BigDecimal].fromKey("4.2") ==> Right(BigDecimal("4.2"))
+      KindlingsConfigKeyReader[BigDecimal].fromKey("x") ==> Left(cannotConvert("x", "BigDecimal"))
+    }
+
+    test("built-in key writers stringify the key") {
+      KindlingsConfigKeyWriter[String].toKey("abc") ==> "abc"
+      KindlingsConfigKeyWriter[Boolean].toKey(true) ==> "true"
+      KindlingsConfigKeyWriter[Char].toKey('c') ==> "c"
+      KindlingsConfigKeyWriter[Byte].toKey(1.toByte) ==> "1"
+      KindlingsConfigKeyWriter[Short].toKey(2.toShort) ==> "2"
+      KindlingsConfigKeyWriter[Int].toKey(3) ==> "3"
+      KindlingsConfigKeyWriter[Long].toKey(4L) ==> "4"
+      KindlingsConfigKeyWriter[Float].toKey(1.5f) ==> "1.5"
+      KindlingsConfigKeyWriter[Double].toKey(2.5) ==> "2.5"
+      KindlingsConfigKeyWriter[BigInt].toKey(BigInt(42)) ==> "42"
+      KindlingsConfigKeyWriter[BigDecimal].toKey(BigDecimal("4.2")) ==> "4.2"
+    }
+
+    test("map / emap / contramap") {
+      KindlingsConfigKeyReader.forString.map(_.length).fromKey("abc") ==> Right(3)
+      KindlingsConfigKeyReader.forInt.emap(i => if (i > 0) Right(i) else Left("must be positive")).fromKey("-1") ==>
+        Left(cannotConvert("-1", "validated type", "must be positive"))
+      KindlingsConfigKeyReader.forInt
+        .emap(i => if (i > 0) Right(i) else Left("must be positive"))
+        .fromKey("1") ==> Right(1)
+      KindlingsConfigKeyWriter.forInt.contramap((s: String) => s.length).toKey("abcd") ==> "4"
+    }
+
+    test("Map[Boolean, String] and Map[BigDecimal, String] round-trip") {
+      val r = KindlingsConfigReader.derived[WithBoolKeyMap]
+      val w = KindlingsConfigWriter.derived[WithBoolKeyMap]
+      val v = WithBoolKeyMap(Map(true -> "yes", false -> "no"))
+      r.from(ConfigCursor(w.to(v), Nil)) ==> Right(v)
+      val r2 = KindlingsConfigReader.derived[WithBigDecimalKeyMap]
+      val w2 = KindlingsConfigWriter.derived[WithBigDecimalKeyMap]
+      val v2 = WithBigDecimalKeyMap(Map(BigDecimal("4.2") -> "x"))
+      renderConcise(w2.to(v2)) ==> """{"prices":{"4.2":"x"}}"""
+      r2.from(cursor("""prices { "4.2" = x }""")) ==> Right(v2)
     }
   }
 }

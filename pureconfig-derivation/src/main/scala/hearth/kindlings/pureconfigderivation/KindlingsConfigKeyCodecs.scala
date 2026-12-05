@@ -5,12 +5,12 @@ import pureconfig.error.{CannotConvert, ConfigReaderFailures, ConvertFailure}
 /** How a map key is read from the string of a HOCON object's key (object keys are always strings).
   *
   * This is the pureconfig counterpart of circe's `KeyDecoder` / jsoniter-scala's `JsonKeyCodec` / kindlings-yaml's
-  * `YamlKeyDecoder` / kindlings-sconfig's `ConfigKeyReader`: a key codec deals ONLY with the string representation
-  * of a key — never with a number, an object or a collection. Maps derived by this module read their keys with the
+  * `YamlKeyDecoder` / kindlings-sconfig's `ConfigKeyReader`: a key codec deals ONLY with the string representation of a
+  * key — never with a number, an object or a collection. Maps derived by this module read their keys with the
   * `KindlingsConfigKeyReader[K]` in scope, or with a built-in / derived one: `String`, `Boolean`, `Char`, the numeric
   * primitives, `BigInt`, `BigDecimal`, value types (`AnyVal`, opaque types, refined / Iron / neotype wrappers — the
-  * smart constructor validates the key) and enums of case objects (by their configured names). A key type with none
-  * of these gets a compile-time derivation error.
+  * smart constructor validates the key) and enums of case objects (by their configured names). A key type with none of
+  * these gets a compile-time derivation error.
   *
   * The returned failures carry no path or origin: the derived map reader reports them under the key they failed for.
   */
@@ -24,9 +24,9 @@ trait KindlingsConfigKeyReader[A] { self =>
   /** A key reader that can reject the decoded value (the `Left` message becomes a `CannotConvert` failure). */
   final def emap[B](f: A => Either[String, B]): KindlingsConfigKeyReader[B] =
     KindlingsConfigKeyReader.instance(key =>
-      self.fromKey(key).flatMap(a =>
-        f(a).left.map(msg => KindlingsConfigKeyReader.cannotConvert(key, "validated type", msg))
-      )
+      self
+        .fromKey(key)
+        .flatMap(a => f(a).left.map(msg => KindlingsConfigKeyReader.cannotConvert(key, "validated type", msg)))
     )
 }
 object KindlingsConfigKeyReader {
@@ -64,15 +64,17 @@ object KindlingsConfigKeyReader {
   implicit val forDouble: KindlingsConfigKeyReader[Double] =
     instance(s => s.toDoubleOption.toRight(cannotConvert(s, "Double")))
   implicit val forBigInt: KindlingsConfigKeyReader[BigInt] = instance { s =>
-    try Right(BigInt(s)) catch { case _: NumberFormatException => Left(cannotConvert(s, "BigInt")) }
+    try Right(BigInt(s))
+    catch { case _: NumberFormatException => Left(cannotConvert(s, "BigInt")) }
   }
   implicit val forBigDecimal: KindlingsConfigKeyReader[BigDecimal] = instance { s =>
-    try Right(BigDecimal(s)) catch { case _: NumberFormatException => Left(cannotConvert(s, "BigDecimal")) }
+    try Right(BigDecimal(s))
+    catch { case _: NumberFormatException => Left(cannotConvert(s, "BigDecimal")) }
   }
 }
 
-/** How a map key is written: as the string this returns (the key of a HOCON object). See
-  * [[KindlingsConfigKeyReader]] for which key types have a built-in / derived `KindlingsConfigKeyWriter`.
+/** How a map key is written: as the string this returns (the key of a HOCON object). See [[KindlingsConfigKeyReader]]
+  * for which key types have a built-in / derived `KindlingsConfigKeyWriter`.
   */
 trait KindlingsConfigKeyWriter[A] { self =>
 

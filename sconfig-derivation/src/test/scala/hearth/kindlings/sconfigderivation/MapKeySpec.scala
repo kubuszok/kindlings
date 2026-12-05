@@ -114,4 +114,63 @@ final class MapKeySpec extends MacroSuite {
       }
     }
   }
+
+  group("key codec built-ins and combinators") {
+
+    test("built-in key readers parse the key's string") {
+      ConfigKeyReader[String].fromKey("abc") ==> Right("abc")
+      ConfigKeyReader[Boolean].fromKey("true") ==> Right(true)
+      ConfigKeyReader[Boolean].fromKey("x") ==> Left(CannotConvert(Nil, "Cannot convert 'x' to Boolean"))
+      ConfigKeyReader[Char].fromKey("c") ==> Right('c')
+      ConfigKeyReader[Char].fromKey("cc") ==> Left(CannotConvert(Nil, "Cannot convert 'cc' to Char"))
+      ConfigKeyReader[Byte].fromKey("1") ==> Right(1.toByte)
+      ConfigKeyReader[Byte].fromKey("x") ==> Left(CannotConvert(Nil, "Cannot convert 'x' to Byte"))
+      ConfigKeyReader[Short].fromKey("2") ==> Right(2.toShort)
+      ConfigKeyReader[Short].fromKey("x") ==> Left(CannotConvert(Nil, "Cannot convert 'x' to Short"))
+      ConfigKeyReader[Int].fromKey("3") ==> Right(3)
+      ConfigKeyReader[Int].fromKey("x") ==> Left(CannotConvert(Nil, "Cannot convert 'x' to Int"))
+      ConfigKeyReader[Long].fromKey("4") ==> Right(4L)
+      ConfigKeyReader[Long].fromKey("x") ==> Left(CannotConvert(Nil, "Cannot convert 'x' to Long"))
+      ConfigKeyReader[Float].fromKey("1.5") ==> Right(1.5f)
+      ConfigKeyReader[Float].fromKey("x") ==> Left(CannotConvert(Nil, "Cannot convert 'x' to Float"))
+      ConfigKeyReader[Double].fromKey("2.5") ==> Right(2.5)
+      ConfigKeyReader[Double].fromKey("x") ==> Left(CannotConvert(Nil, "Cannot convert 'x' to Double"))
+      ConfigKeyReader[BigInt].fromKey("42") ==> Right(BigInt(42))
+      ConfigKeyReader[BigInt].fromKey("x") ==> Left(CannotConvert(Nil, "Cannot convert 'x' to BigInt"))
+      ConfigKeyReader[BigDecimal].fromKey("4.2") ==> Right(BigDecimal("4.2"))
+      ConfigKeyReader[BigDecimal].fromKey("x") ==> Left(CannotConvert(Nil, "Cannot convert 'x' to BigDecimal"))
+    }
+
+    test("built-in key writers stringify the key") {
+      ConfigKeyWriter[String].toKey("abc") ==> "abc"
+      ConfigKeyWriter[Boolean].toKey(true) ==> "true"
+      ConfigKeyWriter[Char].toKey('c') ==> "c"
+      ConfigKeyWriter[Byte].toKey(1.toByte) ==> "1"
+      ConfigKeyWriter[Short].toKey(2.toShort) ==> "2"
+      ConfigKeyWriter[Int].toKey(3) ==> "3"
+      ConfigKeyWriter[Long].toKey(4L) ==> "4"
+      ConfigKeyWriter[Float].toKey(1.5f) ==> "1.5"
+      ConfigKeyWriter[Double].toKey(2.5) ==> "2.5"
+      ConfigKeyWriter[BigInt].toKey(BigInt(42)) ==> "42"
+      ConfigKeyWriter[BigDecimal].toKey(BigDecimal("4.2")) ==> "4.2"
+    }
+
+    test("map / emap / contramap") {
+      ConfigKeyReader.forString.map(_.length).fromKey("abc") ==> Right(3)
+      ConfigKeyReader.forInt.emap(i => if (i > 0) Right(i) else Left("must be positive")).fromKey("-1") ==>
+        Left(CannotConvert(Nil, "must be positive"))
+      ConfigKeyReader.forInt.emap(i => if (i > 0) Right(i) else Left("must be positive")).fromKey("1") ==> Right(1)
+      ConfigKeyWriter.forInt.contramap((s: String) => s.length).toKey("abcd") ==> "4"
+    }
+
+    test("Map[Boolean, String] and Map[BigDecimal, String] round-trip") {
+      val c = ConfigCodec.derived[WithBoolKeyMap]
+      val v = WithBoolKeyMap(Map(true -> "yes", false -> "no"))
+      c.from(c.to(v)) ==> Right(v)
+      val c2 = ConfigCodec.derived[WithBigDecimalKeyMap]
+      val v2 = WithBigDecimalKeyMap(Map(BigDecimal("4.2") -> "x"))
+      renderConcise(c2.to(v2)) ==> """{"prices":{"4.2":"x"}}"""
+      c2.from(value("""prices { "4.2" = x }""")) ==> Right(v2)
+    }
+  }
 }

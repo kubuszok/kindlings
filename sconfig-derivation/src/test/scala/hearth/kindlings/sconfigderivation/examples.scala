@@ -51,6 +51,8 @@ final case class RoleName(value: String) extends AnyVal
 case class WithRoleMap(roles: Map[RoleName, Vector[Int]])
 case class WithDirectionMap(byDirection: Map[CardinalDirection, String])
 case class WithIntKeyMap(ports: Map[Int, String])
+case class WithBoolKeyMap(flags: Map[Boolean, String])
+case class WithBigDecimalKeyMap(prices: Map[BigDecimal, String])
 
 // --- Combinatorial: wrapper x inner type ---
 // Inner types (SimplePerson, Shape) have no pre-existing reader/writer instances;

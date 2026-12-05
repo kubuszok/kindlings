@@ -65,6 +65,8 @@ case class WithMap(scores: Map[String, Int])
 case class WithWrappedStringKeyMap(roles: Map[WrappedString, Vector[Int]])
 case class WithDirectionMap(byDirection: Map[CardinalDirection, String])
 case class WithIntKeyMap(ports: Map[Int, String])
+case class WithBoolKeyMap(flags: Map[Boolean, String])
+case class WithBigDecimalKeyMap(prices: Map[BigDecimal, String])
 
 // --- Value class ---
 

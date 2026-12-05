@@ -3,11 +3,11 @@ package hearth.kindlings.sconfigderivation
 /** How a map key is read from the string of a HOCON object's key (object keys are always strings).
   *
   * This is the sconfig counterpart of circe's `KeyDecoder` / jsoniter-scala's `JsonKeyCodec` / kindlings-yaml's
-  * `YamlKeyDecoder`: a key codec deals ONLY with the string representation of a key — never with a number, an object
-  * or a collection. Maps derived by this module read their keys with the `ConfigKeyReader[K]` in scope, or with a
-  * built-in / derived one: `String`, `Boolean`, `Char`, the numeric primitives, `BigInt`, `BigDecimal`, value types
-  * (`AnyVal`, opaque types, refined / Iron / neotype wrappers — the smart constructor validates the key) and enums of
-  * case objects (by their configured names). A key type with none of these gets a compile-time derivation error.
+  * `YamlKeyDecoder`: a key codec deals ONLY with the string representation of a key — never with a number, an object or
+  * a collection. Maps derived by this module read their keys with the `ConfigKeyReader[K]` in scope, or with a built-in
+  * / derived one: `String`, `Boolean`, `Char`, the numeric primitives, `BigInt`, `BigDecimal`, value types (`AnyVal`,
+  * opaque types, refined / Iron / neotype wrappers — the smart constructor validates the key) and enums of case objects
+  * (by their configured names). A key type with none of these gets a compile-time derivation error.
   */
 trait ConfigKeyReader[A] { self =>
 
@@ -46,15 +46,17 @@ object ConfigKeyReader {
   implicit val forFloat: ConfigKeyReader[Float] = instance(s => s.toFloatOption.toRight(cannotConvert(s, "Float")))
   implicit val forDouble: ConfigKeyReader[Double] = instance(s => s.toDoubleOption.toRight(cannotConvert(s, "Double")))
   implicit val forBigInt: ConfigKeyReader[BigInt] = instance { s =>
-    try Right(BigInt(s)) catch { case _: NumberFormatException => Left(cannotConvert(s, "BigInt")) }
+    try Right(BigInt(s))
+    catch { case _: NumberFormatException => Left(cannotConvert(s, "BigInt")) }
   }
   implicit val forBigDecimal: ConfigKeyReader[BigDecimal] = instance { s =>
-    try Right(BigDecimal(s)) catch { case _: NumberFormatException => Left(cannotConvert(s, "BigDecimal")) }
+    try Right(BigDecimal(s))
+    catch { case _: NumberFormatException => Left(cannotConvert(s, "BigDecimal")) }
   }
 }
 
-/** How a map key is written: as the string this returns (the key of a HOCON object). See [[ConfigKeyReader]] for
-  * which key types have a built-in / derived `ConfigKeyWriter`.
+/** How a map key is written: as the string this returns (the key of a HOCON object). See [[ConfigKeyReader]] for which
+  * key types have a built-in / derived `ConfigKeyWriter`.
   */
 trait ConfigKeyWriter[A] { self =>
 
