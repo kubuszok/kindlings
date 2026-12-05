@@ -68,8 +68,23 @@ trait SchemaUseBuiltInSupportRuleImpl {
       else if (tpe =:= Type.of[java.time.Period]) Some(Expr.quote(Schema.schemaForPeriod.asInstanceOf[Schema[A]]))
       else if (tpe =:= Type.of[scala.concurrent.duration.Duration]) Some(Expr.quote(Schema.schemaForScalaDuration.asInstanceOf[Schema[A]]))
       else if (tpe =:= Type.of[sttp.model.Uri]) Some(Expr.quote(Schema.schemaForUri.asInstanceOf[Schema[A]]))
-      else None
+      else jsonAstSchema[A]
       // format: on
     }
+
+    /** The JSON AST of `kindlings-jsoniter-json` (`hearth.kindlings.jsoniterjson.Json`), which its `JsonValueCodec`
+      * writes as any JSON value: tapir's `Schema.any`, as `tapir-json-circe` gives for circe's `Json`. Without this
+      * rule `Json` would be derived as the sealed hierarchy it is implemented with (a `oneOf` of `Null`, `Bool`, `Num`,
+      * …), a schema no encoded value matches. The type is matched by its name, so this module does not depend on
+      * `kindlings-jsoniter-json`; a user-provided implicit still wins, as the implicit rule runs first.
+      */
+    @scala.annotation.nowarn("msg=is never used")
+    private def jsonAstSchema[A: SchemaCtx]: Option[Expr[Schema[A]]] = {
+      implicit val SchemaA: Type[Schema[A]] = TsTypes.TapirSchemaOf[A]
+      if (Type.fqcn[A] == JsonAstFqcn) Some(Expr.quote(Schema.any[A]))
+      else None
+    }
+
+    private val JsonAstFqcn = "hearth.kindlings.jsoniterjson.Json"
   }
 }

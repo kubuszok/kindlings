@@ -332,6 +332,10 @@ configuration, e.g. jsoniter's `mapAsArray`) instead of using Tapir's built-in `
   `NonEmptyMap`, ... with `kindlings-cats-integration`) are required and validated with `Validator.minSize(1)`
   (`minItems: 1` in OpenAPI / JSON Schema), as in tapir-cats,
 - `Either` and `scala.Enumeration` values are derived like the sealed hierarchies the JSON libraries encode them as,
+- the JSON AST of [`kindlings-jsoniter-json`](jsoniter-json.md) (`hearth.kindlings.jsoniterjson.Json`), which its
+  codec writes as any JSON value, is `Schema.any` (`{}` in JSON Schema), as `tapir-json-circe` gives circe's `Json`
+  — not the `oneOf` of the AST's cases it is implemented with. It is matched by name, so `kindlings-jsoniter-json` is
+  not a dependency of this module; an implicit `Schema[Json]` in scope still takes precedence,
 - `Map`s are open products (`additionalProperties`) keyed by the strings the JSON codecs write as object keys: `String`
   keys as they are; primitives (and their boxes), `UUID`, `BigInt`, `BigDecimal` and `java.time` keys as their
   `toString`; families of case objects (sealed traits, Scala 3 `enum`s, Java enums) as the name the codec writes

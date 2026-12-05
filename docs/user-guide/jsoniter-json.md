@@ -209,6 +209,10 @@ The codec is hand-written against jsoniter-scala's streaming `JsonReader`/`JsonW
 Numbers are read exactly (no rounding), within `JsonReader`'s default limits: at most 307 digits and a scale below 6178;
 longer numbers are rejected (`value exceeds limit for number of digits` / `for scale`).
 
+A `Json` field in a type whose Tapir `Schema` is derived with
+[`kindlings-tapir-schema-derivation`](tapir-schema-derivation.md) gets `Schema.any` (any JSON value), matching what
+this codec writes.
+
 ### Codec options
 
 `JsonCodec.jsonCodec(...)` creates a codec with the options of jsoniter-scala-circe's `JsoniterScalaCodec.jsonCodec`

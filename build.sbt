@@ -868,6 +868,7 @@ lazy val tapirSchemaDerivation = projectMatrix
   )
   .dependsOn(circeDerivation % Test)
   .dependsOn(jsoniterDerivation % Test)
+  .dependsOn(jsoniterJson % Test)
   .settings(
     Test / scalacOptions += "-Xmacro-settings:tapirSchemaDerivation.preferConfig=circe"
   )
