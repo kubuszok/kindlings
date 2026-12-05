@@ -45,6 +45,13 @@ case class WithOption(name: String, nickname: Option[String])
 case class WithList(items: List[Int])
 case class WithMap(scores: Map[String, Int])
 
+// --- Maps with non-String keys (issue #416) ---
+
+final case class RoleName(value: String) extends AnyVal
+case class WithRoleMap(roles: Map[RoleName, Vector[Int]])
+case class WithDirectionMap(byDirection: Map[CardinalDirection, String])
+case class WithIntKeyMap(ports: Map[Int, String])
+
 // --- Combinatorial: wrapper x inner type ---
 // Inner types (SimplePerson, Shape) have no pre-existing reader/writer instances;
 // the macro must derive them recursively (bug #120 pattern).

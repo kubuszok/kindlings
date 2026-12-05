@@ -116,6 +116,12 @@ object SConfigDerivationUtils {
     if (failure != null) Left(failure) else Right(builder.result())
   }
 
+  /** The failure for a map key string that names no case object of an enumeration (read with a derived
+    * `ConfigKeyReader`), like [[invalidEnumValue]].
+    */
+  def decodeEnumKey[K](key: String, lookup: Map[String, K], typeName: String): Either[ConfigDecodingError, K] =
+    lookup.get(key).toRight(invalidEnumValue(key, typeName))
+
   /** Read an object value into a custom map collection via the given value reader and factory. */
   def decodeMapWith[V, M](
       value: ConfigValue,

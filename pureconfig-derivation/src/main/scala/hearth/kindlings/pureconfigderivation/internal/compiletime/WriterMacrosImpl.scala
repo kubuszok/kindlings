@@ -6,6 +6,7 @@ import hearth.std.*
 
 import com.typesafe.config.ConfigValue
 import hearth.kindlings.pureconfigderivation.{
+  KindlingsConfigKeyWriter,
   KindlingsConfigWriter,
   KindlingsCoproductHint,
   KindlingsProductHint,
@@ -54,7 +55,8 @@ trait WriterMacrosImpl
     deriveWriterFromCtxAndAdaptForEntrypoint[A, KindlingsConfigWriter[A]](
       "KindlingsConfigWriter.derived",
       selfType,
-      evConfig
+      evConfig,
+      Some(configExpr)
     ) { callWriter =>
       ValDefs.createVal[PureConfig](configExpr).use { configVal =>
         Expr.quote {
@@ -77,7 +79,8 @@ trait WriterMacrosImpl
   def deriveWriterFromCtxAndAdaptForEntrypoint[A: Type, Out: Type](
       macroName: String,
       selfType: Option[??],
-      evConfig: Option[PureConfig]
+      evConfig: Option[PureConfig],
+      rootConfig: Option[Expr[PureConfig]] = None
   )(
       adapt: ((Expr[A], Expr[PureConfig]) => Expr[ConfigValue]) => Expr[Out]
   ): Expr[Out] = {
@@ -101,7 +104,9 @@ trait WriterMacrosImpl
           _ <- MIO.scoped { runSafe =>
             runSafe(cache.buildCachedWith(entryKey, entryBuilder) { case (_, (value, config)) =>
               runSafe(
-                deriveWriterRecursively[A](using WriterCtx(Type[A], value, config, cache, selfType, evConfig))
+                deriveWriterRecursively[A](using
+                  WriterCtx(Type[A], value, config, cache, selfType, evConfig, rootConfig)
+                )
               )
             })
           }
@@ -156,8 +161,14 @@ trait WriterMacrosImpl
       config: Expr[PureConfig],
       cache: MLocal[ValDefsCache],
       derivedType: Option[??],
-      evaluatedConfig: Option[PureConfig] = None
+      evaluatedConfig: Option[PureConfig] = None,
+      // The config expression of the entry point (`config` is a parameter of the cached defs): what per-instance
+      // `lazy val`s of the writer (computed once, not per write) can read when the config is only known at runtime.
+      rootConfig: Option[Expr[PureConfig]] = None
   ) {
+
+    /** The config for per-instance values: the entry point's config expression ([[config]] when it is not known). */
+    def instanceConfig: Expr[PureConfig] = rootConfig.getOrElse(config)
 
     def nest[B: Type](newValue: Expr[B]): WriterCtx[B] = copy[B](
       tpe = Type[B],
@@ -225,14 +236,16 @@ trait WriterMacrosImpl
         value: Expr[A],
         config: Expr[PureConfig],
         derivedType: Option[??],
-        evaluatedConfig: Option[PureConfig] = None
+        evaluatedConfig: Option[PureConfig] = None,
+        rootConfig: Option[Expr[PureConfig]] = None
     ): WriterCtx[A] = WriterCtx(
       tpe = Type[A],
       value = value,
       config = config,
       cache = ValDefsCache.mlocal,
       derivedType = derivedType,
-      evaluatedConfig = evaluatedConfig
+      evaluatedConfig = evaluatedConfig,
+      rootConfig = rootConfig
     )
   }
 
@@ -303,11 +316,13 @@ trait WriterMacrosImpl
 
     def ConfigWriter: Type.Ctor1[ConfigWriter] = Type.Ctor1.of[ConfigWriter]
     def KindlingsConfigWriter: Type.Ctor1[KindlingsConfigWriter] = Type.Ctor1.of[KindlingsConfigWriter]
+    def KindlingsConfigKeyWriter: Type.Ctor1[KindlingsConfigKeyWriter] = Type.Ctor1.of[KindlingsConfigKeyWriter]
     val WriterLogDerivation: Type[hearth.kindlings.pureconfigderivation.KindlingsConfigWriter.LogDerivation] =
       Type.of[hearth.kindlings.pureconfigderivation.KindlingsConfigWriter.LogDerivation]
     val ConfigValue: Type.Lazy[ConfigValue] = Type.Lazy(Type.of[ConfigValue])
     val PureConfig: Type.Lazy[PureConfig] = Type.Lazy(Type.of[PureConfig])
     val String: Type.Lazy[String] = Type.Lazy(Type.of[String])
+    val ArrayString: Type.Lazy[Array[String]] = Type.Lazy(Type.of[Array[String]])
     val StringToString: Type.Lazy[String => String] = Type.Lazy(Type.of[String => String])
     val OptionString: Type.Lazy[Option[String]] = Type.Lazy(Type.of[Option[String]])
     val ConfigKey: Type.Lazy[configKey] = Type.Lazy(Type.of[configKey])

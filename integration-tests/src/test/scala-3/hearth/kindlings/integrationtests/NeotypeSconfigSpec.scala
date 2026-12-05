@@ -1,7 +1,7 @@
 package hearth.kindlings.integrationtests
 
 import hearth.MacroSuite
-import hearth.kindlings.sconfigderivation.{ConfigReader, ConfigWriter}
+import hearth.kindlings.sconfigderivation.{ConfigDecodingError, ConfigReader, ConfigWriter}
 
 final class NeotypeSconfigSpec extends MacroSuite {
 
@@ -21,6 +21,24 @@ age = -1
 nickname = "ally"""")
       val result = reader.from(config.root)
       assert(result.isLeft, s"Expected Left but got $result")
+    }
+
+    test("map keyed by a neotype Newtype[String] round-trips (issue #416)") {
+      val reader: ConfigReader[WithNeotypeKeyMap] = ConfigReader.derived[WithNeotypeKeyMap]
+      val writer: ConfigWriter[WithNeotypeKeyMap] = ConfigWriter.derived[WithNeotypeKeyMap]
+      val v = WithNeotypeKeyMap(Map(NeotypeEmail("alice@example.com") -> 1, NeotypeEmail("bob@example.com") -> 2))
+      reader.from(writer.to(v)) ==> Right(v)
+    }
+
+    test("map keyed by a neotype: an invalid key fails under that key (issue #416)") {
+      val reader: ConfigReader[WithNeotypeKeyMap] = ConfigReader.derived[WithNeotypeKeyMap]
+      val config = org.ekrich.config.ConfigFactory.parseString("""values { "not-an-email" = 1 }""")
+      val result = reader.from(config.root)
+      val Left(err) = result: @unchecked
+      assert(
+        ConfigDecodingError.flatten(err).exists(_.path == List("values", "not-an-email")),
+        s"Expected a failure under the invalid key, got $err"
+      )
     }
   }
 }
