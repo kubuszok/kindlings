@@ -1086,7 +1086,7 @@ Because no upstream library does derivation against sconfig today, this module i
 | Behaviour | Description |
 |---|---|
 | `private val` constructor fields | Written and read, as PureConfig (fixed: the writer used to leave them out) |
-| Failure accumulation | Every failing field of a case class is reported, then each unknown key of a strict one; every failing item of a collection and value of a map |
+| Failure accumulation | Every failing field of a case class is reported, then each unknown key of a strict one; every failing item of a collection, and every failing key and value of a map (each under its key) |
 | Missing keys | `KeyNotFound` at the object that lacks the key, with upstream's candidate keys (`KeyNotFound.forKeys`); readers of missing keys (`Option` fields, `ReadsMissingKeys` readers) read the missing key instead (an `Option` reads it as `None`) |
 | Failure paths | A missing key at the object, any other failure at the offending value (`path` lists keys / list indices from the value the reader was called with — sconfig readers read a `ConfigValue`, not a cursor) |
 | Value that is not an object | Fails once (`WrongType`), not once per field |
@@ -1204,7 +1204,7 @@ Collection (`List`, `Vector`, `Seq`, `Set`) and `Map[String, A]` readers / write
 | Primitives, `String`, `BigDecimal`, `BigInt` | Manual `config.getString(path)` / `getInt(path)` | Built-in instances | |
 | `Option[A]` | Manual `if (config.hasPath) … else None` | Built-in instance + macro `HandleAsOptionRule` | Missing key produces `None` automatically when the field type is `Option[T]` |
 | `List`/`Vector`/`Seq`/`Set` | Manual iteration over `ConfigList` | Macro `HandleAsCollectionRule` | Works for any `IsCollection` provider |
-| `Map[String, A]` | Manual iteration over `ConfigObject` entries | Macro `HandleAsMapRule` | Keys must be `String` |
+| `Map[K, V]` | Manual iteration over `ConfigObject` entries (keys are always strings) | Macro `HandleAsMapRule` | Any `K` with a `ConfigReader`/`ConfigWriter` (summoned or derived: value types, case-object enums encoded as strings, …): the key is read from its string value with `K`'s reader (failures reported under the key) and written with `K`'s writer (a written string is the object key, a number/boolean is stringified, an object/list is rejected); `String` keys keep a fast path |
 | Case classes | Manual field-by-field reading | Macro `HandleAsCaseClassRule` | Honours `@configKey`, `@transientField`, `useDefaults` |
 | Value classes / `AnyVal` wrappers | Manual unwrap | Automatic via `IsValueType` | |
 | Refined types (Scala 2 + Scala 3) | Manual validation | Automatic via `kindlings-refined-integration` (`Either[String, A]` wrap detected) | |

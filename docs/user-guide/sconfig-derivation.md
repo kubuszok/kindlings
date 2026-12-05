@@ -177,7 +177,8 @@ Without a discriminator (`withWrappedSubtypes` or a `Wrapped` hint), a sealed fa
 
 sconfig has no derivation of its own; derived instances behave like upstream PureConfig's derivation (as `kindlings-pureconfig-derivation` does), with sconfig's own failure types. A test in the module runs the same scenarios as pureconfig-derivation's and asserts the same outcomes. In particular:
 
-- readers report **every** failure: each failing field of a case class (then each unknown key of a strict one), each failing item of a collection, each failing value of a map;
+- readers report **every** failure: each failing field of a case class (then each unknown key of a strict one), each failing item of a collection, each failing value of a map, and each failing key of a map with non-`String` keys;
+- a `Map[K, V]` with a key type `K` other than plain `String` is derived when `K` has a `ConfigReader` / `ConfigWriter` (summoned or derivable: a value class / opaque / Iron / neotype newtype over `String`, a family of case objects encoded as strings, …). HOCON object keys are always strings: each key is read with `K`'s reader from the key's string value (a key that cannot be read fails under that key), and written with `K`'s writer — the written value becomes the object key when it is a string (a number or boolean key is stringified; an object or a list is rejected with an `IllegalArgumentException`, as it cannot be an object key). `Map[String, V]` keeps a fast path that uses the keys as they are (a newtype over `String` is a subtype of `String`, but still goes through its own reader/writer, so its validation runs);
 - a missing key fails with `KeyNotFound`, which lists the object's keys that look like the expected key under a different naming (e.g. `firstName` for `first-name`); readers of missing keys (`Option` fields, readers extending `ReadsMissingKeys`, which are called with `null`) read it instead;
 - an empty `Option` field is omitted when writing, not written as `null`; more generally the instance in scope for a
   field's type decides how a missing key is handled: a reader extending `ReadsMissingKeys` is given the missing key, a
@@ -381,3 +382,4 @@ Writers throw `CoproductHintException` (with `ConfigDecodingError.CollidingKeys`
 | Opaque types | No | Yes |
 | Scala 3 enums | Partial | Yes |
 | Java enums | Partial | Yes |
+| Map keys | `String` only | Any key type with a reader/writer (value types, case-object enums encoded as strings, …); `String` keys keep a fast path |

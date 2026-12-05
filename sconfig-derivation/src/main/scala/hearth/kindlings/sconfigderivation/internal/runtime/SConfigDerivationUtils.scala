@@ -1,7 +1,7 @@
 package hearth.kindlings.sconfigderivation.internal.runtime
 
 import hearth.kindlings.sconfigderivation.{ConfigDecodingError, ConfigReader, ConfigWriter}
-import org.ekrich.config.{ConfigList, ConfigObject, ConfigValue, ConfigValueFactory, ConfigValueType}
+import org.ekrich.config.{ConfigList, ConfigObject, ConfigRenderOptions, ConfigValue, ConfigValueFactory, ConfigValueType}
 
 import scala.collection.Factory
 import scala.jdk.CollectionConverters.*
@@ -115,6 +115,28 @@ object SConfigDerivationUtils {
       }
     if (failure != null) Left(failure) else Right(builder.result())
   }
+
+  /** The `ConfigValue` of a HOCON object key (object keys are always strings), to read a non-`String` map key with its
+    * `ConfigReader` from the key as a string value.
+    */
+  def stringValue(s: String): ConfigValue = ConfigValueFactory.fromAnyRef(s)
+
+  /** The object key for a map entry whose key was written with its `ConfigWriter`: the string itself when the writer
+    * wrote a string (the usual case: value types over `String`, enums of case objects encoded as strings), the
+    * unwrapped value's `toString` otherwise (a number or boolean key). An object or a list cannot be an object key and
+    * is rejected.
+    */
+  def keyToString(value: ConfigValue): String =
+    value.valueType match {
+      case ConfigValueType.OBJECT | ConfigValueType.LIST =>
+        throw new IllegalArgumentException(
+          s"A map key was written as a ${value.valueType} (${value.render(ConfigRenderOptions.concise)}); " +
+            "only keys whose ConfigWriter writes a scalar (a string, number or boolean) can be object keys."
+        )
+      case _ =>
+        val unwrapped = value.unwrapped
+        if (unwrapped == null) "null" else unwrapped.toString
+    }
 
   /** Read an object value into a custom map collection via the given value reader and factory. */
   def decodeMapWith[V, M](
