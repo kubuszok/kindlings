@@ -2,7 +2,7 @@ package hearth.kindlings.pureconfigderivation
 
 import com.typesafe.config.{ConfigFactory, ConfigRenderOptions, ConfigValue}
 import hearth.MacroSuite
-import pureconfig.ConfigCursor
+import pureconfig.{ConfigCursor, ConfigReader, ConfigWriter}
 import pureconfig.error.{CannotConvert, ConfigReaderFailures, ConvertFailure}
 
 /** Issue #416: a `Map[K, V]` whose key is not `String` is derived when `K` has a key codec — a user-provided
@@ -190,6 +190,18 @@ final class MapKeySpec extends MacroSuite {
       val v = WithDirectionMap(Map(North -> "up", South -> "down"))
       r.from(ConfigCursor(w.to(v), Nil)) ==> Right(v)
       renderConcise(w.to(v)) ==> """{"by-direction":{"north":"up","south":"down"}}"""
+    }
+
+    test("enum keys with a config known only at runtime (not evaluable at compile time)") {
+      def deriveReader(cfg: PureConfig): ConfigReader[WithDirectionMap] =
+        KindlingsConfigReader.derived[WithDirectionMap](using cfg)
+      def deriveWriter(cfg: PureConfig): ConfigWriter[WithDirectionMap] =
+        KindlingsConfigWriter.derived[WithDirectionMap](using cfg)
+      val r = deriveReader(PureConfig().withSnakeCaseConstructorNames)
+      val w = deriveWriter(PureConfig().withSnakeCaseConstructorNames)
+      val v = WithDirectionMap(Map(North -> "up"))
+      r.from(ConfigCursor(w.to(v), Nil)) ==> Right(v)
+      renderConcise(w.to(v)) ==> """{"by-direction":{"north":"up"}}"""
     }
 
     test("a key type with no key codec is a compile-time derivation error") {

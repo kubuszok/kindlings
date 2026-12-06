@@ -187,6 +187,16 @@ final class MapKeySpec extends MacroSuite {
       renderConcise(w.to(v)) ==> """{"by-direction":{"north":"up","south":"down"}}"""
     }
 
+    test("enum keys with a config known only at runtime (not evaluable at compile time)") {
+      def deriveReader(cfg: SConfig): ConfigReader[WithDirectionMap] = ConfigReader.derived[WithDirectionMap](using cfg)
+      def deriveWriter(cfg: SConfig): ConfigWriter[WithDirectionMap] = ConfigWriter.derived[WithDirectionMap](using cfg)
+      val r = deriveReader(SConfig().withSnakeCaseConstructorNames)
+      val w = deriveWriter(SConfig().withSnakeCaseConstructorNames)
+      val v = WithDirectionMap(Map(North -> "up"))
+      r.from(w.to(v)) ==> Right(v)
+      renderConcise(w.to(v)) ==> """{"by-direction":{"north":"up"}}"""
+    }
+
     test("a key type with no key codec is a compile-time derivation error") {
       compileErrors(
         """
