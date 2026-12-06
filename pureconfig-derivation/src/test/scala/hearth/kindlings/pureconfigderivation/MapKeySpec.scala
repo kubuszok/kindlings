@@ -176,5 +176,39 @@ final class MapKeySpec extends MacroSuite {
       renderConcise(w2.to(v2)) ==> """{"prices":{"4.2":"x"}}"""
       r2.from(cursor("""prices { "4.2" = x }""")) ==> Right(v2)
     }
+
+    test("two maps with the same key type in one derivation round-trip") {
+      val r = KindlingsConfigReader.derived[WithTwoWrappedKeyMaps]
+      val w = KindlingsConfigWriter.derived[WithTwoWrappedKeyMaps]
+      val v = WithTwoWrappedKeyMaps(Map(WrappedString("admin") -> 1), Map(WrappedString("user") -> "x"))
+      r.from(ConfigCursor(w.to(v), Nil)) ==> Right(v)
+    }
+
+    test("enum keys with an explicitly passed (compile-time evaluable) config") {
+      val r = KindlingsConfigReader.derived[WithDirectionMap](using PureConfig())
+      val w = KindlingsConfigWriter.derived[WithDirectionMap](using PureConfig())
+      val v = WithDirectionMap(Map(North -> "up", South -> "down"))
+      r.from(ConfigCursor(w.to(v), Nil)) ==> Right(v)
+      renderConcise(w.to(v)) ==> """{"by-direction":{"north":"up","south":"down"}}"""
+    }
+
+    test("a key type with no key codec is a compile-time derivation error") {
+      compileErrors(
+        """
+        hearth.kindlings.pureconfigderivation.KindlingsConfigReader.derived[hearth.kindlings.pureconfigderivation.WithCaseClassKeyMap]
+        """
+      ).check(
+        "Map key type",
+        "is not String and no key reader could be derived"
+      )
+      compileErrors(
+        """
+        hearth.kindlings.pureconfigderivation.KindlingsConfigWriter.derived[hearth.kindlings.pureconfigderivation.WithCaseClassKeyMap]
+        """
+      ).check(
+        "Map key type",
+        "is not String and no key writer could be derived"
+      )
+    }
   }
 }

@@ -172,5 +172,38 @@ final class MapKeySpec extends MacroSuite {
       renderConcise(c2.to(v2)) ==> """{"prices":{"4.2":"x"}}"""
       c2.from(value("""prices { "4.2" = x }""")) ==> Right(v2)
     }
+
+    test("two maps with the same key type in one derivation round-trip") {
+      val c = ConfigCodec.derived[WithTwoRoleMaps]
+      val v = WithTwoRoleMaps(Map(RoleName("admin") -> 1), Map(RoleName("user") -> "x"))
+      c.from(c.to(v)) ==> Right(v)
+    }
+
+    test("enum keys with an explicitly passed (compile-time evaluable) config") {
+      val r = ConfigReader.derived[WithDirectionMap](using SConfig())
+      val w = ConfigWriter.derived[WithDirectionMap](using SConfig())
+      val v = WithDirectionMap(Map(North -> "up", South -> "down"))
+      r.from(w.to(v)) ==> Right(v)
+      renderConcise(w.to(v)) ==> """{"by-direction":{"north":"up","south":"down"}}"""
+    }
+
+    test("a key type with no key codec is a compile-time derivation error") {
+      compileErrors(
+        """
+        hearth.kindlings.sconfigderivation.ConfigReader.derived[hearth.kindlings.sconfigderivation.WithCaseClassKeyMap]
+        """
+      ).check(
+        "Map key type",
+        "is not String and no key reader could be derived"
+      )
+      compileErrors(
+        """
+        hearth.kindlings.sconfigderivation.ConfigWriter.derived[hearth.kindlings.sconfigderivation.WithCaseClassKeyMap]
+        """
+      ).check(
+        "Map key type",
+        "is not String and no key writer could be derived"
+      )
+    }
   }
 }

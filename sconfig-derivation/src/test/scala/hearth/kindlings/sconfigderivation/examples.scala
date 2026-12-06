@@ -53,6 +53,8 @@ case class WithDirectionMap(byDirection: Map[CardinalDirection, String])
 case class WithIntKeyMap(ports: Map[Int, String])
 case class WithBoolKeyMap(flags: Map[Boolean, String])
 case class WithBigDecimalKeyMap(prices: Map[BigDecimal, String])
+case class WithTwoRoleMaps(first: Map[RoleName, Int], second: Map[RoleName, String])
+case class WithCaseClassKeyMap(byPerson: Map[SimplePerson, Int])
 
 // --- Combinatorial: wrapper x inner type ---
 // Inner types (SimplePerson, Shape) have no pre-existing reader/writer instances;
