@@ -24,3 +24,4 @@ project/metals.sbt
 .claude/worktrees
 .scala-build
 *.log
+docs/site/
