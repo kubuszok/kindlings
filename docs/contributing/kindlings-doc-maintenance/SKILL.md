@@ -16,7 +16,7 @@ How to write, test, and maintain executable code snippets in the Kindlings user 
 
 Documentation code snippets in `docs/user-guide/*.md` are tested as part of CI using [scala-cli-md-spec](https://github.com/kubuszok/scala-cli-md-spec). The test runner at `scripts/test-snippets.scala` wraps the library with Kindlings-specific configuration (template interpolation, default Scala version, SNAPSHOT repo).
 
-A code block is recognized as a runnable snippet when it contains `//> using` directives. Code blocks without them are treated as pseudocode and skipped.
+A code block is recognized as a runnable snippet when it contains `//> using` directives. Code blocks without them are treated as pseudocode and skipped. The generic snippet rules (markers, multi-file grouping, admonitions, flags, ignored-snippet reporting) live in the shared `scala-cli-md-spec-testing-docs` skill of the [kubuszok/agent-skills](https://github.com/kubuszok/agent-skills) marketplace (`scala-cli-md-spec@kubuszok`, enabled in `.claude/settings.json`) - this file keeps only Kindlings-specific guidance.
 
 ## Output verification
 
@@ -78,7 +78,7 @@ Sealed trait values render with type annotation: `(Circle(\n    radius = 5.0d\n 
 
 ## Template variables
 
-Snippets use Jinja2-style template variables interpolated from `docs/mkdocs.yml` extra section:
+Snippets use Jinja2-style template variables interpolated from `docs/zensical.toml` `[project.extra]`:
 
 | Variable | Example value | Description |
 |----------|--------------|-------------|
@@ -89,7 +89,7 @@ Snippets use Jinja2-style template variables interpolated from `docs/mkdocs.yml`
 | `{{ libraries.jsoniterScala }}` | `2.42.3` | Jsoniter Scala version |
 | `{{ libraries.cats }}` | `2.13.0` | Cats version |
 
-Full list is in `docs/mkdocs.yml` under `extra:`. Keep the `libraries` pins there in sync with `project/Versions.scala`
+Full list is in `docs/zensical.toml` under `[project.extra]`. Keep the `libraries` pins there in sync with `project/Versions.scala`
 when dependencies are bumped (the snippets are tested against them).
 
 ## Running tests locally
