@@ -17,20 +17,31 @@ case class ZensicalConfig(extra: Map[String, String])
 object ZensicalConfig {
 
   /** Reads `[project.extra]` from zensical.toml and flattens it into dotted keys (nested tables) and `[i]` indices
-    * (arrays), e.g. `scala.2_13`, `libraries.circe`, so that `{{ scala.2_13 }}`-style macros used in the markdown
-    * can be interpolated into snippets.
+    * (arrays), e.g. `scala.2_13`, `libraries.circe`, so that `{{ scala.2_13 }}`-style macros used in the markdown can
+    * be interpolated into snippets.
     */
   def parse(cfgFile: File): Either[String, ZensicalConfig] = {
     import org.tomlj.Toml
     def decode(any: Any): Map[String, String] = any match {
       case table: org.tomlj.TomlTable =>
-        table.keySet().asScala.toList.flatMap { k =>
-          decode(table.get(k)).map { case (k2, v) => if k2.isEmpty then k -> v else s"$k.$k2" -> v }
-        }.toMap
+        table
+          .keySet()
+          .asScala
+          .toList
+          .flatMap { k =>
+            decode(table.get(k)).map { case (k2, v) => if k2.isEmpty then k -> v else s"$k.$k2" -> v }
+          }
+          .toMap
       case array: org.tomlj.TomlArray =>
-        array.toList().asScala.toList.zipWithIndex.flatMap {
-          case (i, idx) => decode(i).map { case (k2, v) => if k2.isEmpty then s"[$idx]" -> v else s"[$idx].$k2" -> v }
-        }.toMap
+        array
+          .toList()
+          .asScala
+          .toList
+          .zipWithIndex
+          .flatMap { case (i, idx) =>
+            decode(i).map { case (k2, v) => if k2.isEmpty then s"[$idx]" -> v else s"[$idx].$k2" -> v }
+          }
+          .toMap
       case other => Map("" -> other.toString)
     }
     for {
