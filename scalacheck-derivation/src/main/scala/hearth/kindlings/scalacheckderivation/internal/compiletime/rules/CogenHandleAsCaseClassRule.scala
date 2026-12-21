@@ -72,9 +72,7 @@ trait CogenHandleAsCaseClassRuleImpl { this: CogenMacrosImpl & MacroCommons & St
 
               // Build list of Cogen[Any]
               val cogensListExpr: Expr[List[Cogen[Any]]] =
-                cogenList.foldRight(Expr.quote(List.empty[Cogen[Any]])) { (cogenExpr, acc) =>
-                  Expr.quote(Expr.splice(cogenExpr) :: Expr.splice(acc))
-                }
+                listOf[Cogen[Any]](cogenList)(using Type.of[Cogen[Any]])
 
               // Tuples perturb like ScalaCheck's `Cogen.tupleN` (fields only); case classes like scalacheck-shapeless and
               // scalacheck-derived (fields, then `Cogen[Unit]`).

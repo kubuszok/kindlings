@@ -81,9 +81,7 @@ trait ShrinkHandleAsCaseClassRuleImpl { this: ShrinkMacrosImpl & MacroCommons & 
 
               // Build list of Shrink[Any]
               val shrinksListExpr: Expr[List[Shrink[Any]]] =
-                shrinkList.foldRight(Expr.quote(List.empty[Shrink[Any]])) { (shrinkExpr, acc) =>
-                  Expr.quote(Expr.splice(shrinkExpr) :: Expr.splice(acc))
-                }
+                listOf[Shrink[Any]](shrinkList)(using Type.of[Shrink[Any]])
 
               // Build reconstruct: Array[Any] => A using LambdaBuilder
               LambdaBuilder

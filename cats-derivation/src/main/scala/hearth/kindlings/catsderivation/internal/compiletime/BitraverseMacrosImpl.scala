@@ -103,10 +103,7 @@ trait BitraverseMacrosImpl extends CatsDerivationTimeout with CatsDerivationErro
                 implicit val ListBoolType: Type[List[Boolean]] = BitraverseTypes.ListBoolean
                 implicit val EvalAnyType: Type[cats.Eval[Any]] = BitraverseTypes.EvalAny
                 val flagsExpr: Expr[List[Boolean]] =
-                  isLeftFlagsList.foldRight(Expr.quote(Nil: List[Boolean])) { (flag, acc) =>
-                    if (flag) Expr.quote(true :: Expr.splice(acc))
-                    else Expr.quote(false :: Expr.splice(acc))
-                  }
+                  listOf[Boolean](isLeftFlagsList.map(flag => Expr(flag)))(using Type.of[Boolean])
 
                 val doBimap: (Expr[F[Any, Any]], Expr[Any => Any], Expr[Any => Any]) => Expr[F[Any, Any]] =
                   (fabExpr, fExpr, gExpr) =>
@@ -313,9 +310,7 @@ trait BitraverseMacrosImpl extends CatsDerivationTimeout with CatsDerivationErro
           import fieldValue.Underlying as Field
           fieldValue.value.asInstanceOf[Expr[Field]].upcast[Any]
       }
-      directExprs.foldRight(Expr.quote(Nil: List[Any])) { (elem, acc) =>
-        Expr.quote(Expr.splice(elem) :: Expr.splice(acc))
-      }
+      listOf[Any](directExprs)(using Type.of[Any])
     }
     MIO.pure(lambda)
   }

@@ -118,9 +118,14 @@ private[di] trait WiringMacrosImpl
     Expr.quote(Expr.splice(acc) + Expr.splice(element))
 
   private def buildList[A: Type](elements: List[Candidate]): Expr[List[A]] =
-    elements.foldRight(Expr.quote(List.empty[A]))((element, acc) => consList[A](upcastTo[A](element.value), acc))
-  private def consList[A: Type](element: Expr[A], acc: Expr[List[A]]): Expr[List[A]] =
-    Expr.quote(Expr.splice(element) :: Expr.splice(acc))
+    listOf[A](elements.map(element => upcastTo[A](element.value)))
+
+  /** `List(e1, e2, ..., eN)`, not a chain of `::`: it nests the tree once per element, and Scala 3.10 limits the depth
+    * of the recursion in the compiler (`-Xmax-fuel`), so ~100 elements would not compile.
+    */
+  private def listOf[A: Type](elements: List[Expr[A]]): Expr[List[A]] =
+    if (elements.isEmpty) Expr.quote(List.empty[A])
+    else Expr.quote(List[A](Expr.splice(VarArgs.from[A](elements))*))
 
   private def upcastTo[A: Type](candidate: Expr_??): Expr[A] = {
     import candidate.Underlying
@@ -139,15 +144,15 @@ private[di] trait WiringMacrosImpl
       import c.tpe.Underlying as M
       Type[M] <:< Type.of[AnyRef]
     }
-    val entries = members.foldRight(Expr.quote(List.empty[(java.lang.Class[Any], () => Any)])) { (candidate, acc) =>
+    val entries = listOf[(java.lang.Class[Any], () => Any)](members.flatMap { candidate =>
       import candidate.value.Underlying as M
-      consWiredEntry[M](candidate.value.value, acc)
-    }
+      wiredEntry[M](candidate.value.value)
+    })(using Type.of[(java.lang.Class[Any], () => Any)])
     Expr.quote(Wired(Expr.splice(entries)))
   }
 
-  /** Prepend one `(class, () => member)` entry to the accumulated registry list. A helper with a regular type parameter
-    * `M` so the member's (path-dependent) type does not leak into the generated tree on Scala 2.
+  /** One `(class, () => member)` entry of the registry list. A helper with a regular type parameter `M` so the member's
+    * (path-dependent) type does not leak into the generated tree on Scala 2.
     *
     * The class key is obtained from a summoned `ClassTag[M]` rather than a `classOf[M]` literal: `classOf[M]` cannot be
     * written for the abstract type parameter `M` (it is type-checked at macro-definition time → "class type required"),
@@ -155,19 +160,13 @@ private[di] trait WiringMacrosImpl
     * (materialised by the compiler at macro-execution time, where `M` is the concrete member type) and reading its
     * `runtimeClass` is fully cross-platform.
     */
-  private def consWiredEntry[M: Type](
-      member: Expr[M],
-      acc: Expr[List[(java.lang.Class[Any], () => Any)]]
-  ): Expr[List[(java.lang.Class[Any], () => Any)]] = {
+  private def wiredEntry[M: Type](member: Expr[M]): Option[Expr[(java.lang.Class[Any], () => Any)]] = {
     implicit val classTagType: Type[scala.reflect.ClassTag[M]] = Type.of[scala.reflect.ClassTag[M]]
-    Expr.summonImplicit[scala.reflect.ClassTag[M]].toOption match {
-      case Some(classTag) =>
-        Expr.quote {
-          (Expr.splice(classTag).runtimeClass.asInstanceOf[java.lang.Class[Any]], (() => (Expr.splice(member): Any))) ::
-            Expr.splice(acc)
-        }
-      // No ClassTag materialisable (should not happen for a concrete member type) — skip the entry.
-      case None => acc
+    // No ClassTag materialisable (should not happen for a concrete member type) — skip the entry.
+    Expr.summonImplicit[scala.reflect.ClassTag[M]].toOption.map { classTag =>
+      Expr.quote {
+        (Expr.splice(classTag).runtimeClass.asInstanceOf[java.lang.Class[Any]], (() => (Expr.splice(member): Any)))
+      }
     }
   }
 

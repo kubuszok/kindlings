@@ -80,10 +80,10 @@ trait SchemaFlattenedEnumImpl extends SchemaSubtypeFlattening {
         import leaf.Underlying as L
         SingletonValue.parse[L].toEither.toOption.map(sv => Expr.quote(Expr.splice(sv.singletonExpr).asInstanceOf[A]))
       }
-      if (values.forall(_.isDefined)) Some(balancedListOf[A](values.flatten)) else None
+      if (values.forall(_.isDefined)) Some(listOf[A](values.flatten)) else None
     }
     val leafNamesExpr: Expr[List[String]] =
-      flatListOf(leaves.map { case (name, _) => sctx.jsonCfg.resolveConstructorName(name) })
+      listOf[String](leaves.map { case (name, _) => sctx.jsonCfg.resolveConstructorName(name) })
 
     segments(flattenedSubtypes(e, sctx.jsonCfg)).flatMap { segs =>
       val subtypesListExpr = segs._1

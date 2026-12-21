@@ -204,9 +204,7 @@ trait WrappedFieldsSupport extends CatsDerivationTimeout with CatsDerivationErro
   }
 
   private def arrayOf(values: List[Expr[Any]]): Expr[Array[Any]] = {
-    val list = values.foldRight(Expr.quote(List.empty[Any])) { (value, acc) =>
-      Expr.quote(Expr.splice(value) :: Expr.splice(acc))
-    }
+    val list = listOf[Any](values)(using Type.of[Any])
     Expr.quote(Expr.splice(list).toArray[Any])
   }
 

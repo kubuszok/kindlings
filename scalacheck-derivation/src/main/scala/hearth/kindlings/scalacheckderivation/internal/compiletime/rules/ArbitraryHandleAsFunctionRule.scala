@@ -34,7 +34,7 @@ trait ArbitraryHandleAsFunctionRuleImpl {
                   .map(gen => Expr.quote(Expr.splice(gen).asInstanceOf[Gen[Any]]))
               }
             } yield {
-              val cogens = listExpr(argCogens)
+              val cogens = listOf(argCogens)
               val arityExpr = Expr(arity)
               Rule.matched(Expr.quote {
                 hearth.kindlings.scalacheckderivation.internal.runtime.ScalaCheckUtils

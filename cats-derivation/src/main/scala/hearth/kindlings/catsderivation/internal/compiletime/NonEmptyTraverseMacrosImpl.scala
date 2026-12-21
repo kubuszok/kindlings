@@ -270,9 +270,7 @@ trait NonEmptyTraverseMacrosImpl
           import fieldValue.Underlying as Field
           fieldValue.value.asInstanceOf[Expr[Field]].upcast[Any]
       }
-      directExprs.foldRight(Expr.quote(Nil: List[Any])) { (elem, acc) =>
-        Expr.quote(Expr.splice(elem) :: Expr.splice(acc))
-      }
+      listOf[Any](directExprs)(using Type.of[Any])
     }
     MIO.pure(lambda)
   }

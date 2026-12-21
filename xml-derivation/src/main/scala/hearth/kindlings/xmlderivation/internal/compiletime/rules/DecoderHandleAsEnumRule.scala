@@ -50,7 +50,7 @@ trait DecoderHandleAsEnumRuleImpl {
         case Some(cfg)      => Expr(subtypes.map(_.nameWith(cfg)))
         case None if custom => Expr(subtypes.flatMap(_.customName))
         case None           =>
-          balancedListOf(subtypes.map(subtype => nameExprOf[A](subtype, config)))
+          listOf(subtypes.map(subtype => nameExprOf[A](subtype, config)))
       }
     }
 
@@ -129,7 +129,7 @@ trait DecoderHandleAsEnumRuleImpl {
               // With a configuration only known at runtime the names are transformed by its `constructorNameMapper`
               val namesListExpr: Expr[List[String]] = namesListOf[A](subtypes, dctx.config)
               val decodersListExpr: Expr[List[scala.xml.Elem => Either[XmlDecodingError, Any]]] =
-                balancedListOf[scala.xml.Elem => Either[XmlDecodingError, Any]](childDecoderExprs)(
+                listOf[scala.xml.Elem => Either[XmlDecodingError, Any]](childDecoderExprs)(
                   Type.of[scala.xml.Elem => Either[XmlDecodingError, Any]]
                 )
 

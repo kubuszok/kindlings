@@ -75,20 +75,13 @@ trait EncoderHandleAsCaseClassRuleImpl {
                     case None           => ectx.transformedMemberNames(toTransform)
                   }
                   namesMIO.map { nameOf =>
-                    fieldPairs.toList.foldRight(Expr.quote(List.empty[(String, Node)])) {
-                      case ((fName, fieldNode, nameOverride), acc) =>
-                        val nameExpr: Expr[String] = nameOverride match {
-                          case Some(customName) => Expr(customName)
-                          case None             => nameOf(fName)
-                        }
-                        Expr.quote {
-                          (
-                            Expr.splice(nameExpr),
-                            Expr.splice(fieldNode)
-                          ) ::
-                            Expr.splice(acc)
-                        }
-                    }
+                    listOf[(String, Node)](fieldPairs.toList.map { case (fName, fieldNode, nameOverride) =>
+                      val nameExpr: Expr[String] = nameOverride match {
+                        case Some(customName) => Expr(customName)
+                        case None             => nameOf(fName)
+                      }
+                      Expr.quote((Expr.splice(nameExpr), Expr.splice(fieldNode)))
+                    })(using Type.of[(String, Node)])
                   }
                 }
                 .map { fieldsListExpr =>

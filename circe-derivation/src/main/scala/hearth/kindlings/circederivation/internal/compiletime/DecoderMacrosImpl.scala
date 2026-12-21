@@ -158,7 +158,7 @@ trait DecoderMacrosImpl
               if (helperOpt.isDefined && isMarkedSum[A])
                 Enum.parse[A].toOption.map { enumm =>
                   val entries = decoderSumEntries[A](enumm)
-                  val names = flatListOf(entries.map(entry => Expr(entry._1)))
+                  val names = listOf[String](entries.map(entry => Expr(entry._1)))
                   (names, intermediateDecodersExpr(enumm))
                 }
               else None
@@ -176,11 +176,12 @@ trait DecoderMacrosImpl
                       .filterNot { case (_, p) => hasAnnotationType[transientField](p) }
                       .map { case (name, p) => (name, getAnnotationStringArg[fieldName](p, "name")) }
                   (cfg: Expr[Configuration]) =>
-                    names.foldRight(Expr.quote(Expr.splice(cfg).discriminator.toList)) {
-                      case ((_, Some(custom)), acc) => Expr.quote(Expr.splice(Expr(custom)) :: Expr.splice(acc))
-                      case ((name, None), acc)      =>
-                        Expr.quote(Expr.splice(cfg).transformMemberNames(Expr.splice(Expr(name))) :: Expr.splice(acc))
-                    }
+                    val namesExpr: Expr[List[String]] = listOf[String](names.map {
+                      case (_, Some(custom)) => Expr(custom)
+                      case (name, None)      =>
+                        Expr.quote(Expr.splice(cfg).transformMemberNames(Expr.splice(Expr(name))))
+                    })(using Type.of[String])
+                    Expr.quote(Expr.splice(namesExpr) ++ Expr.splice(cfg).discriminator)
                 }
 
             // `apply` and `decodeAccumulating` of the instance.
@@ -374,13 +375,9 @@ trait DecoderMacrosImpl
             val patchedIndex: Map[String, Int] = decoded.map(_._1).zipWithIndex.toMap
 
             val namesExpr: Expr[List[String]] =
-              decoded.foldRight(Expr.quote(List.empty[String])) { case ((_, n, _), acc) =>
-                Expr.quote(Expr.splice(n) :: Expr.splice(acc))
-              }
+              listOf[String](decoded.map { case (_, n, _) => n })(using Type.of[String])
             val decodersExpr: Expr[List[Decoder[Any]]] =
-              decoded.foldRight(Expr.quote(List.empty[Decoder[Any]])) { case ((_, _, d), acc) =>
-                Expr.quote(Expr.splice(d) :: Expr.splice(acc))
-              }
+              listOf[Decoder[Any]](decoded.map { case (_, _, d) => d })(using Type.of[Decoder[Any]])
 
             def construct(values: Expr[Array[Any]], original: Expr[A]): Expr[A] = {
               val fieldMap: Map[String, Expr_??] = allCaseFieldValuesAt(caseClass, original).toList.map {
@@ -587,13 +584,9 @@ trait DecoderMacrosImpl
             val decodedIndex: Map[String, Int] = decoded.map(_._1).zipWithIndex.toMap
 
             val namesExpr: Expr[List[String]] =
-              decoded.foldRight(Expr.quote(List.empty[String])) { case ((_, n, _), acc) =>
-                Expr.quote(Expr.splice(n) :: Expr.splice(acc))
-              }
+              listOf[String](decoded.map { case (_, n, _) => n })(using Type.of[String])
             val decodersExpr: Expr[List[Decoder[Any]]] =
-              decoded.foldRight(Expr.quote(List.empty[Decoder[Any]])) { case ((_, _, d), acc) =>
-                Expr.quote(Expr.splice(d) :: Expr.splice(acc))
-              }
+              listOf[Decoder[Any]](decoded.map { case (_, _, d) => d })(using Type.of[Decoder[Any]])
 
             def construct(values: Expr[Array[Any]], args: Expr[Array[Any]]): Expr[C] = {
               val fieldMap: Map[String, Expr_??] = params.map { case (fName, param) =>
@@ -990,7 +983,7 @@ trait DecoderMacrosImpl
       implicit val StringT: Type[String] = DTypes.String
       implicit val ListStringT: Type[List[String]] = DTypes.ListString
       transformedNames(names, constructorNames).flatMap { transformed =>
-        val list: Expr[List[String]] = balancedListOf[String](names.map(transformed))
+        val list: Expr[List[String]] = listOf[String](names.map(transformed))
         if (names.isEmpty) MIO.pure(list)
         else {
           val kind = if (constructorNames) "constructor" else "member"
@@ -1325,7 +1318,7 @@ trait DecoderMacrosImpl
   @scala.annotation.nowarn("msg=is never used")
   protected def intermediateDecodersExpr[A: Type](enumm: Enum[A]): Expr[List[Decoder[Any]]] = {
     implicit val DecoderAnyT: Type[Decoder[Any]] = DTypes.DecoderAny
-    balancedListOf[Decoder[Any]](intermediateDecodersOf(enumm))
+    listOf[Decoder[Any]](intermediateDecodersOf(enumm))
   }
 
   protected def hasIntermediateDecoders[A: Type](enumm: Enum[A]): Boolean = intermediateDecodersOf(enumm).nonEmpty

@@ -33,9 +33,7 @@ trait EncoderHandleAsTupleRuleImpl {
                 deriveEncoderRecursively[Field](using ectx.nest(fieldExpr))
               }
               .map { elems =>
-                val listExpr = elems.foldRight(Expr.quote(List.empty[Json])) { (e, acc) =>
-                  Expr.quote(Expr.splice(e) :: Expr.splice(acc))
-                }
+                val listExpr = listOf[Json](elems)(using Type.of[Json])
                 Rule.matched(Expr.quote(Json.fromValues(Expr.splice(listExpr))))
               }
           case Left(reason) => MIO.pure(Rule.yielded(reason))

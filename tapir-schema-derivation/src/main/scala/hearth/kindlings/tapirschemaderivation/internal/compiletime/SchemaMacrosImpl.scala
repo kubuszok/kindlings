@@ -437,11 +437,7 @@ trait SchemaMacrosImpl
 
     for {
       fieldExprs <- fieldsResult
-      fieldsListExpr = fieldExprs.foldRight(
-        Expr.quote(TapirSchemaUtils.emptyFieldList[A])
-      ) { (fieldExpr, acc) =>
-        Expr.quote(Expr.splice(fieldExpr) :: Expr.splice(acc))
-      }
+      fieldsListExpr = listOf[SchemaType.SProductField[A]](fieldExprs)(using Type.of[SchemaType.SProductField[A]])
       rawSchemaExpr = Expr.quote {
         TapirSchemaUtils.productSchema[A](Expr.splice(sNameExpr), Expr.splice(fieldsListExpr))
       }
@@ -666,14 +662,14 @@ trait SchemaMacrosImpl
     val typeAnnsExpr: Expr[List[Any]] = typeAnnotationsExpr[A]
 
     // Build singleton values list
-    val singletonValuesExpr: Expr[List[A]] = balancedListOf[A](children.map { case (_, child) =>
+    val singletonValuesExpr: Expr[List[A]] = listOf[A](children.map { case (_, child) =>
       import child.Underlying as ChildType
       val sv = SingletonValue.parse[ChildType].toEither.toOption.get
       Expr.quote(Expr.splice(sv.singletonExpr).asInstanceOf[A])
     })
 
     // Build names list (using plain child names, no JSON config transform)
-    val namesListExpr: Expr[List[String]] = flatListOf(children.map { case (childName, _) => Expr(childName) })
+    val namesListExpr: Expr[List[String]] = listOf[String](children.map { case (childName, _) => Expr(childName) })
 
     val validatorNameExpr = enumerationValidatorNameExpr[A]
     val rawSchemaExpr = Expr.quote {
@@ -712,7 +708,7 @@ trait SchemaMacrosImpl
   private def booleansListExpr(values: List[Boolean]): Expr[List[Boolean]] = {
     @scala.annotation.nowarn("msg=is never used")
     implicit val booleanT: Type[Boolean] = TsTypes.BooleanType
-    balancedListOf[Boolean](values.map(v => Expr(v)))
+    listOf[Boolean](values.map(v => Expr(v)))
   }
 
   @scala.annotation.nowarn("msg=is never used")
@@ -746,7 +742,7 @@ trait SchemaMacrosImpl
     val typeAnnsExpr: Expr[List[Any]] = typeAnnotationsExpr[A]
 
     // Build resolved constructor names for discriminator mapping (C3)
-    val resolvedNamesListExpr: Expr[List[String]] = flatListOf(children.map { case (childName, child) =>
+    val resolvedNamesListExpr: Expr[List[String]] = listOf[String](children.map { case (childName, child) =>
       import child.Underlying as ChildType
       sctx.jsonCfg.resolveSubtypeName[A, ChildType](childName)
     })
@@ -763,7 +759,7 @@ trait SchemaMacrosImpl
 
     // Build singleton values list for stringEnumSchema (only when all children are singletons)
     val singletonValuesOpt: Option[Expr[List[A]]] = if (allSingletons) {
-      Some(balancedListOf[A](children.map { case (_, child) =>
+      Some(listOf[A](children.map { case (_, child) =>
         import child.Underlying as ChildType
         val sv = SingletonValue.parse[ChildType].toEither.toOption.get
         Expr.quote(Expr.splice(sv.singletonExpr).asInstanceOf[A])
@@ -797,7 +793,7 @@ trait SchemaMacrosImpl
     for {
       childSchemaExprs <- childSchemasResult
       // Build subtypes list
-      subtypesListExpr = balancedListOf[Schema[Any]](childSchemaExprs.map { schemaExpr =>
+      subtypesListExpr = listOf[Schema[Any]](childSchemaExprs.map { schemaExpr =>
         Expr.quote(Expr.splice(schemaExpr).asInstanceOf[Schema[Any]])
       })(Type.of[Schema[Any]])
       coproductExpr = subtypeIndexFn match {
@@ -934,9 +930,9 @@ trait SchemaMacrosImpl
         }
       }
       .map { elementSchemas =>
-        val elementsExpr = elementSchemas.foldRight(Expr.quote(Nil: List[Schema[Any]])) { (schemaExpr, acc) =>
-          Expr.quote(Expr.splice(schemaExpr).asInstanceOf[Schema[Any]] :: Expr.splice(acc))
-        }
+        val elementsExpr = listOf[Schema[Any]](elementSchemas.map { schemaExpr =>
+          Expr.quote(Expr.splice(schemaExpr).asInstanceOf[Schema[Any]])
+        })(using Type.of[Schema[Any]])
         Expr.quote(TapirSchemaUtils.tupleSchema[A](Expr.splice(elementsExpr)))
       }
   }
@@ -1079,7 +1075,7 @@ trait SchemaMacrosImpl
   private def collectAnnotationsExpr(annotations: List[UntypedExpr]): Expr[List[Any]] = {
     implicit val anyType: Type[Any] = TsTypes.AnyType
     // (a sealed trait carries an annotation for each of its subtypes on Scala 3, so this one can be long)
-    balancedListOf[Any](annotations.map(ann => ann.asTyped[Any]))
+    listOf[Any](annotations.map(ann => ann.asTyped[Any]))
   }
 
   /** The annotations as the compiler returns them in declaration order: Hearth returns the compiler's own list, in

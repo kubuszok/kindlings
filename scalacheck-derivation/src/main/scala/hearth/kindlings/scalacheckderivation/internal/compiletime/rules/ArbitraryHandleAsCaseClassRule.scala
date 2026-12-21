@@ -116,9 +116,7 @@ trait ArbitraryHandleAsCaseClassRuleImpl { this: ArbitraryMacrosImpl & MacroComm
 
               // Build list of generators
               val genListExpr: Expr[List[Gen[Any]]] =
-                genAnyList.foldRight(Expr.quote(List.empty[Gen[Any]])) { (elem, acc) =>
-                  Expr.quote(Expr.splice(elem) :: Expr.splice(acc))
-                }
+                listOf[Gen[Any]](genAnyList)(using Type.of[Gen[Any]])
 
               // Build constructor lambda using LambdaBuilder
               LambdaBuilder

@@ -160,9 +160,7 @@ trait AvroDecoderHandleAsCaseClassRuleImpl {
                   )
                 case _ =>
                   val aliasesExpr: Expr[List[String]] =
-                    aliases.foldRight(Expr.quote(List.empty[String])) { (a, acc) =>
-                      Expr.quote(Expr.splice(Expr(a)) :: Expr.splice(acc))
-                    }
+                    listOf[String](aliases.map(a => Expr(a)))(using Type.of[String])
                   Expr.quote(
                     AvroDerivationUtils.getFieldByNameOrAlias(
                       Expr.splice(record),
@@ -185,9 +183,7 @@ trait AvroDecoderHandleAsCaseClassRuleImpl {
                   )
                 case _ =>
                   val aliasesExpr: Expr[List[String]] =
-                    aliases.foldRight(Expr.quote(List.empty[String])) { (a, acc) =>
-                      Expr.quote(Expr.splice(Expr(a)) :: Expr.splice(acc))
-                    }
+                    listOf[String](aliases.map(a => Expr(a)))(using Type.of[String])
                   Expr.quote(
                     AvroDerivationUtils.fieldOrMissing(
                       Expr.splice(record),

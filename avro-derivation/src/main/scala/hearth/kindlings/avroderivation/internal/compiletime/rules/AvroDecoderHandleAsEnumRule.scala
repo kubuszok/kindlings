@@ -155,7 +155,7 @@ trait AvroDecoderHandleAsEnumRuleImpl {
               .map { dispatchersWithNames =>
                 val dispatchers = dispatchersWithNames.toList.map { case (name, thenExpr, _) => (name, thenExpr) }
                 val derivedNames = dispatchersWithNames.toList.flatMap(_._3)
-                val knownNamesExpr: Expr[List[String]] = flatListOf(dispatchers.map(_._1))
+                val knownNamesExpr: Expr[List[String]] = listOf[String](dispatchers.map(_._1))
                 val recordNameExpr: Expr[String] =
                   if (derivedNames.isEmpty)
                     Expr.quote(Expr.splice(dctx.avroValue).asInstanceOf[GenericRecord].getSchema.getName)

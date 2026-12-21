@@ -416,10 +416,9 @@ trait DecoderHandleAsCaseClassRuleImpl {
                         .transformedNames(expectedNames.collect { case Left(n) => n }, constructorNames = false)
                         .flatMap { transformed =>
                           val names: Expr[List[String]] =
-                            expectedNames.foldRight(Expr.quote(List.empty[String])) { (name, acc) =>
-                              val nameExpr: Expr[String] = name.fold(transformed, custom => Expr(custom))
-                              Expr.quote(Expr.splice(nameExpr) :: Expr.splice(acc))
-                            }
+                            listOf[String](
+                              expectedNames.map(_.fold(transformed, custom => Expr(custom)))
+                            )(using Type.of[String])
                           dctx.cachedLazy[List[String]](
                             s"cached-expected-fields:${Type[A].plainPrint}",
                             s"expectedFields_${Type[A].shortName}",

@@ -487,10 +487,9 @@ trait AvroSchemaForHandleAsCaseClassRuleImpl {
           val fieldWithPropsExpr: Expr[Schema.Field] =
             if (fieldProps.isEmpty) baseFieldExpr
             else {
-              val propsListExpr = fieldProps.foldRight(Expr.quote(List.empty[(String, String)])) {
-                case ((k, v), listAcc) =>
-                  Expr.quote((Expr.splice(Expr(k)), Expr.splice(Expr(v))) :: Expr.splice(listAcc))
-              }
+              val propsListExpr = listOf[(String, String)](fieldProps.map { case (k, v) =>
+                Expr.quote((Expr.splice(Expr(k)), Expr.splice(Expr(v))))
+              })(using Type.of[(String, String)])
               Expr.quote {
                 val f = Expr.splice(baseFieldExpr)
                 Expr.splice(propsListExpr).foreach { case (k, v) =>
@@ -503,9 +502,7 @@ trait AvroSchemaForHandleAsCaseClassRuleImpl {
           val fieldExpr: Expr[Schema.Field] =
             if (fieldAliases.isEmpty) fieldWithPropsExpr
             else {
-              val aliasesListExpr = fieldAliases.foldRight(Expr.quote(List.empty[String])) { (alias, listAcc) =>
-                Expr.quote(Expr.splice(Expr(alias)) :: Expr.splice(listAcc))
-              }
+              val aliasesListExpr = listOf[String](fieldAliases.map(alias => Expr(alias)))(using Type.of[String])
               Expr.quote {
                 val f = Expr.splice(fieldWithPropsExpr)
                 Expr.splice(aliasesListExpr).foreach(a => AvroDerivationUtils.addFieldAlias(f, a))
@@ -528,9 +525,9 @@ trait AvroSchemaForHandleAsCaseClassRuleImpl {
       val withPropsExpr: Expr[Schema] =
         if (classProps.isEmpty) schemaExpr
         else {
-          val propsListExpr = classProps.foldRight(Expr.quote(List.empty[(String, String)])) { case ((k, v), listAcc) =>
-            Expr.quote((Expr.splice(Expr(k)), Expr.splice(Expr(v))) :: Expr.splice(listAcc))
-          }
+          val propsListExpr = listOf[(String, String)](classProps.map { case (k, v) =>
+            Expr.quote((Expr.splice(Expr(k)), Expr.splice(Expr(v))))
+          })(using Type.of[(String, String)])
           Expr.quote {
             val s = Expr.splice(schemaExpr)
             Expr.splice(propsListExpr).foreach { case (k, v) =>
@@ -542,9 +539,7 @@ trait AvroSchemaForHandleAsCaseClassRuleImpl {
       // Apply class-level @avroAlias annotations
       if (classAliases.isEmpty) withPropsExpr
       else {
-        val aliasesListExpr = classAliases.foldRight(Expr.quote(List.empty[String])) { (alias, listAcc) =>
-          Expr.quote(Expr.splice(Expr(alias)) :: Expr.splice(listAcc))
-        }
+        val aliasesListExpr = listOf[String](classAliases.map(alias => Expr(alias)))(using Type.of[String])
         Expr.quote {
           val s = Expr.splice(withPropsExpr)
           Expr.splice(aliasesListExpr).foreach(a => AvroDerivationUtils.addSchemaAlias(s, a))

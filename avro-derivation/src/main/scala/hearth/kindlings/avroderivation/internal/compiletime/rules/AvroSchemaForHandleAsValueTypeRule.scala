@@ -49,9 +49,9 @@ trait AvroSchemaForHandleAsValueTypeRuleImpl {
                   } yield
                     if (props.isEmpty) Rule.matched(innerResult)
                     else {
-                      val propsExpr = props.foldRight(Expr.quote(List.empty[(String, String)])) { case ((k, v), acc) =>
-                        Expr.quote((Expr.splice(Expr(k)), Expr.splice(Expr(v))) :: Expr.splice(acc))
-                      }
+                      val propsExpr = listOf[(String, String)](props.map { case (k, v) =>
+                        Expr.quote((Expr.splice(Expr(k)), Expr.splice(Expr(v))))
+                      })(using Type.of[(String, String)])
                       Rule.matched(Expr.quote {
                         AvroDerivationUtils.withValueClassProps(
                           Expr.splice(innerResult),

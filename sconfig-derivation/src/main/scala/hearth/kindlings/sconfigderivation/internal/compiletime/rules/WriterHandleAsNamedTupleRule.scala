@@ -63,16 +63,14 @@ trait WriterHandleAsNamedTupleRuleImpl {
               }
             }
             .map { fieldData =>
-              fieldData.toList.foldRight(Expr.quote(List.empty[(String, ConfigValue)])) {
-                case ((fName, fieldValueExpr), acc) =>
-                  Expr.quote {
-                    (
-                      Expr.splice(wctx.config).transformMemberNames(Expr.splice(Expr(fName))),
-                      Expr.splice(fieldValueExpr)
-                    ) ::
-                      Expr.splice(acc)
-                  }
-              }
+              listOf[(String, ConfigValue)](fieldData.toList.map { case (fName, fieldValueExpr) =>
+                Expr.quote {
+                  (
+                    Expr.splice(wctx.config).transformMemberNames(Expr.splice(Expr(fName))),
+                    Expr.splice(fieldValueExpr)
+                  )
+                }
+              })(using Type.of[(String, ConfigValue)])
             }
             .map { fieldsListExpr =>
               Expr.quote {

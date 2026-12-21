@@ -112,9 +112,7 @@ trait ReaderHandleAsNamedTupleRuleImpl {
               val makeAccessors = fieldData.toList.map(_._2)
 
               val listExpr: Expr[List[Either[ConfigReaderFailures, Any]]] =
-                decodeExprs.foldRight(Expr.quote(List.empty[Either[ConfigReaderFailures, Any]])) { (elem, acc) =>
-                  Expr.quote(Expr.splice(elem) :: Expr.splice(acc))
-                }
+                listOf[Either[ConfigReaderFailures, Any]](decodeExprs)(using Type.of[Either[ConfigReaderFailures, Any]])
 
               LambdaBuilder
                 .of1[Array[Any]]("decodedValues")

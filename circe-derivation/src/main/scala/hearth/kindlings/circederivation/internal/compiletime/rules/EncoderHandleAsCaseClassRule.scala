@@ -84,20 +84,13 @@ trait EncoderHandleAsCaseClassRuleImpl {
                     ectx
                       .transformedNames(fieldPairs.toList.collect { case (fName, _, None) => fName }, false)
                       .map { transformed =>
-                        fieldPairs.toList.foldRight(Expr.quote(List.empty[(String, Json)])) {
-                          case ((fName, fieldJson, resolvedName), acc) =>
-                            val nameExpr: Expr[String] = resolvedName match {
-                              case Some(name) => Expr(name)
-                              case None       => transformed(fName)
-                            }
-                            Expr.quote {
-                              (
-                                Expr.splice(nameExpr),
-                                Expr.splice(fieldJson)
-                              ) ::
-                                Expr.splice(acc)
-                            }
-                        }
+                        listOf[(String, Json)](fieldPairs.toList.map { case (fName, fieldJson, resolvedName) =>
+                          val nameExpr: Expr[String] = resolvedName match {
+                            case Some(name) => Expr(name)
+                            case None       => transformed(fName)
+                          }
+                          Expr.quote((Expr.splice(nameExpr), Expr.splice(fieldJson)))
+                        })(using Type.of[(String, Json)])
                       }
                   }
                   .map { fieldsListExpr =>

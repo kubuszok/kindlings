@@ -328,9 +328,9 @@ trait ReaderHandleAsEnumRuleImpl {
             }
           }
         case Nil =>
-          val results = failedReversed.foldLeft(Expr.quote(List.empty[Either[ConfigReaderFailures, Any]])) { (acc, r) =>
-            Expr.quote((Expr.splice(r): Either[ConfigReaderFailures, Any]) :: Expr.splice(acc))
-          }
+          val results = listOf[Either[ConfigReaderFailures, Any]](failedReversed.reverse.map { r =>
+            Expr.quote(Expr.splice(r): Either[ConfigReaderFailures, Any])
+          })(using Type.of[Either[ConfigReaderFailures, Any]])
           Expr.quote {
             Left(
               PureConfigDerivationUtils.noValidCoproductOptionFromResults(

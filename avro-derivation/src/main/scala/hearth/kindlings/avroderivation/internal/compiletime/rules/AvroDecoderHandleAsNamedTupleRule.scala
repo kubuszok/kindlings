@@ -105,9 +105,7 @@ trait AvroDecoderHandleAsNamedTupleRuleImpl {
               val makeAccessors = fieldData.toList.map(_._2)
 
               val listExpr: Expr[List[Any]] =
-                decodeExprs.foldRight(Expr.quote(List.empty[Any])) { (elem, acc) =>
-                  Expr.quote(Expr.splice(elem) :: Expr.splice(acc))
-                }
+                listOf[Any](decodeExprs)(using Type.of[Any])
 
               LambdaBuilder
                 .of1[Array[Any]]("decodedValues")

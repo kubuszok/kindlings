@@ -50,9 +50,8 @@ trait DecoderHandleAsTupleRuleImpl {
                 }
               }
               .map { fields =>
-                val decodersExpr = fields.foldRight(Expr.quote(List.empty[Decoder[Any]])) { case ((d, _), acc) =>
-                  Expr.quote(Expr.splice(d) :: Expr.splice(acc))
-                }
+                val decodersExpr =
+                  listOf[Decoder[Any]](fields.map { case (d, _) => d })(using Type.of[Decoder[Any]])
                 def construct(arr: Expr[Array[Any]]): Expr[A] =
                   foldInstanceFree(caseClass.primaryConstructor, "Constructor")(
                     onTypes = _ => Map.empty,

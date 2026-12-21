@@ -151,12 +151,4 @@ trait ScalacheckFunctionSupport { this: MacroCommons & StdExtensions =>
         tail <- acc
       } yield head :: tail
     }
-
-  /** Builds `List(e1, e2, ...)` from the element expressions. */
-  protected def listExpr[B: Type](exprs: List[Expr[B]]): Expr[List[B]] = {
-    implicit val ListB: Type[List[B]] = Type.of[List[B]]
-    exprs.foldRight(Expr.quote(List.empty[B])) { (head, tail) =>
-      Expr.quote(Expr.splice(head) :: Expr.splice(tail))
-    }
-  }
 }

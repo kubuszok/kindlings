@@ -264,10 +264,10 @@ trait ReaderHandleAsCaseClassRuleImpl {
               // The keys of every field: what upstream's `ProductHint.bottom` treats as used when it reports unknown
               // keys (`allowUnknownKeys = false`). Not needed when unknown keys are statically allowed. When every key
               // is known at compile time the set is a lazy val of the instance, built once instead of on every read.
-              def keySet(keys: List[Expr[String]]): Expr[Set[String]] =
-                keys.foldRight(Expr.quote(Set.empty[String])) { (k, acc) =>
-                  Expr.quote(Expr.splice(acc) + Expr.splice(k))
-                }
+              def keySet(keys: List[Expr[String]]): Expr[Set[String]] = {
+                val keysList = listOf[String](keys)(using Type.of[String])
+                Expr.quote(Expr.splice(keysList).toSet[String])
+              }
               val expectedKeysMIO: MIO[Expr[Set[String]]] =
                 if (staticAllowUnknownKeys.contains(true)) MIO.pure(Expr.quote(Set.empty[String]))
                 else if (constantKeys.forall(_.isDefined)) {

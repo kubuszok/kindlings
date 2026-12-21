@@ -69,14 +69,9 @@ trait EncoderHandleAsNamedTupleRuleImpl {
                 case None         => ectx.transformedNames(fieldPairs.toList.map(_._1), false)
               }
               namesMIO.map { nameOf =>
-                fieldPairs.toList.foldRight(Expr.quote(List.empty[(String, Json)])) { case ((fName, fieldJson), acc) =>
-                  Expr.quote {
-                    (
-                      Expr.splice(nameOf(fName)),
-                      Expr.splice(fieldJson)
-                    ) :: Expr.splice(acc)
-                  }
-                }
+                listOf[(String, Json)](fieldPairs.toList.map { case (fName, fieldJson) =>
+                  Expr.quote((Expr.splice(nameOf(fName)), Expr.splice(fieldJson)))
+                })(using Type.of[(String, Json)])
               }
             }
             .map { fieldsListExpr =>

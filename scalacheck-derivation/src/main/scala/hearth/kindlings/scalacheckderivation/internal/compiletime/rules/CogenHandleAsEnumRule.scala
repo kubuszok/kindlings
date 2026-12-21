@@ -45,7 +45,7 @@ trait CogenHandleAsEnumRuleImpl { this: CogenMacrosImpl & MacroCommons & StdExte
             .flatMap { caseCogens =>
               // Build a list of Cogen[A] for runtime dispatch
               val cogensListExpr: Expr[List[Cogen[A]]] =
-                balancedListOf[Cogen[A]](caseCogens.toList)
+                listOf[Cogen[A]](caseCogens.toList)
 
               // Dispatch to the value's case with a real pattern match (see enumOrdinalFn)
               enumOrdinalFn[A](enumData).map { ordinal =>

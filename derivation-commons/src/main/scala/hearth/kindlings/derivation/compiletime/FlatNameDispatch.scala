@@ -112,19 +112,13 @@ trait FlatNameDispatch { this: MacroCommons =>
     balanced(parts.toVector)
   }
 
-  /** A `List` of the expressions, with a balanced tree of concatenations (see [[balancedConcat]]) instead of the chain
-    * of `x :: (y :: (z :: ...))` that a `foldRight` makes.
-    */
-  def balancedListOf[A: Type](items: List[Expr[A]]): Expr[List[A]] =
-    balancedConcat[A](items.map(item => Expr.quote(List(Expr.splice(item)))))
-
-  /** A `List` of the names, as FLAT code (a balanced tree of concatenations, see [[balancedListOf]]).
+  /** `List(e1, e2, ..., eN)`: FLAT code, with the items evaluated in order.
     *
-    * Not `Expr(List("a", "b", ...))`: the list codec builds its elements with the `Quotes` of the splice it was first
-    * used in, which fails the cross-splice check when the result is used in another one.
+    * Not a `foldRight` with `::`: `x :: rest` is desugared to `{ val elem = x; rest.::(elem) }`, so every item puts the
+    * rest of the list a few tree levels deeper, and Scala 3.10 limits the depth of the recursion in the compiler
+    * (`-Xmax-fuel`) - derivations for types with ~100 fields did not compile.
     */
-  def flatListOf(names: List[Expr[String]]): Expr[List[String]] = {
-    implicit val StringT: Type[String] = Type.of[String]
-    balancedListOf[String](names)
-  }
+  def listOf[A: Type](items: List[Expr[A]]): Expr[List[A]] =
+    if (items.isEmpty) Expr.quote(List.empty[A])
+    else Expr.quote(List[A](Expr.splice(VarArgs.from[A](items))*))
 }

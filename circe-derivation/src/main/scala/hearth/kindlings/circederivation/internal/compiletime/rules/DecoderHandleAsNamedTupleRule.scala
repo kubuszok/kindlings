@@ -132,9 +132,7 @@ trait DecoderHandleAsNamedTupleRuleImpl {
 
                 // Step 2: Build List literal from the decode expressions
                 val listExpr: Expr[List[Either[DecodingFailure, Any]]] =
-                  decodeExprs.foldRight(Expr.quote(List.empty[Either[DecodingFailure, Any]])) { (elem, acc) =>
-                    Expr.quote(Expr.splice(elem) :: Expr.splice(acc))
-                  }
+                  listOf[Either[DecodingFailure, Any]](decodeExprs)(using Type.of[Either[DecodingFailure, Any]])
 
                 // Step 3: Build the constructor lambda using LambdaBuilder + primaryConstructor
                 LambdaBuilder

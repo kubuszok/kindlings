@@ -294,8 +294,9 @@ trait DiffMacrosImpl
               val fieldExprs = results.toList.map { case (name, expr) =>
                 Expr.quote((Expr.splice(Expr(name)), Expr.splice(expr)))
               }
-              val fieldsVec = fieldExprs.foldRight(Expr.quote(Vector.empty[(String, DiffResult)])) { (item, acc) =>
-                Expr.quote(Expr.splice(item) +: Expr.splice(acc))
+              val fieldsVec = {
+                val fieldsList = listOf[(String, DiffResult)](fieldExprs.toList)(using Type.of[(String, DiffResult)])
+                Expr.quote(Expr.splice(fieldsList).toVector)
               }
               Expr.quote {
                 DiffResult.Record(

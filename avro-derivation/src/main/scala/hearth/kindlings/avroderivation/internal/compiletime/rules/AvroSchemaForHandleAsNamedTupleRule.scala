@@ -64,9 +64,7 @@ trait AvroSchemaForHandleAsNamedTupleRuleImpl {
               }
             }
             .map { fieldPairs =>
-              val javaFieldsExpr = fieldPairs.toList.foldRight(
-                Expr.quote(List.empty[Schema.Field])
-              ) { case ((fName, fieldSchema), acc) =>
+              val javaFieldsExpr = listOf[Schema.Field](fieldPairs.toList.map { case (fName, fieldSchema) =>
                 val nameExpr: Expr[String] = sfctx.evaluatedConfig match {
                   // Config statically known: map the field name at compile time to a constant string,
                   // dropping the per-field runtime `config.transformFieldNames(name)` call.
@@ -76,14 +74,13 @@ trait AvroSchemaForHandleAsNamedTupleRuleImpl {
                       Expr.splice(sfctx.config).transformFieldNames(Expr.splice(Expr(fName)))
                     }
                 }
-                val fieldExpr: Expr[Schema.Field] = Expr.quote {
+                Expr.quote {
                   AvroDerivationUtils.createField(
                     Expr.splice(nameExpr),
                     Expr.splice(fieldSchema)
                   )
                 }
-                Expr.quote(Expr.splice(fieldExpr) :: Expr.splice(acc))
-              }
+              })(using Type.of[Schema.Field])
               val fieldsExpr = Expr.quote {
                 val fieldsList = Expr.splice(javaFieldsExpr)
                 val javaFields = new java.util.ArrayList[Schema.Field](fieldsList.size)

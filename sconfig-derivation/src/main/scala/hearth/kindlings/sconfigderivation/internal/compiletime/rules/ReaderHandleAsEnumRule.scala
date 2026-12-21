@@ -351,9 +351,9 @@ trait ReaderHandleAsEnumRuleImpl {
             }
           }
         case Nil =>
-          val results = failedReversed.foldLeft(Expr.quote(List.empty[Either[ConfigDecodingError, Any]])) { (acc, r) =>
-            Expr.quote((Expr.splice(r): Either[ConfigDecodingError, Any]) :: Expr.splice(acc))
-          }
+          val results = listOf[Either[ConfigDecodingError, Any]](failedReversed.reverse.map { r =>
+            Expr.quote(Expr.splice(r): Either[ConfigDecodingError, Any])
+          })(using Type.of[Either[ConfigDecodingError, Any]])
           Expr.quote {
             Left(
               SConfigDerivationUtils.noValidCoproductOptionFromResults(

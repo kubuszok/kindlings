@@ -68,14 +68,9 @@ trait EncoderHandleAsNamedTupleRuleImpl {
                 case None           => ectx.transformedMemberNames(fieldPairs.toList.map(_._1))
               }
               namesMIO.map { nameOf =>
-                fieldPairs.toList.foldRight(Expr.quote(List.empty[(String, Node)])) { case ((fName, fieldNode), acc) =>
-                  Expr.quote {
-                    (
-                      Expr.splice(nameOf(fName)),
-                      Expr.splice(fieldNode)
-                    ) :: Expr.splice(acc)
-                  }
-                }
+                listOf[(String, Node)](fieldPairs.toList.map { case (fName, fieldNode) =>
+                  Expr.quote((Expr.splice(nameOf(fName)), Expr.splice(fieldNode)))
+                })(using Type.of[(String, Node)])
               }
             }
             .map { fieldsListExpr =>

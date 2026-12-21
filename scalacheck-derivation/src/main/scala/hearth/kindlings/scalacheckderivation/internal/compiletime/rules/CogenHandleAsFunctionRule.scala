@@ -34,7 +34,7 @@ trait CogenHandleAsFunctionRuleImpl {
                   .map(cogen => Expr.quote(Expr.splice(cogen).asInstanceOf[Cogen[Any]]))
               }
             } yield {
-              val gens = listExpr(argGens)
+              val gens = listOf(argGens)
               val arityExpr = Expr(arity)
               Rule.matched(Expr.quote {
                 hearth.kindlings.scalacheckderivation.internal.runtime.CogenUtils
