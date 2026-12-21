@@ -19,7 +19,7 @@ object versions {
   val platforms = List(VirtualAxis.jvm, VirtualAxis.js, VirtualAxis.native)
 
   // Dependencies.
-  val hearth = "0.4.6-63-gdc5786aa-SNAPSHOT"
+  val hearth = "0.4.7"
   val kindProjector = "0.13.4"
   val avro = "1.12.2"
   val avro4s213 = "4.1.2"
@@ -37,7 +37,7 @@ object versions {
   val jsoniterScala = "2.42.3"
   val kittens = "3.5.0"
   val neotype = "0.7.2"
-  val newtypeCompat = "0.1.1"
+  val newtypeCompat = "0.1.2"
   val pureconfig = "0.17.11"
   val quicklens = "1.9.15"
   val tapir = "1.13.33"
