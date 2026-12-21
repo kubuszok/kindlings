@@ -82,7 +82,7 @@ private[mock] trait MockMacrosImpl extends hearth.kindlings.macros.compiletime.G
     def apply(octx: OverrideContext): Expr_?? = {
       import octx.returnType.Underlying as R
       val methodName: Expr[String] = Expr(cm.method.name)
-      val args: Expr[Vector[Any]] = octx.parameters.foldRight(Expr.quote(Vector.empty[Any]))(prependArg)
+      val args: Expr[Vector[Any]] = vectorOfArgs(octx.parameters)
       stubCall[R](ctx, methodName, args, summonDefault[R]).as_??
     }
   }
@@ -171,8 +171,7 @@ private[mock] trait MockMacrosImpl extends hearth.kindlings.macros.compiletime.G
       import octx.returnType.Underlying as R
       val methodName: Expr[String] = Expr(cm.method.name)
 
-      val args: Expr[Vector[Any]] =
-        octx.parameters.foldRight(Expr.quote(Vector.empty[Any]))(prependArg)
+      val args: Expr[Vector[Any]] = vectorOfArgs(octx.parameters)
 
       // A `this.type` (fluent) method cannot have a value synthesized for it — the only inhabitant of the synthesized
       // subtype's `this.type` is `this`. `octx.returnsThisType` (Hearth 0.3.1-49) is the signal `returnType` can't give
@@ -210,21 +209,30 @@ private[mock] trait MockMacrosImpl extends hearth.kindlings.macros.compiletime.G
       Expr.splice(self)
     }
 
-  /** Prepend one argument expression to the accumulated `Vector[Any]`. A helper with a regular type parameter so the
-    * spliced argument's (path-dependent) type does not leak into the generated tree on Scala 2. The spliced reference
-    * forces a by-name parameter to its value (it is bound to an `Any` local before use).
-    */
-  private def prependArg(parameter: Expr_??, acc: Expr[Vector[Any]]): Expr[Vector[Any]] = {
-    import parameter.Underlying as P
-    prepend[P](parameter.value, acc)
+  /** `Vector(arg1, arg2, ...)` of the arguments, each forced to its value (see [[forcedArg]]). */
+  private def vectorOfArgs(parameters: List[Expr_??]): Expr[Vector[Any]] = {
+    implicit val AnyT: Type[Any] = Type.of[Any]
+    if (parameters.isEmpty) Expr.quote(Vector.empty[Any])
+    else {
+      val args = parameters.map { parameter =>
+        import parameter.Underlying as P
+        forcedArg[P](parameter.value)
+      }
+      Expr.quote(Vector[Any](Expr.splice(VarArgs.from[Any](args))*))
+    }
   }
-  private def prepend[P: Type](parameter: Expr[P], acc: Expr[Vector[Any]]): Expr[Vector[Any]] =
+
+  /** One argument as `Any`. A helper with a regular type parameter so the spliced argument's (path-dependent) type does
+    * not leak into the generated tree on Scala 2. The spliced reference forces a by-name parameter to its value (it is
+    * bound to an `Any` local before use).
+    */
+  private def forcedArg[P: Type](parameter: Expr[P]): Expr[Any] =
     // Bind to `Any` first: this forces a by-name parameter to its value exactly once (so the runtime never receives a
     // `Function0` thunk that would `ClassCastException` on Scala 3), and ascribing to `Any` — rather than the param's
     // own (possibly singleton/path-dependent) type — keeps the generated tree valid on both platforms.
     Expr.quote {
       val forced: Any = Expr.splice(parameter)
-      forced +: Expr.splice(acc)
+      forced
     }
 
   /** Build `ctx.handle(name, args).asInstanceOf[R]`. A helper with a regular type parameter `R` so the path-dependent

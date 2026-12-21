@@ -150,11 +150,8 @@ When a derived type class needs to propagate annotations (e.g., Tapir `@descript
 // Compile-time:
 private def collectAnnotationsExpr(annotations: List[UntypedExpr]): Expr[List[Any]] = {
   implicit val anyType: Type[Any] = TsTypes.AnyType
-  implicit val listAnyType: Type[List[Any]] = TsTypes.ListAnyType
-  annotations.foldRight(Expr.quote(List.empty[Any]: List[Any])) { (ann, acc) =>
-    val typedAnn: Expr[Any] = ann.asTyped[Any]
-    Expr.quote(Expr.splice(typedAnn) :: Expr.splice(acc))
-  }
+  // one flat `List(...)`, never a `foldRight` with `::` - see "Collections of expressions" in AGENTS.md
+  listOf[Any](annotations.map(ann => ann.asTyped[Any]))
 }
 
 // Runtime:

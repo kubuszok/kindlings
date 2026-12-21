@@ -114,6 +114,13 @@ The most load-bearing entries to keep in mind for any macro work:
   "unchecked type test" warning at the macro expansion site (not suppressible by
   `@nowarn` on the source). Use `SingletonValue.unapply` + reference equality (`eq`)
   for two-value comparisons (Eq, Order, Diff rules). See enum rules skill and REQ-12.
+- **Collections of expressions: one flat call, never a fold with `::` / `+:` / `:+`** — use `listOf(exprs)`
+  (derivation-commons `FlatNameDispatch`), or directly
+  `Expr.quote(List[A](Expr.splice(VarArgs.from[A](exprs))*))` where it is not available (`di`, `mock`).
+  `exprs.foldRight(Expr.quote(List.empty[A]))((e, acc) => Expr.quote(Expr.splice(e) :: Expr.splice(acc)))` nests the
+  tree a few levels per element (`x :: rest` is `{ val elem = x; rest.::(elem) }`): ~100 fields exceeded Scala 3.10's
+  recursion limit ("Recursion limit exceeded" / `RecursionOverflow`). Raising `-Xmax-fuel` or `-Xss` is not a fix: it
+  would have to be done in every user's build. Checked by `scripts/check-macro-conventions.sh`.
 - **`derives` on generic types forces auto-derivation of type parameters** — Scala 3
   synthesizes `using KindlingsXxx[A]` for each type parameter, which triggers
   `KindlingsXxx.derived[A]` for concrete types like `String`. Without a built-in type
