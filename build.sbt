@@ -67,8 +67,8 @@ val nativeEvictionWarn = List(
 // scope may be filtered here, each with a justification. Bump this on every release.
 //
 // Binary-compatibility baseline. 0.4.0 deliberately broke binary compatibility with 0.3.x (it dropped the deprecated
-// 0.3.x forwarders, see kubuszok/kindlings#277); later releases are checked against it.
-val mimaPreviousVersion: Option[String] = Some("0.4.0")
+// 0.3.x forwarders, see kubuszok/kindlings#277); later releases are checked against the one before them.
+val mimaPreviousVersion: Option[String] = Some("0.4.2")
 
 // Published modules first released AFTER `mimaPreviousVersion` - there is no baseline artifact to compare against yet.
 // Remove an entry once `mimaPreviousVersion` is bumped to a release that contains the module.
