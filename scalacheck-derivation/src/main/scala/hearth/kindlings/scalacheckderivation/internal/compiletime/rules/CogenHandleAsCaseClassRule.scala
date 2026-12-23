@@ -1,6 +1,7 @@
 package hearth.kindlings.scalacheckderivation.internal.compiletime
 package rules
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.data.NonEmptyList
 import hearth.fp.effect.*
@@ -20,7 +21,7 @@ trait CogenHandleAsCaseClassRuleImpl { this: CogenMacrosImpl & MacroCommons & St
           val defBuilder = ValDefBuilder.ofDef1[Unit, Cogen[A]](s"cogenCaseClass_${Type[A].shortName}")
           for {
             _ <- cogenctx.cache.forwardDeclare("cached-cogen-method", defBuilder)
-            _ <- MIO.scoped { runSafe =>
+            _ <- MIO.scope {
               runSafe(cogenctx.cache.buildCachedWith("cached-cogen-method", defBuilder) { case (_, _) =>
                 runSafe(deriveCaseClassCogen[A](caseClass))
               })

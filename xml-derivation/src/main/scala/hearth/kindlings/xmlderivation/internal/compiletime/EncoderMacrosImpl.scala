@@ -1,5 +1,6 @@
 package hearth.kindlings.xmlderivation.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.std.*
@@ -225,7 +226,7 @@ trait EncoderMacrosImpl
       for {
         _ <- Log.info(s"Forward-declaring encode helper for ${Type[B].prettyPrint}")
         _ <- cache.forwardDeclare("cached-encode-method", defBuilder)
-        _ <- MIO.scoped { runSafe =>
+        _ <- MIO.scope {
           runSafe(cache.buildCachedWith("cached-encode-method", defBuilder) { case (_, (value, name, config)) =>
             runSafe(helper(value, name, config))
           })
@@ -246,7 +247,7 @@ trait EncoderMacrosImpl
       val defBuilder = ValDefBuilder.ofDef2[B, XmlConfig, String](s"enumName_${Type[B].shortName}")
       for {
         _ <- cache.forwardDeclare("cached-enum-name-method", defBuilder)
-        _ <- MIO.scoped { runSafe =>
+        _ <- MIO.scope {
           runSafe(cache.buildCachedWith("cached-enum-name-method", defBuilder) { case (_, (value, config)) =>
             runSafe(helper(value, config))
           })

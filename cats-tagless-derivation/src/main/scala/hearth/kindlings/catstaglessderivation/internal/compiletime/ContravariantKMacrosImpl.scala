@@ -1,5 +1,6 @@
 package hearth.kindlings.catstaglessderivation.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.std.*
@@ -98,7 +99,7 @@ trait ContravariantKMacrosImpl
 
     Log
       .namedScope(s"Deriving ContravariantK at: ${Environment.currentPosition.prettyPrint}") {
-        MIO.scoped { runSafe =>
+        MIO.scope {
           val fromCtx: ContravariantKCtx[Alg] => Expr[cats.tagless.ContravariantK[Alg]] =
             (ctx: ContravariantKCtx[Alg]) =>
               runSafe {

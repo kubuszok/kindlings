@@ -1,6 +1,7 @@
 package hearth.kindlings.avroderivation.internal.compiletime
 package rules
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.data.NonEmptyList
 import hearth.fp.effect.*
@@ -236,7 +237,7 @@ trait AvroDecoderHandleAsCaseClassRuleImpl {
                     defaultExpr match {
                       case Some(default) =>
                         // One lookup (as avro4s' `safeDecodeFieldValue`): the value, or the `MissingField` sentinel.
-                        MIO.scoped { runSafe =>
+                        MIO.scope {
                           val withDefault: Expr[Field] =
                             ValDefs
                               .createVal[Any](fieldOrMissing(recordExpr), FreshName.FromPrefix(s"avroField_$fName"))

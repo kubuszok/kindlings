@@ -1,6 +1,7 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 package rules
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.std.*
@@ -16,7 +17,7 @@ trait EqEnumRuleImpl {
           val defBuilder = ValDefBuilder.ofDef2[A, A, Boolean](s"eqv_${Type[A].shortName}")
           for {
             _ <- eqctx.cache.forwardDeclare("cached-eq-method", defBuilder)
-            _ <- MIO.scoped { runSafe =>
+            _ <- MIO.scope {
               runSafe(eqctx.cache.buildCachedWith("cached-eq-method", defBuilder) { case (_, (x, y)) =>
                 runSafe(deriveEnumEq[A](enumm, x, y))
               })

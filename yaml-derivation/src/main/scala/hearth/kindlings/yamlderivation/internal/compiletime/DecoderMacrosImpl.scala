@@ -1,5 +1,6 @@
 package hearth.kindlings.yamlderivation.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.fp.syntax.*
@@ -152,7 +153,7 @@ trait DecoderMacrosImpl
       .namedScope(
         s"Deriving decoder for ${Type[A].prettyPrint} at: ${Environment.currentPosition.prettyPrint}"
       ) {
-        MIO.scoped { runSafe =>
+        MIO.scope {
           val fromCtx: (DecoderCtx[A] => Expr[Either[ConstructError, A]]) =
             (ctx: DecoderCtx[A]) =>
               runSafe {
@@ -195,7 +196,7 @@ trait DecoderMacrosImpl
       .namedScope(
         s"Deriving decoder for ${Type[A].prettyPrint} at: ${Environment.currentPosition.prettyPrint}"
       ) {
-        MIO.scoped { runSafe =>
+        MIO.scope {
           val deriveHelper: DecoderCtx[A] => (Expr[Node] => Expr[Either[ConstructError, A]], ValDefsCache) =
             (ctx: DecoderCtx[A]) =>
               runSafe {
@@ -360,7 +361,7 @@ trait DecoderMacrosImpl
       for {
         _ <- Log.info(s"Forward-declaring decode helper for ${Type[B].prettyPrint}")
         _ <- cache.forwardDeclare("cached-decode-method", defBuilder)
-        _ <- MIO.scoped { runSafe =>
+        _ <- MIO.scope {
           runSafe(cache.buildCachedWith("cached-decode-method", defBuilder) { case (_, (node, config)) =>
             runSafe(helper(node, config))
           })

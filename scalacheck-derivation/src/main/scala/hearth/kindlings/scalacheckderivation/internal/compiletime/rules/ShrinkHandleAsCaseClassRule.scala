@@ -1,6 +1,7 @@
 package hearth.kindlings.scalacheckderivation.internal.compiletime
 package rules
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.data.NonEmptyList
 import hearth.fp.effect.*
@@ -20,7 +21,7 @@ trait ShrinkHandleAsCaseClassRuleImpl { this: ShrinkMacrosImpl & MacroCommons & 
           val defBuilder = ValDefBuilder.ofDef1[Unit, Shrink[A]](s"shrinkCaseClass_${Type[A].shortName}")
           for {
             _ <- shrinkctx.cache.forwardDeclare("cached-shrink-method", defBuilder)
-            _ <- MIO.scoped { runSafe =>
+            _ <- MIO.scope {
               runSafe(shrinkctx.cache.buildCachedWith("cached-shrink-method", defBuilder) { case (_, _) =>
                 runSafe(deriveCaseClassShrink[A](caseClass))
               })

@@ -1,5 +1,6 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.fp.instances.*
@@ -31,7 +32,7 @@ trait ContravariantMacrosImpl extends CatsDerivationTimeout with CatsDerivationE
     Log
       .namedScope(s"Deriving Contravariant at: ${Environment.currentPosition.prettyPrint}") {
         orErasedInstance[F, cats.Contravariant[F]](ErasedTC.Contravariant) {
-          MIO.scoped { runSafe =>
+          MIO.scope {
             implicit val IntType: Type[Int] = ContravariantTypes.Int
             implicit val StringType: Type[String] = ContravariantTypes.String
 

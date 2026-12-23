@@ -1,5 +1,6 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.std.*
@@ -59,7 +60,7 @@ trait ConsKMacrosImpl extends CatsDerivationTimeout with CatsDerivationErrorSupp
       .namedScope(s"Deriving ConsK at: ${Environment.currentPosition.prettyPrint}") {
         CaseClass.parse[F[Any]].toEither match {
           case Right(caseClass) =>
-            MIO.scoped { runSafe =>
+            MIO.scope {
               implicit val IntType: Type[Int] = ConsKTypes.Int
               implicit val StringType: Type[String] = ConsKTypes.String
 
@@ -215,7 +216,7 @@ trait ConsKMacrosImpl extends CatsDerivationTimeout with CatsDerivationErrorSupp
           case Some((child, headName, tailName)) =>
             import child.Underlying as Child
             parseCaseClassMIO[Child](Type[Child].prettyPrint).flatMap { cc =>
-              MIO.scoped { runSafe =>
+              MIO.scope {
                 val params = cc.primaryConstructor.totalParameters.flatten.toMap
                 def cast(value: Expr[Any], name: String): Expr_?? = {
                   val target = params(name).tpe

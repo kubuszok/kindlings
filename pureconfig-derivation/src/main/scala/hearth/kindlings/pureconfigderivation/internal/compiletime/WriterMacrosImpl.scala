@@ -1,5 +1,6 @@
 package hearth.kindlings.pureconfigderivation.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.std.*
@@ -102,7 +103,7 @@ trait WriterMacrosImpl
         val entryBuilder = ValDefBuilder.ofDef2[A, PureConfig, ConfigValue](s"write_${Type[A].shortName}_instance")
         for {
           _ <- ensureStandardExtensionsLoaded()
-          _ <- MIO.scoped { runSafe =>
+          _ <- MIO.scope {
             runSafe(cache.buildCachedWith(entryKey, entryBuilder) { case (_, (value, config)) =>
               runSafe(
                 deriveWriterRecursively[A](using
@@ -220,7 +221,7 @@ trait WriterMacrosImpl
       for {
         _ <- Log.info(s"Forward-declaring write helper for ${Type[B].prettyPrint}")
         _ <- cache.forwardDeclare("cached-write-method", defBuilder)
-        _ <- MIO.scoped { runSafe =>
+        _ <- MIO.scope {
           runSafe(cache.buildCachedWith("cached-write-method", defBuilder) { case (_, (value, config)) =>
             runSafe(helper(value, config))
           })

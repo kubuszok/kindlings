@@ -1,6 +1,7 @@
 package hearth.kindlings.scalacheckderivation.internal.compiletime
 package rules
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.data.NonEmptyList
 import hearth.fp.effect.*
@@ -20,7 +21,7 @@ trait ArbitraryHandleAsCaseClassRuleImpl { this: ArbitraryMacrosImpl & MacroComm
           val defBuilder = ValDefBuilder.ofDef1[Unit, Gen[A]](s"genCaseClass_${Type[A].shortName}")
           for {
             _ <- arbctx.cache.forwardDeclare("cached-arbitrary-method", defBuilder)
-            _ <- MIO.scoped { runSafe =>
+            _ <- MIO.scope {
               runSafe(arbctx.cache.buildCachedWith("cached-arbitrary-method", defBuilder) { case (_, _) =>
                 runSafe(deriveCaseClassArbitrary[A](caseClass))
               })

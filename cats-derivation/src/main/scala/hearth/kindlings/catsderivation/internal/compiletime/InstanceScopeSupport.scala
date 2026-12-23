@@ -1,5 +1,6 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 
@@ -21,9 +22,9 @@ trait InstanceScopeSupport { this: MacroCommons =>
       body: Expr[A] => MIO[Expr[R]]
   ): MIO[Expr[A] => Expr[R]] = {
     val key = s"instance-scope:$name"
-    MIO.scoped { rs =>
-      rs(cache.buildCachedWith(key, ValDefBuilder.ofDef1[A, R](name)) { case (_, a) => rs(body(a)) })
-      rs(cache.get1Ary[A, R](key)).get
+    MIO.scope {
+      runSafe(cache.buildCachedWith(key, ValDefBuilder.ofDef1[A, R](name)) { case (_, a) => runSafe(body(a)) })
+      runSafe(cache.get1Ary[A, R](key)).get
     }
   }
 
@@ -32,9 +33,11 @@ trait InstanceScopeSupport { this: MacroCommons =>
       body: (Expr[A], Expr[B]) => MIO[Expr[R]]
   ): MIO[(Expr[A], Expr[B]) => Expr[R]] = {
     val key = s"instance-scope:$name"
-    MIO.scoped { rs =>
-      rs(cache.buildCachedWith(key, ValDefBuilder.ofDef2[A, B, R](name)) { case (_, (x, y)) => rs(body(x, y)) })
-      rs(cache.get2Ary[A, B, R](key)).get
+    MIO.scope {
+      runSafe(cache.buildCachedWith(key, ValDefBuilder.ofDef2[A, B, R](name)) { case (_, (x, y)) =>
+        runSafe(body(x, y))
+      })
+      runSafe(cache.get2Ary[A, B, R](key)).get
     }
   }
 }

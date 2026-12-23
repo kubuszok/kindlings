@@ -1,5 +1,6 @@
 package hearth.kindlings.catstaglessderivation.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.std.*
@@ -93,7 +94,7 @@ trait FunctorKMacrosImpl
 
     Log
       .namedScope(s"Deriving FunctorK at: ${Environment.currentPosition.prettyPrint}") {
-        MIO.scoped { runSafe =>
+        MIO.scope {
           val fromCtx: FunctorKCtx[Alg] => Expr[cats.tagless.FunctorK[Alg]] =
             (ctx: FunctorKCtx[Alg]) =>
               runSafe {

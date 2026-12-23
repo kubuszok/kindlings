@@ -1,5 +1,6 @@
 package hearth.kindlings.ubjsonderivation.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.fp.syntax.*
@@ -305,7 +306,7 @@ trait CodecMacrosImpl
         implicit val UBJsonWriterT: Type[UBJsonWriter] = CTypes.UBJsonWriter
         implicit val UnitT: Type[Unit] = CTypes.Unit
 
-        MIO.scoped { runSafe =>
+        MIO.scope {
           val cache = ValDefsCache.mlocal
           val selfType: Option[??] = Some(Type[A].as_??)
 

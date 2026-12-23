@@ -1,6 +1,7 @@
 package hearth.kindlings.xmlderivation.internal.compiletime
 package rules
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.fp.syntax.*
@@ -519,7 +520,7 @@ trait DecoderHandleAsCaseClassRuleImpl {
           }
 
         case FieldDecoding.FromWrapper(wrapperName, inner, defaultWhenAbsent, defaultNeedsUseDefaults) =>
-          MIO.scoped { runSafe =>
+          MIO.scope {
             ValDefs
               .createVal[scala.xml.Elem](
                 Expr.quote {

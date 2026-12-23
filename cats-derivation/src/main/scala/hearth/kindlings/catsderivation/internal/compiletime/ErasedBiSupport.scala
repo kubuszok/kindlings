@@ -1,5 +1,6 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.std.*
@@ -152,7 +153,7 @@ trait ErasedBiSupport
     Expr.quote(hearth.kindlings.catsderivation.internal.runtime.HktBiRuntime.const)
   }
 
-  final private class BiPlanner(runSafe: hearth.fp.DirectStyle.RunSafe[MIO], tc: ErasedBiTC) {
+  final private class BiPlanner(tc: ErasedBiTC)(implicit scope: hearth.fp.DirectStyleScope[MIO]) {
     private var nextId: Int = 0
     private var inProgress: List[(Lam2, Int)] = Nil
 
@@ -497,8 +498,8 @@ trait ErasedBiSupport
     implicit val IntType: Type[Int] = BiIntType
     implicit val RegistryType: Type[hearth.kindlings.catsderivation.internal.runtime.HktGenericRuntime.Registry] =
       BiRegistryType
-    MIO.scoped { runSafe =>
-      val planner = new BiPlanner(runSafe, tc)
+    MIO.scope {
+      val planner = new BiPlanner(tc)
       val lam = lam2Of(FCtor)
       planner.plan(lam, isTop = true) match {
         case Right(plan) =>

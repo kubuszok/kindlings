@@ -1,5 +1,6 @@
 package hearth.kindlings.jsoniterderivation.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.data.NonEmptyVector
 import hearth.fp.effect.*
@@ -702,7 +703,7 @@ trait CodecMacrosImpl
       .namedScope(
         s"Deriving key codec for ${Type[A].prettyPrint} at: ${Environment.currentPosition.prettyPrint}"
       ) {
-        MIO.scoped { runSafe =>
+        MIO.scope {
           val cache = ValDefsCache.mlocal
           val selfType: Option[??] = None
 
@@ -788,7 +789,7 @@ trait CodecMacrosImpl
       .namedScope(
         s"Deriving combined json codec for ${Type[A].prettyPrint} at: ${Environment.currentPosition.prettyPrint}"
       ) {
-        MIO.scoped { runSafe =>
+        MIO.scope {
           val cache = ValDefsCache.mlocal
           val selfType: Option[??] = Some(Type[A].as_??)
           val evConfig: Option[JsoniterConfig] = semiEvalConfig(configExpr)
@@ -901,7 +902,7 @@ trait CodecMacrosImpl
         s"Deriving encoder-only for ${Type[A].prettyPrint} at: ${Environment.currentPosition.prettyPrint}"
       ) {
 
-        MIO.scoped { runSafe =>
+        MIO.scope {
           val cache = ValDefsCache.mlocal
           val selfType: Option[??] = None
           val evConfig: Option[JsoniterConfig] = semiEvalConfig(configExpr)
@@ -953,7 +954,7 @@ trait CodecMacrosImpl
         s"Deriving decoder-only for ${Type[A].prettyPrint} at: ${Environment.currentPosition.prettyPrint}"
       ) {
 
-        MIO.scoped { runSafe =>
+        MIO.scope {
           val cache = ValDefsCache.mlocal
           val selfType: Option[??] = None
           val evConfig: Option[JsoniterConfig] = semiEvalConfig(configExpr)
@@ -1013,7 +1014,7 @@ trait CodecMacrosImpl
         // as a def in the shared ValDefsCache. The returned Scala-level functions generate
         // method-call expressions that are safe to use in any Expr.splice context (no cross-splice
         // staging issues on Scala 3).
-        MIO.scoped { runSafe =>
+        MIO.scope {
           val cache = ValDefsCache.mlocal
           val selfType: Option[??] = Some(Type[A].as_??)
 
@@ -1407,7 +1408,7 @@ trait CodecMacrosImpl
       for {
         _ <- Log.info(s"Forward-declaring encode helper for ${Type[B].prettyPrint}")
         _ <- cache.forwardDeclare(helperKey, defBuilder)
-        _ <- MIO.scoped { runSafe =>
+        _ <- MIO.scope {
           runSafe(cache.buildCachedWith(helperKey, defBuilder) { case (_, (value, writer, config)) =>
             runSafe(helper(value, writer, config))
           })
@@ -1589,7 +1590,7 @@ trait CodecMacrosImpl
       for {
         _ <- Log.info(s"Forward-declaring decode helper for ${Type[B].prettyPrint}")
         _ <- cache.forwardDeclare(helperKey, defBuilder)
-        _ <- MIO.scoped { runSafe =>
+        _ <- MIO.scope {
           runSafe(cache.buildCachedWith(helperKey, defBuilder) { case (_, (reader, config)) =>
             runSafe(helper(reader, config))
           })

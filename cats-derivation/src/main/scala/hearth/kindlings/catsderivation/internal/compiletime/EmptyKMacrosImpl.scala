@@ -1,5 +1,6 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.fp.instances.*
@@ -33,7 +34,7 @@ trait EmptyKMacrosImpl
         orErasedInstance[F, alleycats.EmptyK[F]](ErasedTC.EmptyK, specialisedApplies = fieldsAreConstantOrApplied[F]) {
           CaseClass.parse[F[Any]].toEither match {
             case Right(caseClass) =>
-              MIO.scoped { runSafe =>
+              MIO.scope {
                 val doEmpty: Expr[F[Any]] = runSafe {
                   for {
                     _ <- Environment.loadStandardExtensions().toMIO(allowFailures = false)

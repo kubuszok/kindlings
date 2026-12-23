@@ -1,6 +1,7 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 package rules
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.data.NonEmptyList
 import hearth.fp.effect.*
@@ -30,7 +31,7 @@ trait ShowCaseClassRuleImpl {
               val defBuilder = ValDefBuilder.ofDef1[A, String](s"show_${Type[A].shortName}")
               for {
                 _ <- sctx.cache.forwardDeclare("cached-show-method", defBuilder)
-                _ <- MIO.scoped { runSafe =>
+                _ <- MIO.scope {
                   runSafe(sctx.cache.buildCachedWith("cached-show-method", defBuilder) { case (_, value) =>
                     runSafe(deriveCaseClassShow[A](caseClass, value))
                   })

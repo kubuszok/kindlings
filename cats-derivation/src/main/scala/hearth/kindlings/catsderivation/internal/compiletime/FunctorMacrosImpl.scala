@@ -1,5 +1,6 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.fp.instances.*
@@ -123,9 +124,8 @@ trait FunctorMacrosImpl
 
   @scala.annotation.nowarn("msg=is never used|unused explicit parameter|unused local definition")
   protected def deriveFunctorForCaseClass[F[_]](
-      result: FunctorCaseClassResult[F],
-      runSafe: hearth.fp.DirectStyle.RunSafe[hearth.fp.effect.MIO]
-  )(implicit FCtor: Type.Ctor1[F]): Expr[cats.Functor[F]] = {
+      result: FunctorCaseClassResult[F]
+  )(implicit FCtor: Type.Ctor1[F], scope: hearth.fp.DirectStyleScope[hearth.fp.effect.MIO]): Expr[cats.Functor[F]] = {
     import hearth.kindlings.catsderivation.internal.runtime.CatsDerivationFactories
 
     val hasSelfRecursive = result.selfRecursiveFields.nonEmpty
@@ -198,15 +198,15 @@ trait FunctorMacrosImpl
     Log
       .namedScope(s"Deriving Functor at: ${Environment.currentPosition.prettyPrint}") {
         orErasedInstance[F, cats.Functor[F]](ErasedTC.Functor) {
-          MIO.scoped { runSafe =>
+          MIO.scope {
             val _ = runSafe(Environment.loadStandardExtensions().toMIO(allowFailures = false))
             implicit val AnyType: Type[Any] = FunctorTypes.Any
             val isCaseClass = CaseClass.parse(using FCtor.apply[Any]).toEither.isRight
             if (isCaseClass) {
               val result = runSafe(deriveFunctorRecursively[F])
-              deriveFunctorForCaseClass(result, runSafe)(FCtor)
+              deriveFunctorForCaseClass(result)(FCtor, implicitly)
             } else {
-              runSafe(deriveFunctorForEnum[F](FCtor, runSafe))
+              runSafe(deriveFunctorForEnum[F](FCtor))
             }
           }
         }
@@ -324,9 +324,8 @@ trait FunctorMacrosImpl
 
   @scala.annotation.nowarn("msg=is never used|unused explicit parameter|unused local definition")
   private def deriveFunctorForEnum[F[_]](
-      FCtor: Type.Ctor1[F],
-      runSafe: hearth.fp.DirectStyle.RunSafe[hearth.fp.effect.MIO]
-  ): MIO[Expr[cats.Functor[F]]] = {
+      FCtor: Type.Ctor1[F]
+  )(implicit scope: hearth.fp.DirectStyleScope[hearth.fp.effect.MIO]): MIO[Expr[cats.Functor[F]]] = {
     implicit val AnyType: Type[Any] = FunctorTypes.Any
     implicit val IntType: Type[Int] = FunctorTypes.Int
     implicit val StringType: Type[String] = FunctorTypes.String

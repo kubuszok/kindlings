@@ -1,5 +1,6 @@
 package hearth.kindlings.circederivation.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.fp.syntax.*
@@ -120,7 +121,7 @@ trait DecoderMacrosImpl
       .namedScope(
         s"Deriving decoder for ${Type[A].prettyPrint} at: ${Environment.currentPosition.prettyPrint}"
       ) {
-        MIO.scoped { runSafe =>
+        MIO.scope {
           // The configuration is a val around the whole instance (cached defs and lazy vals included), so cached field
           // decoders can be lazy vals of the instance (created once, not on every decode).
           ValDefs.createVal[Configuration](configExpr).use { configVal =>
@@ -340,7 +341,7 @@ trait DecoderMacrosImpl
 
     Log
       .namedScope(s"Deriving patch decoder for ${Type[A].prettyPrint} at: ${Environment.currentPosition.prettyPrint}") {
-        MIO.scoped { runSafe =>
+        MIO.scope {
           ValDefs.createVal[Configuration](configExpr).use { configVal =>
             val ctx = DecoderCtx.from[A](
               cursor = Expr.quote(null.asInstanceOf[HCursor]), // unused: field decoders bring their own cursors
@@ -531,7 +532,7 @@ trait DecoderMacrosImpl
       .namedScope(
         s"Deriving incomplete decoder for ${Type[F].prettyPrint} at: ${Environment.currentPosition.prettyPrint}"
       ) {
-        MIO.scoped { runSafe =>
+        MIO.scope {
           ValDefs.createVal[Configuration](configExpr).use { configVal =>
             val ctx = DecoderCtx.from[C](
               cursor = Expr.quote(null.asInstanceOf[HCursor]), // unused: field decoders bring their own cursors
@@ -677,7 +678,7 @@ trait DecoderMacrosImpl
 
     Log
       .namedScope(s"Deriving unwrapped decoder for ${Type[A].prettyPrint}") {
-        MIO.scoped { runSafe =>
+        MIO.scope {
           ValDefs.createVal[Configuration](configExpr).use { configVal =>
             val ctx =
               DecoderCtx.from[A](Expr.quote(null.asInstanceOf[HCursor]), configVal, Expr.quote(true), None, evConfig)
@@ -760,7 +761,7 @@ trait DecoderMacrosImpl
       .namedScope(
         s"Deriving decoder for ${Type[A].prettyPrint} at: ${Environment.currentPosition.prettyPrint}"
       ) {
-        MIO.scoped { runSafe =>
+        MIO.scope {
           val fromCtx: (DecoderCtx[A] => Expr[Either[DecodingFailure, A]]) =
             (ctx: DecoderCtx[A]) =>
               runSafe {
@@ -1057,7 +1058,7 @@ trait DecoderMacrosImpl
       for {
         _ <- Log.info(s"Forward-declaring decode helper for ${Type[B].prettyPrint}")
         _ <- cache.forwardDeclare(helperCacheKey[B], defBuilder)
-        _ <- MIO.scoped { runSafe =>
+        _ <- MIO.scope {
           runSafe(cache.buildCachedWith(helperCacheKey[B], defBuilder) { case (_, (cursor, config, failFast)) =>
             runSafe(helper(cursor, config, failFast))
           })

@@ -1,5 +1,6 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.fp.instances.*
@@ -50,9 +51,11 @@ trait ApplicativeMacrosImpl
   }
 
   protected def deriveApplicativeForCaseClass[F[_]](
-      result: ApplicativeCaseClassResult[F],
-      runSafe: hearth.fp.DirectStyle.RunSafe[hearth.fp.effect.MIO]
-  )(implicit FCtor: Type.Ctor1[F]): Expr[cats.Applicative[F]] = {
+      result: ApplicativeCaseClassResult[F]
+  )(implicit
+      FCtor: Type.Ctor1[F],
+      scope: hearth.fp.DirectStyleScope[hearth.fp.effect.MIO]
+  ): Expr[cats.Applicative[F]] = {
     implicit val AnyType: Type[Any] = ApplicativeTypes.Any
     implicit val FAnyType: Type[F[Any]] = FCtor.apply[Any]
     val directFieldSet = result.directFieldSet
@@ -116,12 +119,12 @@ trait ApplicativeMacrosImpl
     Log
       .namedScope(s"Deriving Applicative at: ${Environment.currentPosition.prettyPrint}") {
         orErasedInstance[F, cats.Applicative[F]](ErasedTC.Applicative) {
-          MIO.scoped { runSafe =>
+          MIO.scope {
             runSafe {
               for {
                 _ <- Environment.loadStandardExtensions().toMIO(allowFailures = false)
                 result <- deriveApplicativeRecursively[F]
-              } yield deriveApplicativeForCaseClass(result, runSafe)(FCtor)
+              } yield deriveApplicativeForCaseClass(result)(FCtor, implicitly)
             }
           }
         }

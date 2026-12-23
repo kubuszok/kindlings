@@ -1,6 +1,7 @@
 package hearth.kindlings.catstaglessderivation.internal.compiletime
 package rules
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.std.*
@@ -73,12 +74,12 @@ trait FunctorKEnumRuleImpl { this: FunctorKMacrosImpl & MacroCommons & StdExtens
         case Right(_) =>
           implicit val FKAlgType: Type[cats.tagless.FunctorK[Alg]] = fkctx.functorKAlgType
           for {
-            _ <- MIO.scoped { runSafe =>
+            _ <- MIO.scope {
               runSafe {
                 fkctx.cache.buildCachedWith(
                   "cached-functork-instance",
                   ValDefBuilder.ofLazy[cats.tagless.FunctorK[Alg]](s"functorK_${fkctx.functorKAlgType.shortName}")
-                )(_ => buildFactory[Alg](runSafe))
+                )(_ => buildFactory[Alg])
               }
             }
             result <- FunctorKUseCachedRule[Alg]
@@ -109,9 +110,10 @@ trait FunctorKEnumRuleImpl { this: FunctorKMacrosImpl & MacroCommons & StdExtens
     }
 
     @scala.annotation.nowarn("msg=is never used|unused implicit parameter")
-    private def buildFactory[Alg[_[_]]](
-        runSafe: hearth.fp.DirectStyle.RunSafe[hearth.fp.effect.MIO]
-    )(implicit ctx: FunctorKCtx[Alg]): Expr[cats.tagless.FunctorK[Alg]] = {
+    private def buildFactory[Alg[_[_]]](implicit
+        ctx: FunctorKCtx[Alg],
+        scope: hearth.fp.DirectStyleScope[hearth.fp.effect.MIO]
+    ): Expr[cats.tagless.FunctorK[Alg]] = {
       implicit val AlgCtorK1: Type.CtorK1[Alg] = ctx.algCtorK1
       implicit val FKAlgType: Type[cats.tagless.FunctorK[Alg]] = ctx.functorKAlgType
       Expr.quote {
@@ -143,14 +145,14 @@ trait ContravariantKEnumRuleImpl { this: ContravariantKMacrosImpl & MacroCommons
         case Right(_) =>
           implicit val CKAlgType: Type[cats.tagless.ContravariantK[Alg]] = ckctx.contravariantKAlgType
           for {
-            _ <- MIO.scoped { runSafe =>
+            _ <- MIO.scope {
               runSafe {
                 ckctx.cache.buildCachedWith(
                   "cached-contravariantk-instance",
                   ValDefBuilder.ofLazy[cats.tagless.ContravariantK[Alg]](
                     s"contravariantK_${ckctx.contravariantKAlgType.shortName}"
                   )
-                )(_ => buildFactory[Alg](runSafe))
+                )(_ => buildFactory[Alg])
               }
             }
             result <- ContravariantKUseCachedRule[Alg]
@@ -181,9 +183,10 @@ trait ContravariantKEnumRuleImpl { this: ContravariantKMacrosImpl & MacroCommons
     }
 
     @scala.annotation.nowarn("msg=is never used|unused implicit parameter")
-    private def buildFactory[Alg[_[_]]](
-        runSafe: hearth.fp.DirectStyle.RunSafe[hearth.fp.effect.MIO]
-    )(implicit ctx: ContravariantKCtx[Alg]): Expr[cats.tagless.ContravariantK[Alg]] = {
+    private def buildFactory[Alg[_[_]]](implicit
+        ctx: ContravariantKCtx[Alg],
+        scope: hearth.fp.DirectStyleScope[hearth.fp.effect.MIO]
+    ): Expr[cats.tagless.ContravariantK[Alg]] = {
       implicit val AlgCtorK1: Type.CtorK1[Alg] = ctx.algCtorK1
       implicit val CKAlgType: Type[cats.tagless.ContravariantK[Alg]] = ctx.contravariantKAlgType
       Expr.quote {
@@ -215,12 +218,12 @@ trait InvariantKEnumRuleImpl { this: InvariantKMacrosImpl & MacroCommons & StdEx
         case Right(_) =>
           implicit val IKAlgType: Type[cats.tagless.InvariantK[Alg]] = ikctx.invariantKAlgType
           for {
-            _ <- MIO.scoped { runSafe =>
+            _ <- MIO.scope {
               runSafe {
                 ikctx.cache.buildCachedWith(
                   "cached-invariantk-instance",
                   ValDefBuilder.ofLazy[cats.tagless.InvariantK[Alg]](s"invariantK_${ikctx.invariantKAlgType.shortName}")
-                )(_ => buildFactory[Alg](runSafe))
+                )(_ => buildFactory[Alg])
               }
             }
             result <- InvariantKUseCachedRule[Alg]
@@ -252,9 +255,10 @@ trait InvariantKEnumRuleImpl { this: InvariantKMacrosImpl & MacroCommons & StdEx
     }
 
     @scala.annotation.nowarn("msg=is never used|unused implicit parameter")
-    private def buildFactory[Alg[_[_]]](
-        runSafe: hearth.fp.DirectStyle.RunSafe[hearth.fp.effect.MIO]
-    )(implicit ctx: InvariantKCtx[Alg]): Expr[cats.tagless.InvariantK[Alg]] = {
+    private def buildFactory[Alg[_[_]]](implicit
+        ctx: InvariantKCtx[Alg],
+        scope: hearth.fp.DirectStyleScope[hearth.fp.effect.MIO]
+    ): Expr[cats.tagless.InvariantK[Alg]] = {
       implicit val AlgCtorK1: Type.CtorK1[Alg] = ctx.algCtorK1
       implicit val IKAlgType: Type[cats.tagless.InvariantK[Alg]] = ctx.invariantKAlgType
       Expr.quote {

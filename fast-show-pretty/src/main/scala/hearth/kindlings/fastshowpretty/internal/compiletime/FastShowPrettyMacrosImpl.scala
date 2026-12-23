@@ -1,5 +1,6 @@
 package hearth.kindlings.fastshowpretty.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.std.*
@@ -116,7 +117,7 @@ trait FastShowPrettyMacrosImpl
       .namedScope(
         s"Deriving the value ${Type[A].prettyPrint} for ${Type[Out].prettyPrint} at: ${Environment.currentPosition.prettyPrint}"
       ) {
-        MIO.scoped { runSafe =>
+        MIO.scope {
           val fromCtx: (DerivationCtx[A] => Expr[StringBuilder]) = (ctx: DerivationCtx[A]) =>
             runSafe {
               for {
@@ -244,7 +245,7 @@ trait FastShowPrettyMacrosImpl
       for {
         _ <- Log.info(s"Forward-declaring render helper for ${Type[B].prettyPrint}")
         _ <- cache.forwardDeclare("cached-render-method", defBuilder)
-        _ <- MIO.scoped { runSafe =>
+        _ <- MIO.scope {
           runSafe(cache.buildCachedWith("cached-render-method", defBuilder) { case (_, (sb, config, level, value)) =>
             runSafe(helper(sb, config, level, value))
           })

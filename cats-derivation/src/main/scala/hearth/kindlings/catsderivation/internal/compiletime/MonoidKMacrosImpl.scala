@@ -1,5 +1,6 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.fp.instances.*
@@ -34,7 +35,7 @@ trait MonoidKMacrosImpl
         orErasedInstance[F, cats.MonoidK[F]](ErasedTC.MonoidK, specialisedApplies = fieldsAreConstantOrApplied[F]) {
           CaseClass.parse[F[Any]].toEither match {
             case Right(caseClass) =>
-              MIO.scoped { runSafe =>
+              MIO.scope {
                 // Load standard extensions exactly once for this derivation, before deriving
                 // either the empty or the combineK body (issue kubuszok/kindlings#65).
                 val _ = runSafe {

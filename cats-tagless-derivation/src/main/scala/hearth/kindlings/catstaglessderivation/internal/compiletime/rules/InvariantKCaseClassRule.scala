@@ -1,6 +1,7 @@
 package hearth.kindlings.catstaglessderivation.internal.compiletime
 package rules
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.std.*
@@ -20,9 +21,9 @@ trait InvariantKCaseClassRuleImpl {
         case Right(_) =>
           implicit val IKAlgType: Type[cats.tagless.InvariantK[Alg]] = ikctx.invariantKAlgType
           for {
-            _ <- MIO.scoped { runSafe =>
+            _ <- MIO.scope {
               val instanceExpr: Expr[cats.tagless.InvariantK[Alg]] =
-                buildInvariantKFactoryExpr[Alg](runSafe)
+                buildInvariantKFactoryExpr[Alg]
               runSafe {
                 ikctx.cache.buildCachedWith(
                   "cached-invariantk-instance",
@@ -41,9 +42,10 @@ trait InvariantKCaseClassRuleImpl {
   }
 
   @scala.annotation.nowarn("msg=is never used|unused implicit parameter")
-  private def buildInvariantKFactoryExpr[Alg[_[_]]](
-      runSafe: hearth.fp.DirectStyle.RunSafe[hearth.fp.effect.MIO]
-  )(implicit ctx: InvariantKCtx[Alg]): Expr[cats.tagless.InvariantK[Alg]] = {
+  private def buildInvariantKFactoryExpr[Alg[_[_]]](implicit
+      ctx: InvariantKCtx[Alg],
+      scope: hearth.fp.DirectStyleScope[hearth.fp.effect.MIO]
+  ): Expr[cats.tagless.InvariantK[Alg]] = {
     implicit val AlgCtorK1: Type.CtorK1[Alg] = ctx.algCtorK1
     implicit val IKAlgType: Type[cats.tagless.InvariantK[Alg]] = ctx.invariantKAlgType
     Expr.quote {

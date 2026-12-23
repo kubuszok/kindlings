@@ -1,5 +1,6 @@
 package hearth.kindlings.scalacheckderivation.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.std.*
@@ -42,7 +43,7 @@ trait CogenMacrosImpl
 
     Log
       .namedScope(s"Deriving $macroName[${Type[A].prettyPrint}] at: ${Environment.currentPosition.prettyPrint}") {
-        MIO.scoped { runSafe =>
+        MIO.scope {
           val selfType: Option[??] = Some(Type[A].as_??)
           val ctx = CogenCtx.from[A](derivedType = selfType)
           val derived = runSafe {

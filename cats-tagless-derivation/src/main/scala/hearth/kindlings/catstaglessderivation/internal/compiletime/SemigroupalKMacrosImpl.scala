@@ -1,5 +1,6 @@
 package hearth.kindlings.catstaglessderivation.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.std.*
@@ -98,7 +99,7 @@ trait SemigroupalKMacrosImpl
 
     Log
       .namedScope(s"Deriving SemigroupalK at: ${Environment.currentPosition.prettyPrint}") {
-        MIO.scoped { runSafe =>
+        MIO.scope {
           val fromCtx: SemigroupalKCtx[Alg] => Expr[cats.tagless.SemigroupalK[Alg]] =
             (ctx: SemigroupalKCtx[Alg]) =>
               runSafe {

@@ -1,6 +1,7 @@
 package hearth.kindlings.sconfigderivation.internal.compiletime
 package rules
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.data.NonEmptyList
 import hearth.fp.effect.*
@@ -303,7 +304,7 @@ trait ReaderHandleAsCaseClassRuleImpl {
               // (`ProductHint.bottom`). Each field is read by its own local def and its failure merged as it is read;
               // the value is constructed when there is none (see FlatFieldsConstruct).
               expectedKeysMIO.flatMap { expectedKeysExpr =>
-                MIO.scoped { runSafe =>
+                MIO.scope {
                   def readAll(objExpr: Expr[ConfigObject]): Expr[Either[ConfigDecodingError, A]] =
                     constructAccumulating[Either[ConfigDecodingError, Any], ConfigDecodingError, A, Either[
                       ConfigDecodingError,

@@ -1,6 +1,7 @@
 package hearth.kindlings.jsoniterderivation.internal.compiletime
 package rules
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.std.*
@@ -46,7 +47,7 @@ trait EncoderHandleAsEnumRuleImpl {
           else
             for {
               _ <- ectx.cache.forwardDeclare(cacheKey, defBuilder)
-              _ <- MIO.scoped { runSafe =>
+              _ <- MIO.scope {
                 runSafe(ectx.cache.buildCachedWith(cacheKey, defBuilder) { case (_, (leaf, writer, config)) =>
                   runSafe(
                     EncoderHandleAsCaseClassRule.encodeCaseClassFieldsOnly[Leaf](caseClass, viaSealedParent = true)(

@@ -1,5 +1,6 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.fp.instances.*
@@ -37,7 +38,7 @@ trait SemigroupKMacrosImpl
         ) {
           CaseClass.parse[F[Any]].toEither match {
             case Right(caseClass) =>
-              MIO.scoped { runSafe =>
+              MIO.scope {
                 val doCombineK: (Expr[F[Any]], Expr[F[Any]]) => Expr[F[Any]] = (xExpr, yExpr) =>
                   runSafe {
                     for {

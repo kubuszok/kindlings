@@ -1,5 +1,6 @@
 package hearth.kindlings.diffderivation.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.std.*
@@ -259,7 +260,7 @@ trait DiffMacrosImpl
             val defBuilder = ValDefBuilder.ofDef1[A, DiffResult](s"snapshot_${Type[A].shortName}")
             for {
               _ <- sctx.cache.forwardDeclare("cached-snapshot-method", defBuilder)
-              _ <- MIO.scoped { runSafe =>
+              _ <- MIO.scope {
                 runSafe(sctx.cache.buildCachedWith("cached-snapshot-method", defBuilder) { case (_, value) =>
                   runSafe(deriveSnapshotCaseClass[A](caseClass, value))
                 })
@@ -335,7 +336,7 @@ trait DiffMacrosImpl
             val defBuilder = ValDefBuilder.ofDef1[A, DiffResult](s"snapshot_${Type[A].shortName}")
             for {
               _ <- sctx.cache.forwardDeclare("cached-snapshot-method", defBuilder)
-              _ <- MIO.scoped { runSafe =>
+              _ <- MIO.scope {
                 runSafe(sctx.cache.buildCachedWith("cached-snapshot-method", defBuilder) { case (_, value) =>
                   runSafe(deriveSnapshotEnum[A](enumm, value))
                 })
@@ -421,12 +422,12 @@ trait DiffMacrosImpl
             val derivation: MIO[Option[Expr[Diff[Inner]]]] = for {
               _ <- cache.forwardDeclare(diffKey, diffDefBuilder)
               _ <- cache.forwardDeclare(snapKey, snapDefBuilder)
-              _ <- MIO.scoped { runSafe =>
+              _ <- MIO.scope {
                 runSafe(cache.buildCachedWith(diffKey, diffDefBuilder) { case (_, (l, r)) =>
                   runSafe(deriveDiffRecursively[Inner](using DiffCtx[Inner](Type[Inner], l, r, cache, derivedType)))
                 })
               }
-              _ <- MIO.scoped { runSafe =>
+              _ <- MIO.scope {
                 runSafe(cache.buildCachedWith(snapKey, snapDefBuilder) { case (_, v) =>
                   runSafe(
                     deriveSnapshotRecursively[Inner](using SnapshotCtx[Inner](Type[Inner], v, cache, derivedType))
@@ -524,7 +525,7 @@ trait DiffMacrosImpl
 
     Log
       .namedScope(s"Deriving $macroName[${Type[A].prettyPrint}] at: ${Environment.currentPosition.prettyPrint}") {
-        MIO.scoped { runSafe =>
+        MIO.scope {
           val sharedCache = ValDefsCache.mlocal
 
           val placeholderLeft: Expr[A] = Expr.quote(null.asInstanceOf[A])
@@ -555,9 +556,9 @@ trait DiffMacrosImpl
               val key = s"entry-diff:${Type[A].plainPrint}"
               val builder = ValDefBuilder.ofDef2[A, A, DiffResult](s"diff_${Type[A].shortName}")
               runSafe {
-                MIO.scoped { rs =>
-                  rs(sharedCache.buildCachedWith(key, builder) { case (_, (l, r)) =>
-                    rs(deriveDiffRecursively[A](using DiffCtx[A](Type[A], l, r, sharedCache, selfType)))
+                MIO.scope {
+                  runSafe(sharedCache.buildCachedWith(key, builder) { case (_, (l, r)) =>
+                    runSafe(deriveDiffRecursively[A](using DiffCtx[A](Type[A], l, r, sharedCache, selfType)))
                   })
                 }
               }
@@ -571,9 +572,9 @@ trait DiffMacrosImpl
               val key = s"entry-snap:${Type[A].plainPrint}"
               val builder = ValDefBuilder.ofDef1[A, DiffResult](s"snapshot_${Type[A].shortName}")
               runSafe {
-                MIO.scoped { rs =>
-                  rs(sharedCache.buildCachedWith(key, builder) { case (_, v) =>
-                    rs(deriveSnapshotRecursively[A](using SnapshotCtx[A](Type[A], v, sharedCache, selfType)))
+                MIO.scope {
+                  runSafe(sharedCache.buildCachedWith(key, builder) { case (_, v) =>
+                    runSafe(deriveSnapshotRecursively[A](using SnapshotCtx[A](Type[A], v, sharedCache, selfType)))
                   })
                 }
               }

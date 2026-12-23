@@ -1,6 +1,7 @@
 package hearth.kindlings.catstaglessderivation.internal.compiletime
 package rules
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.std.*
@@ -19,14 +20,14 @@ trait SemigroupalKTraitRuleImpl {
         case Right(_) =>
           implicit val SKAlgType: Type[cats.tagless.SemigroupalK[Alg]] = skctx.semigroupalKAlgType
           for {
-            _ <- MIO.scoped { runSafe =>
+            _ <- MIO.scope {
               runSafe {
                 skctx.cache.buildCachedWith(
                   "cached-semigroupalk-instance",
                   ValDefBuilder.ofLazy[cats.tagless.SemigroupalK[Alg]](
                     s"semigroupalK_${skctx.semigroupalKAlgType.shortName}"
                   )
-                )(_ => buildSemigroupalKTraitExpr[Alg](runSafe))
+                )(_ => buildSemigroupalKTraitExpr[Alg])
               }
             }
             result <- SemigroupalKUseCachedRule[Alg]
@@ -38,9 +39,10 @@ trait SemigroupalKTraitRuleImpl {
   }
 
   @scala.annotation.nowarn("msg=is never used|unused implicit parameter")
-  private def buildSemigroupalKTraitExpr[Alg[_[_]]](
-      runSafe: hearth.fp.DirectStyle.RunSafe[hearth.fp.effect.MIO]
-  )(implicit ctx: SemigroupalKCtx[Alg]): Expr[cats.tagless.SemigroupalK[Alg]] = {
+  private def buildSemigroupalKTraitExpr[Alg[_[_]]](implicit
+      ctx: SemigroupalKCtx[Alg],
+      scope: hearth.fp.DirectStyleScope[hearth.fp.effect.MIO]
+  ): Expr[cats.tagless.SemigroupalK[Alg]] = {
     implicit val AlgCtorK1: Type.CtorK1[Alg] = ctx.algCtorK1
     implicit val SKAlgType: Type[cats.tagless.SemigroupalK[Alg]] = ctx.semigroupalKAlgType
     Expr.quote {

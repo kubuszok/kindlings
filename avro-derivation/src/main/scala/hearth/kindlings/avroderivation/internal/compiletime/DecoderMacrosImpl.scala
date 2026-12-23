@@ -1,5 +1,6 @@
 package hearth.kindlings.avroderivation.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.std.*
@@ -90,7 +91,7 @@ trait DecoderMacrosImpl
       .namedScope(
         s"Deriving decoder for ${Type[A].prettyPrint} at: ${Environment.currentPosition.prettyPrint}"
       ) {
-        MIO.scoped { runSafe =>
+        MIO.scope {
           // Everything is derived here, once: the schema, the instance's config and the decode body become lazy vals
           // and defs of the instance (`toValDefs.use` around the whole instance), so a decode call only runs the body.
           val cache = ValDefsCache.mlocal
@@ -124,9 +125,9 @@ trait DecoderMacrosImpl
           val decodeFn: (Expr[Any], Expr[AvroConfig]) => Expr[A] = runSafe {
             for {
               _ <- ensureStandardExtensionsLoaded()
-              _ <- MIO.scoped { rs =>
-                rs(cache.buildCachedWith("codec-decode-body", defBuilder) { case (_, (v, c)) =>
-                  rs(
+              _ <- MIO.scope {
+                runSafe(cache.buildCachedWith("codec-decode-body", defBuilder) { case (_, (v, c)) =>
+                  runSafe(
                     deriveDecoderRecursively[A](using
                       instanceCtx.copy(
                         avroValue = v,
@@ -200,7 +201,7 @@ trait DecoderMacrosImpl
       .namedScope(
         s"Deriving decoder for ${Type[A].prettyPrint} at: ${Environment.currentPosition.prettyPrint}"
       ) {
-        MIO.scoped { runSafe =>
+        MIO.scope {
           val fromCtx: (DecoderCtx[A] => Expr[A]) = (ctx: DecoderCtx[A]) =>
             runSafe {
               for {
@@ -340,7 +341,7 @@ trait DecoderMacrosImpl
       for {
         _ <- Log.info(s"Forward-declaring decode helper for ${Type[B].prettyPrint}")
         _ <- cache.forwardDeclare(cacheKey, defBuilder)
-        _ <- MIO.scoped { runSafe =>
+        _ <- MIO.scope {
           runSafe(cache.buildCachedWith(cacheKey, defBuilder) { case (_, (value, config)) =>
             runSafe(helper(value, config))
           })

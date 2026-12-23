@@ -1,5 +1,6 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.std.*
@@ -44,7 +45,7 @@ trait EmptyMacrosImpl
 
     Log
       .namedScope(s"Deriving Empty[${Type[A].prettyPrint}] at: ${Environment.currentPosition.prettyPrint}") {
-        MIO.scoped { runSafe =>
+        MIO.scope {
           runSafe {
             val ctx = EmptyCtx.from[A](selfType)
             for {

@@ -1,5 +1,6 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.std.*
@@ -30,12 +31,12 @@ trait BifoldableMacrosImpl extends CatsDerivationTimeout with CatsDerivationErro
         else {
           implicit val AnyType0: Type[Any] = BifoldableTypes.Any
           val isCaseClass = CaseClass.parse(using FCtor.apply[Any, Any]).toEither.isRight
-          if (!isCaseClass) MIO.scoped { runSafe =>
+          if (!isCaseClass) MIO.scope {
             val _ = runSafe(Environment.loadStandardExtensions().toMIO(allowFailures = false))
-            runSafe(deriveBifoldableForEnum[F](FCtor, runSafe))
+            runSafe(deriveBifoldableForEnum[F](FCtor))
           }
           else
-            MIO.scoped { runSafe =>
+            MIO.scope {
               implicit val IntType: Type[Int] = BifoldableTypes.Int
               implicit val StringType: Type[String] = BifoldableTypes.String
 
@@ -184,9 +185,8 @@ trait BifoldableMacrosImpl extends CatsDerivationTimeout with CatsDerivationErro
     "msg=is never used|unused explicit parameter|unused local definition|unused implicit parameter"
   )
   private def deriveBifoldableForEnum[F[_, _]](
-      FCtor: Type.Ctor2[F],
-      runSafe: hearth.fp.DirectStyle.RunSafe[hearth.fp.effect.MIO]
-  ): MIO[Expr[cats.Bifoldable[F]]] = {
+      FCtor: Type.Ctor2[F]
+  )(implicit scope: hearth.fp.DirectStyleScope[hearth.fp.effect.MIO]): MIO[Expr[cats.Bifoldable[F]]] = {
     implicit val AnyType: Type[Any] = BifoldableTypes.Any
     implicit val IntType: Type[Int] = BifoldableTypes.Int
     implicit val StringType: Type[String] = BifoldableTypes.String

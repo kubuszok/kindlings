@@ -1,6 +1,7 @@
 package hearth.kindlings.catstaglessderivation.internal.compiletime
 package rules
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.std.*
@@ -19,8 +20,8 @@ trait FunctorKCaseClassRuleImpl {
         case Right(_) =>
           implicit val FKAlgType: Type[cats.tagless.FunctorK[Alg]] = fkctx.functorKAlgType
           for {
-            _ <- MIO.scoped { runSafe =>
-              val instanceExpr = buildFunctorKFactoryExpr[Alg](runSafe)
+            _ <- MIO.scope {
+              val instanceExpr = buildFunctorKFactoryExpr[Alg]
               runSafe {
                 fkctx.cache.buildCachedWith(
                   "cached-functork-instance",
@@ -39,9 +40,10 @@ trait FunctorKCaseClassRuleImpl {
   }
 
   @scala.annotation.nowarn("msg=is never used|unused implicit parameter")
-  private def buildFunctorKFactoryExpr[Alg[_[_]]](
-      runSafe: hearth.fp.DirectStyle.RunSafe[hearth.fp.effect.MIO]
-  )(implicit ctx: FunctorKCtx[Alg]): Expr[cats.tagless.FunctorK[Alg]] = {
+  private def buildFunctorKFactoryExpr[Alg[_[_]]](implicit
+      ctx: FunctorKCtx[Alg],
+      scope: hearth.fp.DirectStyleScope[hearth.fp.effect.MIO]
+  ): Expr[cats.tagless.FunctorK[Alg]] = {
     implicit val AlgCtorK1: Type.CtorK1[Alg] = ctx.algCtorK1
     implicit val FKAlgType: Type[cats.tagless.FunctorK[Alg]] = ctx.functorKAlgType
     Expr.quote {

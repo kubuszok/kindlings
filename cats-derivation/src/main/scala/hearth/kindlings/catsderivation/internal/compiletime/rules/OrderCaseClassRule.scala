@@ -1,6 +1,7 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 package rules
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.data.NonEmptyList
 import hearth.fp.effect.*
@@ -18,7 +19,7 @@ trait OrderCaseClassRuleImpl {
           val defBuilder = ValDefBuilder.ofDef2[A, A, Int](s"compare_${Type[A].shortName}")
           for {
             _ <- octx.cache.forwardDeclare("cached-order-method", defBuilder)
-            _ <- MIO.scoped { runSafe =>
+            _ <- MIO.scope {
               runSafe(octx.cache.buildCachedWith("cached-order-method", defBuilder) { case (_, (x, y)) =>
                 runSafe(deriveCaseClassOrder[A](caseClass, x, y))
               })

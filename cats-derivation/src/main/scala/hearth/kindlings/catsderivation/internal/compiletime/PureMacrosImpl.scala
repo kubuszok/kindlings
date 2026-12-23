@@ -1,5 +1,6 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.fp.instances.*
@@ -33,7 +34,7 @@ trait PureMacrosImpl extends CatsDerivationTimeout with CatsDerivationErrorSuppo
     Log
       .namedScope(s"Deriving Pure at: ${Environment.currentPosition.prettyPrint}") {
         orErasedInstance[F, alleycats.Pure[F]](ErasedTC.Pure) {
-          MIO.scoped { runSafe =>
+          MIO.scope {
             implicit val IntType: Type[Int] = PureTypes.Int
             implicit val StringType: Type[String] = PureTypes.String
 

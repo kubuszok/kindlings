@@ -1,5 +1,6 @@
 package hearth.kindlings.circederivation.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.std.*
@@ -244,7 +245,7 @@ trait EncoderMacrosImpl
       provideCtxAndAdapt: (EncoderCtx[A] => Expr[Json]) => Expr[Out]
   ): Expr[Out] =
     runEncoderEntrypoint[A, Out](macroName) {
-      MIO.scoped { runSafe =>
+      MIO.scope {
         val fromCtx: (EncoderCtx[A] => Expr[Json]) = (ctx: EncoderCtx[A]) =>
           runSafe {
             for {
@@ -273,7 +274,7 @@ trait EncoderMacrosImpl
   ): Expr[Out] = {
     implicit val ConfigT: Type[Configuration] = Types.Configuration
     runEncoderEntrypoint[A, Out](macroName) {
-      MIO.scoped { runSafe =>
+      MIO.scope {
         ValDefs.createVal[Configuration](configExpr).use { configVal =>
           // the value is a placeholder: the encoding is derived into a cached def, called with the instance's argument
           val ctx = EncoderCtx.from[A](Expr.quote(null.asInstanceOf[A]), configVal, derivedType, evConfig)
@@ -456,7 +457,7 @@ trait EncoderMacrosImpl
       for {
         _ <- Log.info(s"Forward-declaring encode helper for ${Type[B].prettyPrint}")
         _ <- cache.forwardDeclare("cached-encode-method", defBuilder)
-        _ <- MIO.scoped { runSafe =>
+        _ <- MIO.scope {
           runSafe(cache.buildCachedWith("cached-encode-method", defBuilder) { case (_, (value, config)) =>
             runSafe(helper(value, config))
           })

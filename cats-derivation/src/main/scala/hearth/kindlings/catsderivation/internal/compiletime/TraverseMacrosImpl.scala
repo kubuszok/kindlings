@@ -1,5 +1,6 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.fp.instances.*
@@ -80,7 +81,7 @@ trait TraverseMacrosImpl extends CatsDerivationTimeout with CatsDerivationErrorS
         orErasedInstance[F, cats.Traverse[F]](ErasedTC.Traverse) {
           CaseClass.parse[F[Any]].toEither match {
             case Right(caseClass) =>
-              MIO.scoped { runSafe =>
+              MIO.scope {
                 implicit val IntType: Type[Int] = TraverseTypes.Int
                 implicit val StringType: Type[String] = TraverseTypes.String
 
@@ -237,9 +238,9 @@ trait TraverseMacrosImpl extends CatsDerivationTimeout with CatsDerivationErrorS
                     )
                   )
                 case Right(enumm) =>
-                  MIO.scoped { runSafe =>
+                  MIO.scope {
                     val _ = runSafe(Environment.loadStandardExtensions().toMIO(allowFailures = false))
-                    runSafe(deriveTraverseForEnum[F](FCtor, enumm, runSafe))
+                    runSafe(deriveTraverseForEnum[F](FCtor, enumm))
                   }
               }
           }
@@ -454,9 +455,8 @@ trait TraverseMacrosImpl extends CatsDerivationTimeout with CatsDerivationErrorS
   )
   private def deriveTraverseForEnum[F[_]](
       FCtor: Type.Ctor1[F],
-      enumm: Enum[F[Any]],
-      runSafe: hearth.fp.DirectStyle.RunSafe[hearth.fp.effect.MIO]
-  ): MIO[Expr[cats.Traverse[F]]] = {
+      enumm: Enum[F[Any]]
+  )(implicit scope: hearth.fp.DirectStyleScope[hearth.fp.effect.MIO]): MIO[Expr[cats.Traverse[F]]] = {
     implicit val AnyType: Type[Any] = TraverseTypes.Any
     implicit val IntType: Type[Int] = TraverseTypes.Int
     implicit val StringType: Type[String] = TraverseTypes.String

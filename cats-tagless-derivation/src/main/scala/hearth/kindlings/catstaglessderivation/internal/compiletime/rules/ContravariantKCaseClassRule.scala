@@ -1,6 +1,7 @@
 package hearth.kindlings.catstaglessderivation.internal.compiletime
 package rules
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.std.*
@@ -19,8 +20,8 @@ trait ContravariantKCaseClassRuleImpl {
         case Right(_) =>
           implicit val CKAlgType: Type[cats.tagless.ContravariantK[Alg]] = ckctx.contravariantKAlgType
           for {
-            _ <- MIO.scoped { runSafe =>
-              val instanceExpr = buildContravariantKFactoryExpr[Alg](runSafe)
+            _ <- MIO.scope {
+              val instanceExpr = buildContravariantKFactoryExpr[Alg]
               runSafe {
                 ckctx.cache.buildCachedWith(
                   "cached-contravariantk-instance",
@@ -39,9 +40,10 @@ trait ContravariantKCaseClassRuleImpl {
   }
 
   @scala.annotation.nowarn("msg=is never used|unused implicit parameter")
-  private def buildContravariantKFactoryExpr[Alg[_[_]]](
-      runSafe: hearth.fp.DirectStyle.RunSafe[hearth.fp.effect.MIO]
-  )(implicit ctx: ContravariantKCtx[Alg]): Expr[cats.tagless.ContravariantK[Alg]] = {
+  private def buildContravariantKFactoryExpr[Alg[_[_]]](implicit
+      ctx: ContravariantKCtx[Alg],
+      scope: hearth.fp.DirectStyleScope[hearth.fp.effect.MIO]
+  ): Expr[cats.tagless.ContravariantK[Alg]] = {
     implicit val AlgCtorK1: Type.CtorK1[Alg] = ctx.algCtorK1
     implicit val CKAlgType: Type[cats.tagless.ContravariantK[Alg]] = ctx.contravariantKAlgType
     Expr.quote {

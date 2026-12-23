@@ -1,5 +1,6 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.fp.instances.*
@@ -35,7 +36,7 @@ trait BitraverseMacrosImpl extends CatsDerivationTimeout with CatsDerivationErro
         else {
           CaseClass.parse[F[Any, Any]].toEither match {
             case Right(caseClass) =>
-              MIO.scoped { runSafe =>
+              MIO.scope {
                 implicit val IntType: Type[Int] = BitraverseTypes.Int
                 implicit val StringType: Type[String] = BitraverseTypes.String
 
@@ -265,9 +266,9 @@ trait BitraverseMacrosImpl extends CatsDerivationTimeout with CatsDerivationErro
                     )
                   )
                 case Right(enumm) =>
-                  MIO.scoped { runSafe =>
+                  MIO.scope {
                     val _ = runSafe(Environment.loadStandardExtensions().toMIO(allowFailures = false))
-                    runSafe(deriveBitraverseForEnum[F](FCtor, enumm, runSafe))
+                    runSafe(deriveBitraverseForEnum[F](FCtor, enumm))
                   }
               }
           }
@@ -360,9 +361,8 @@ trait BitraverseMacrosImpl extends CatsDerivationTimeout with CatsDerivationErro
   )
   private def deriveBitraverseForEnum[F[_, _]](
       FCtor: Type.Ctor2[F],
-      enumm: Enum[F[Any, Any]],
-      runSafe: hearth.fp.DirectStyle.RunSafe[hearth.fp.effect.MIO]
-  ): MIO[Expr[cats.Bitraverse[F]]] = {
+      enumm: Enum[F[Any, Any]]
+  )(implicit scope: hearth.fp.DirectStyleScope[hearth.fp.effect.MIO]): MIO[Expr[cats.Bitraverse[F]]] = {
     implicit val AnyType: Type[Any] = BitraverseTypes.Any
     implicit val IntType: Type[Int] = BitraverseTypes.Int
     implicit val StringType: Type[String] = BitraverseTypes.String

@@ -1,5 +1,6 @@
 package hearth.kindlings.tapirschemaderivation.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.std.*
@@ -129,7 +130,7 @@ trait SchemaMacrosImpl
       .namedScope(
         s"Deriving tapir Schema for ${Type[A].prettyPrint} at: ${Environment.currentPosition.prettyPrint}"
       ) {
-        MIO.scoped { runSafe =>
+        MIO.scope {
           val fromCtx: () => Expr[Schema[A]] = () => {
             val cache: MLocal[ValDefsCache] = ValDefsCache.mlocal
             val inProgress: MLocal[Set[String]] =

@@ -1,5 +1,6 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.fp.instances.*
@@ -43,7 +44,7 @@ trait NonEmptyAlternativeMacrosImpl
     Log
       .namedScope(s"Deriving NonEmptyAlternative at: ${Environment.currentPosition.prettyPrint}") {
         orErasedInstance[F, cats.NonEmptyAlternative[F]](ErasedTC.NonEmptyAlternative) {
-          MIO.scoped { runSafe =>
+          MIO.scope {
             implicit val IntType: Type[Int] = NEATypes.Int
             implicit val StringType: Type[String] = NEATypes.String
 

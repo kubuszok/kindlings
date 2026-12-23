@@ -1,5 +1,6 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.std.*
@@ -551,7 +552,7 @@ trait ErasedHktSupport
   }
 
   /** Builds the [[Plan]]s of one expansion. */
-  final private class Planner(runSafe: hearth.fp.DirectStyle.RunSafe[MIO]) {
+  final private class Planner(implicit scope: hearth.fp.DirectStyleScope[MIO]) {
 
     private var nextId: Int = 0
     private var inProgress: List[(ErasedTC, Lam, Int)] = Nil
@@ -1105,8 +1106,8 @@ trait ErasedHktSupport
     implicit val IntType: Type[Int] = ErasedIntType
     implicit val RegistryType: Type[hearth.kindlings.catsderivation.internal.runtime.HktGenericRuntime.Registry] =
       ErasedRegistryType
-    MIO.scoped { runSafe =>
-      val planner = new Planner(runSafe)
+    MIO.scope {
+      val planner = new Planner
       val lam = lamOf(FCtor)
       planner.plan(tc, lam, isTop = true) match {
         case Right(plan) =>

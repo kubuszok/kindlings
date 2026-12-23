@@ -1,6 +1,7 @@
 package hearth.kindlings.catstaglessderivation.internal.compiletime
 package rules
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.std.*
@@ -19,14 +20,14 @@ trait FunctorKTraitRuleImpl {
         case Right(_) =>
           implicit val FKAlgType: Type[cats.tagless.FunctorK[Alg]] = fkctx.functorKAlgType
           for {
-            _ <- MIO.scoped { runSafe =>
+            _ <- MIO.scope {
               runSafe {
                 fkctx.cache.buildCachedWith(
                   "cached-functork-instance",
                   ValDefBuilder.ofLazy[cats.tagless.FunctorK[Alg]](
                     s"functorK_${fkctx.functorKAlgType.shortName}"
                   )
-                )(_ => buildFunctorKTraitExpr[Alg](runSafe))
+                )(_ => buildFunctorKTraitExpr[Alg])
               }
             }
             result <- FunctorKUseCachedRule[Alg]
@@ -38,9 +39,10 @@ trait FunctorKTraitRuleImpl {
   }
 
   @scala.annotation.nowarn("msg=is never used|unused implicit parameter")
-  private def buildFunctorKTraitExpr[Alg[_[_]]](
-      runSafe: hearth.fp.DirectStyle.RunSafe[hearth.fp.effect.MIO]
-  )(implicit ctx: FunctorKCtx[Alg]): Expr[cats.tagless.FunctorK[Alg]] = {
+  private def buildFunctorKTraitExpr[Alg[_[_]]](implicit
+      ctx: FunctorKCtx[Alg],
+      scope: hearth.fp.DirectStyleScope[hearth.fp.effect.MIO]
+  ): Expr[cats.tagless.FunctorK[Alg]] = {
     implicit val AlgCtorK1: Type.CtorK1[Alg] = ctx.algCtorK1
     implicit val FKAlgType: Type[cats.tagless.FunctorK[Alg]] = ctx.functorKAlgType
     Expr.quote {

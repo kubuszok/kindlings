@@ -1,5 +1,6 @@
 package hearth.kindlings.scalacheckderivation.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.std.*
@@ -44,7 +45,7 @@ trait ShrinkMacrosImpl
 
     Log
       .namedScope(s"Deriving $macroName[${Type[A].prettyPrint}] at: ${Environment.currentPosition.prettyPrint}") {
-        MIO.scoped { runSafe =>
+        MIO.scope {
           val selfType: Option[??] = Some(Type[A].as_??)
 
           // Step 1: Run derivation once to populate cache

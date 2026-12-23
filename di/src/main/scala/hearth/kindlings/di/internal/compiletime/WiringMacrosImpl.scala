@@ -1,6 +1,7 @@
 package hearth.kindlings.di
 package internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.DirectStyle
 import hearth.kindlings.macros.compiletime.{NodeKind, Storage, WiringGraph}
@@ -88,9 +89,9 @@ private[di] trait WiringMacrosImpl
     val result = applyMethods.sortBy(m => -m.totalParameters.flatten.size).headOption match {
       case None         => Left(s"The factory passed to wireWith has no accessible apply method.")
       case Some(applyM) =>
-        DirectStyle[Either[String, *]].scoped { runSafe =>
+        DirectStyle.scope[Either[String, *]] {
           val applied = applyM.apply(factory.asInstanceOf[Expr[applyM.Instance]])
-          val arguments = resolveArguments(applied, scopes, recursive = false, runSafe, Nil)
+          val arguments = resolveArguments(applied, scopes, recursive = false, Nil)
           upcastResult[RES](runSafe(applyArguments(applied, arguments)))
         }
     }
@@ -472,9 +473,9 @@ private[di] trait WiringMacrosImpl
     wiringConstructor[A] match {
       case None       => Left(NoPublicCtor(s"No public primary constructor found for [${Type.prettyPrint[A]}]"))
       case Some(ctor) =>
-        DirectStyle[Either[String, *]]
-          .scoped { runSafe =>
-            val arguments = resolveArguments(ctor, scopes, recursive, runSafe, breadcrumb)
+        DirectStyle
+          .scope[Either[String, *]] {
+            val arguments = resolveArguments(ctor, scopes, recursive, breadcrumb)
             upcastResult[A](runSafe(applyArguments(ctor, arguments)))
           }
           .left
@@ -499,8 +500,8 @@ private[di] trait WiringMacrosImpl
           case Nil =>
             Left(s"Companion object for [${Type.prettyPrint[A]}] has no apply methods constructing target type.")
           case single :: Nil =>
-            DirectStyle[Either[String, *]].scoped { runSafe =>
-              val arguments = resolveArguments(single, scopes, recursive, runSafe, breadcrumb)
+            DirectStyle.scope[Either[String, *]] {
+              val arguments = resolveArguments(single, scopes, recursive, breadcrumb)
               val applied = single.apply(companion.asInstanceOf[Expr[single.Instance]])
               upcastResult[A](runSafe(applyArguments(applied, arguments)))
             }
@@ -528,9 +529,8 @@ private[di] trait WiringMacrosImpl
       method: Method,
       scopes: List[List[Candidate]],
       recursive: Boolean,
-      runSafe: DirectStyle.RunSafe[Either[String, *]],
       breadcrumb: List[??]
-  ): Map[String, Expr_??] =
+  )(implicit scope: hearth.fp.DirectStyleScope[Either[String, *]]): Map[String, Expr_??] =
     method.totalParameters.toList.flatMap { clause =>
       // A clause is implicit (`implicit`/`using`) when all its parameters are; a parameter flagged `implicit` in an
       // ordinary clause (`class S(val a: A, implicit val b: B)`) is an implicit MEMBER, wired from scope like the
@@ -581,97 +581,99 @@ private[di] trait WiringMacrosImpl
     val graphNodes = scala.collection.mutable.LinkedHashMap.empty[String, WiringGraph.RawNode]
     val rootKey: String = keys(Type[A].as_??)
 
-    val block: Expr[A] = DirectStyle[ValDefs].scoped { runSafe =>
-      val memo = scala.collection.mutable.LinkedHashMap.empty[String, Expr_??]
+    val block: Expr[A] = DirectStyle
+      .scope[ValDefs] {
+        val memo = scala.collection.mutable.LinkedHashMap.empty[String, Expr_??]
 
-      def valNode[T: Type](built: Expr_??): Expr_?? = {
-        import built.Underlying
-        runSafe(ValDefs.createVal[T](built.value.upcast[T])).as_??
-      }
-
-      // Build via `method`, returning the expression AND the FQCN keys of the dependencies it consumed (for the graph).
-      // `contextual` = the method is a context function's `apply`, whose `using` parameters ARE the factory's inputs,
-      // so they are wired from the graph like explicit ones instead of being summoned.
-      def buildViaMethod(
-          t: ??,
-          method: Method,
-          breadcrumb: List[??],
-          contextual: Boolean = false
-      ): (Expr_??, List[String]) = {
-        val params = method.totalParameters.flatten.toList
-        val arguments: Map[String, Expr_??] = params.map { case (name, parameter) =>
-          val ref =
-            if (parameter.isImplicit && !contextual) {
-              val pk = keys(parameter.tpe)
-              val _ = graphNodes.getOrElseUpdate(
-                pk,
-                WiringGraph.RawNode(pk, displayOf(parameter.tpe), NodeKind.Summoned, Storage.Inline, Nil)
-              )
-              summonOrAbort(parameter.tpe)
-            } else expand(parameter.tpe, breadcrumb :+ t)
-          name -> ref
-        }.toMap
-        val depKeys = params.map { case (_, parameter) => keys(parameter.tpe) }
-        applyArguments(method, arguments) match {
-          case Right(built) => (built, depKeys)
-          case Left(err)    => Environment.reportErrorAndAbort(err)
+        def valNode[T: Type](built: Expr_??): Expr_?? = {
+          import built.Underlying
+          runSafe(ValDefs.createVal[T](built.value.upcast[T])).as_??
         }
-      }
 
-      def expand(t: ??, breadcrumb: List[??]): Expr_?? = {
-        import t.Underlying as T
-        val key = keys(t)
-        memo.getOrElseUpdate(
-          key, {
-            verifyNotCyclic(t, breadcrumb)
-            verifyNotPrimitive(t, breadcrumb)
-            findInstanceProvider(t, rawDeps) match {
-              case Some((dep, i)) =>
-                used += i
-                graphNodes(key) =
-                  WiringGraph.RawNode(key, displayOf(t), NodeKind.Provided("instance"), Storage.Inline, Nil)
-                import dep.Underlying
-                dep.value.upcast[T].as_??
-              case None =>
-                findFactoryProvider(t, rawDeps) match {
-                  case Some((dep, i, applyM)) =>
-                    used += i
-                    val applied = applyM.apply(dep.value.asInstanceOf[Expr[applyM.Instance]])
-                    val (built, depKeys) =
-                      buildViaMethod(t, applied, breadcrumb, contextual = isContextFunctionExpr(dep))
-                    graphNodes(key) =
-                      WiringGraph.RawNode(key, displayOf(t), NodeKind.Provided("factory"), Storage.Val, depKeys)
-                    valNode[T](built)
-                  case None =>
-                    val classProvider = findClassProvider(t, rawDeps)
-                    classProvider.foreach { case (_, i) => used += i }
-                    classProvider match {
-                      // `classOf[Impl]`: a `T` is built as an `Impl` (wired like any other type, shared once)
-                      case Some((impl, _)) if !(impl.Underlying =:= Type[T]) => expand(impl, breadcrumb :+ t)
-                      case _                                                 =>
-                        providerCallable[T] match {
-                          case Some(method) =>
-                            val (built, depKeys) = buildViaMethod(t, method, breadcrumb)
-                            graphNodes(key) =
-                              WiringGraph.RawNode(key, displayOf(t), NodeKind.Constructed, Storage.Val, depKeys)
-                            valNode[T](built)
-                          case None =>
-                            Environment.reportErrorAndAbort(
-                              s"cannot find a provided dependency, public constructor or public apply method for: ${Type
-                                  .prettyPrint[T]}; ${wiringPath(breadcrumb :+ t)}"
-                            )
-                        }
-                    }
-                }
-            }
+        // Build via `method`, returning the expression AND the FQCN keys of the dependencies it consumed (for the graph).
+        // `contextual` = the method is a context function's `apply`, whose `using` parameters ARE the factory's inputs,
+        // so they are wired from the graph like explicit ones instead of being summoned.
+        def buildViaMethod(
+            t: ??,
+            method: Method,
+            breadcrumb: List[??],
+            contextual: Boolean = false
+        ): (Expr_??, List[String]) = {
+          val params = method.totalParameters.flatten.toList
+          val arguments: Map[String, Expr_??] = params.map { case (name, parameter) =>
+            val ref =
+              if (parameter.isImplicit && !contextual) {
+                val pk = keys(parameter.tpe)
+                val _ = graphNodes.getOrElseUpdate(
+                  pk,
+                  WiringGraph.RawNode(pk, displayOf(parameter.tpe), NodeKind.Summoned, Storage.Inline, Nil)
+                )
+                summonOrAbort(parameter.tpe)
+              } else expand(parameter.tpe, breadcrumb :+ t)
+            name -> ref
+          }.toMap
+          val depKeys = params.map { case (_, parameter) => keys(parameter.tpe) }
+          applyArguments(method, arguments) match {
+            case Right(built) => (built, depKeys)
+            case Left(err)    => Environment.reportErrorAndAbort(err)
           }
-        )
-      }
+        }
 
-      val rootRef = expand(Type[A].as_??, Nil)
-      import rootRef.Underlying
-      rootRef.value.upcast[A]
-    }.close
+        def expand(t: ??, breadcrumb: List[??]): Expr_?? = {
+          import t.Underlying as T
+          val key = keys(t)
+          memo.getOrElseUpdate(
+            key, {
+              verifyNotCyclic(t, breadcrumb)
+              verifyNotPrimitive(t, breadcrumb)
+              findInstanceProvider(t, rawDeps) match {
+                case Some((dep, i)) =>
+                  used += i
+                  graphNodes(key) =
+                    WiringGraph.RawNode(key, displayOf(t), NodeKind.Provided("instance"), Storage.Inline, Nil)
+                  import dep.Underlying
+                  dep.value.upcast[T].as_??
+                case None =>
+                  findFactoryProvider(t, rawDeps) match {
+                    case Some((dep, i, applyM)) =>
+                      used += i
+                      val applied = applyM.apply(dep.value.asInstanceOf[Expr[applyM.Instance]])
+                      val (built, depKeys) =
+                        buildViaMethod(t, applied, breadcrumb, contextual = isContextFunctionExpr(dep))
+                      graphNodes(key) =
+                        WiringGraph.RawNode(key, displayOf(t), NodeKind.Provided("factory"), Storage.Val, depKeys)
+                      valNode[T](built)
+                    case None =>
+                      val classProvider = findClassProvider(t, rawDeps)
+                      classProvider.foreach { case (_, i) => used += i }
+                      classProvider match {
+                        // `classOf[Impl]`: a `T` is built as an `Impl` (wired like any other type, shared once)
+                        case Some((impl, _)) if !(impl.Underlying =:= Type[T]) => expand(impl, breadcrumb :+ t)
+                        case _                                                 =>
+                          providerCallable[T] match {
+                            case Some(method) =>
+                              val (built, depKeys) = buildViaMethod(t, method, breadcrumb)
+                              graphNodes(key) =
+                                WiringGraph.RawNode(key, displayOf(t), NodeKind.Constructed, Storage.Val, depKeys)
+                              valNode[T](built)
+                            case None =>
+                              Environment.reportErrorAndAbort(
+                                s"cannot find a provided dependency, public constructor or public apply method for: ${Type
+                                    .prettyPrint[T]}; ${wiringPath(breadcrumb :+ t)}"
+                              )
+                          }
+                      }
+                  }
+              }
+            }
+          )
+        }
+
+        val rootRef = expand(Type[A].as_??, Nil)
+        import rootRef.Underlying
+        rootRef.value.upcast[A]
+      }
+      .close
 
     verifyAllDependenciesUsed(rawDeps, arguments, used.toSet)
     emitWiringGraphIfEnabled("DI.autowire", rootKey, graphNodes, wiringLogModeFromSettings)
@@ -725,76 +727,78 @@ private[di] trait WiringMacrosImpl
     val graphNodes = scala.collection.mutable.LinkedHashMap.empty[String, WiringGraph.RawNode]
     val rootKey: String = keys(Type[A].as_??)
 
-    val block: Expr[A] = DirectStyle[ValDefs].scoped { runSafe =>
-      val memo = scala.collection.mutable.LinkedHashMap.empty[String, Expr_??]
+    val block: Expr[A] = DirectStyle
+      .scope[ValDefs] {
+        val memo = scala.collection.mutable.LinkedHashMap.empty[String, Expr_??]
 
-      def store[T: Type](value: Expr[T], storage: Storage): Expr_?? = {
-        val vd = storage match {
-          case Storage.Val     => ValDefs.createVal[T](value)
-          case Storage.LazyVal => ValDefs.createLazy[T](value)
-          case Storage.Def     => ValDefs.createDef[T](value)
-          case Storage.Inline  => ValDefs.createVal[T](value)
-        }
-        runSafe(vd).as_??
-      }
-
-      def buildViaMethod(t: ??, method: Method, breadcrumb: List[??]): (Expr_??, List[String]) = {
-        val params = method.totalParameters.flatten.toList
-        val arguments: Map[String, Expr_??] = params.map { case (name, parameter) =>
-          val ref =
-            if (parameter.isImplicit) {
-              val pk = keys(parameter.tpe)
-              val _ = graphNodes.getOrElseUpdate(
-                pk,
-                WiringGraph.RawNode(pk, displayOf(parameter.tpe), NodeKind.Summoned, Storage.Inline, Nil)
-              )
-              summonOrAbort(parameter.tpe)
-            } else expand(parameter.tpe, breadcrumb :+ t)
-          name -> ref
-        }.toMap
-        val depKeys = params.map { case (_, parameter) => keys(parameter.tpe) }
-        applyArguments(method, arguments) match {
-          case Right(built) => (built, depKeys)
-          case Left(err)    => Environment.reportErrorAndAbort(err)
-        }
-      }
-
-      def expand(t: ??, breadcrumb: List[??]): Expr_?? = {
-        import t.Underlying as T
-        val key = keys(t)
-        memo.getOrElseUpdate(
-          key, {
-            verifyNotCyclic(t, breadcrumb)
-            verifyNotPrimitive(t, breadcrumb)
-            val storage = config.storageFor(key)
-            config.providers.get(key) match {
-              case Some(provider) =>
-                // Construction override: initialise `T` with the user-supplied factory instead of a constructor.
-                val factory: Expr[T] = provider.factory.toUntypedExpr.asTyped[T]
-                graphNodes(key) = WiringGraph.RawNode(key, displayOf(t), NodeKind.Provided("provide"), storage, Nil)
-                store[T](factory, storage)
-              case None =>
-                providerCallable[T] match {
-                  case Some(method) =>
-                    val (built, depKeys) = buildViaMethod(t, method, breadcrumb)
-                    graphNodes(key) = WiringGraph.RawNode(key, displayOf(t), NodeKind.Constructed, storage, depKeys)
-                    import built.Underlying
-                    store[T](built.value.upcast[T], storage)
-                  case None =>
-                    Environment.reportErrorAndAbort(
-                      s"DI.plan: cannot find a public constructor, companion apply, or `.provide[_]` override for: ${Type
-                          .prettyPrint[T]}; ${wiringPath(breadcrumb :+ t)}"
-                    )
-                }
-            }
+        def store[T: Type](value: Expr[T], storage: Storage): Expr_?? = {
+          val vd = storage match {
+            case Storage.Val     => ValDefs.createVal[T](value)
+            case Storage.LazyVal => ValDefs.createLazy[T](value)
+            case Storage.Def     => ValDefs.createDef[T](value)
+            case Storage.Inline  => ValDefs.createVal[T](value)
           }
-        )
-      }
+          runSafe(vd).as_??
+        }
 
-      val rootRef = expand(Type[A].as_??, Nil)
-      import rootRef.Underlying
-      rootRef.value.upcast[A]
-    }.close
+        def buildViaMethod(t: ??, method: Method, breadcrumb: List[??]): (Expr_??, List[String]) = {
+          val params = method.totalParameters.flatten.toList
+          val arguments: Map[String, Expr_??] = params.map { case (name, parameter) =>
+            val ref =
+              if (parameter.isImplicit) {
+                val pk = keys(parameter.tpe)
+                val _ = graphNodes.getOrElseUpdate(
+                  pk,
+                  WiringGraph.RawNode(pk, displayOf(parameter.tpe), NodeKind.Summoned, Storage.Inline, Nil)
+                )
+                summonOrAbort(parameter.tpe)
+              } else expand(parameter.tpe, breadcrumb :+ t)
+            name -> ref
+          }.toMap
+          val depKeys = params.map { case (_, parameter) => keys(parameter.tpe) }
+          applyArguments(method, arguments) match {
+            case Right(built) => (built, depKeys)
+            case Left(err)    => Environment.reportErrorAndAbort(err)
+          }
+        }
+
+        def expand(t: ??, breadcrumb: List[??]): Expr_?? = {
+          import t.Underlying as T
+          val key = keys(t)
+          memo.getOrElseUpdate(
+            key, {
+              verifyNotCyclic(t, breadcrumb)
+              verifyNotPrimitive(t, breadcrumb)
+              val storage = config.storageFor(key)
+              config.providers.get(key) match {
+                case Some(provider) =>
+                  // Construction override: initialise `T` with the user-supplied factory instead of a constructor.
+                  val factory: Expr[T] = provider.factory.toUntypedExpr.asTyped[T]
+                  graphNodes(key) = WiringGraph.RawNode(key, displayOf(t), NodeKind.Provided("provide"), storage, Nil)
+                  store[T](factory, storage)
+                case None =>
+                  providerCallable[T] match {
+                    case Some(method) =>
+                      val (built, depKeys) = buildViaMethod(t, method, breadcrumb)
+                      graphNodes(key) = WiringGraph.RawNode(key, displayOf(t), NodeKind.Constructed, storage, depKeys)
+                      import built.Underlying
+                      store[T](built.value.upcast[T], storage)
+                    case None =>
+                      Environment.reportErrorAndAbort(
+                        s"DI.plan: cannot find a public constructor, companion apply, or `.provide[_]` override for: ${Type
+                            .prettyPrint[T]}; ${wiringPath(breadcrumb :+ t)}"
+                      )
+                  }
+              }
+            }
+          )
+        }
+
+        val rootRef = expand(Type[A].as_??, Nil)
+        import rootRef.Underlying
+        rootRef.value.upcast[A]
+      }
+      .close
 
     emitWiringGraphIfEnabled("DI.plan", rootKey, graphNodes, config.debug.orElse(wiringLogModeFromSettings))
     if (shouldWeLogGeneration) {

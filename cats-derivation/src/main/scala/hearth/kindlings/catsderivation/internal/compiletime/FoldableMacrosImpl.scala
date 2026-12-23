@@ -1,5 +1,6 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.fp.instances.*
@@ -74,12 +75,12 @@ trait FoldableMacrosImpl extends CatsDerivationTimeout with CatsDerivationErrorS
           implicit val AnyType: Type[Any] = FoldableTypes.Any
           val isCaseClass = CaseClass.parse(using FCtor.apply[Any]).toEither.isRight
           if (!isCaseClass) {
-            MIO.scoped { runSafe =>
+            MIO.scope {
               val _ = runSafe(Environment.loadStandardExtensions().toMIO(allowFailures = false))
-              runSafe(deriveFoldableForEnum[F](FCtor, runSafe))
+              runSafe(deriveFoldableForEnum[F](FCtor))
             }
           } else
-            MIO.scoped { runSafe =>
+            MIO.scope {
               implicit val IntType: Type[Int] = FoldableTypes.Int
               implicit val StringType: Type[String] = FoldableTypes.String
 
@@ -276,9 +277,8 @@ trait FoldableMacrosImpl extends CatsDerivationTimeout with CatsDerivationErrorS
 
   @scala.annotation.nowarn("msg=is never used|unused explicit parameter|unused local definition")
   private def deriveFoldableForEnum[F[_]](
-      FCtor: Type.Ctor1[F],
-      runSafe: hearth.fp.DirectStyle.RunSafe[hearth.fp.effect.MIO]
-  ): MIO[Expr[cats.Foldable[F]]] = {
+      FCtor: Type.Ctor1[F]
+  )(implicit scope: hearth.fp.DirectStyleScope[hearth.fp.effect.MIO]): MIO[Expr[cats.Foldable[F]]] = {
     implicit val AnyType: Type[Any] = FoldableTypes.Any
     implicit val IntType: Type[Int] = FoldableTypes.Int
     implicit val StringType: Type[String] = FoldableTypes.String

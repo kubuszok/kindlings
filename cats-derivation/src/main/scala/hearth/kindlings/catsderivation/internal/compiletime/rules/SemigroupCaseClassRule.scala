@@ -1,6 +1,7 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 package rules
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.data.NonEmptyList
 import hearth.fp.effect.*
@@ -17,7 +18,7 @@ trait SemigroupCaseClassRuleImpl {
           val defBuilder = ValDefBuilder.ofDef2[A, A, A](s"combine_${Type[A].shortName}")
           for {
             _ <- sgctx.cache.forwardDeclare("cached-semigroup-method", defBuilder)
-            _ <- MIO.scoped { runSafe =>
+            _ <- MIO.scope {
               runSafe(sgctx.cache.buildCachedWith("cached-semigroup-method", defBuilder) { case (_, (x, y)) =>
                 runSafe(deriveCaseClassSemigroup[A](caseClass, x, y))
               })

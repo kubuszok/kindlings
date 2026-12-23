@@ -1,5 +1,6 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.fp.instances.*
@@ -165,7 +166,7 @@ trait WrappedFieldsSupport extends CatsDerivationTimeout with CatsDerivationErro
                 )
               )
             else
-              MIO.scoped { runSafe =>
+              MIO.scope {
                 // Splice bodies are plain functions (Scala 2's cross-quotes keep splices simple).
                 val fieldsBody: Expr[Any] => Expr[Array[Any]] = { fa =>
                   val value: Expr[F[Any]] = Expr.quote(Expr.splice(fa).asInstanceOf[F[Any]])

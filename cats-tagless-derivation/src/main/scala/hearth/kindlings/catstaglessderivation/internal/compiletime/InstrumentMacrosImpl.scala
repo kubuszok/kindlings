@@ -1,5 +1,6 @@
 package hearth.kindlings.catstaglessderivation.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.std.*
@@ -45,13 +46,13 @@ trait InstrumentMacrosImpl extends FunctorKMacrosImpl { this: MacroCommons & Std
 
     Log
       .namedScope(s"Deriving Instrument at: ${Environment.currentPosition.prettyPrint}") {
-        MIO.scoped { runSafe =>
+        MIO.scope {
           val fromCtx: InstrumentCtx[Alg] => Expr[cats.tagless.aop.Instrument[Alg]] =
             (ctx: InstrumentCtx[Alg]) =>
               runSafe {
                 for {
                   _ <- Environment.loadStandardExtensions().toMIO(allowFailures = false)
-                  result <- deriveInstrumentImpl[Alg](runSafe)(ctx)
+                  result <- deriveInstrumentImpl[Alg](ctx, implicitly)
                   cache <- ctx.cache.get
                 } yield cache.toValDefs.use(_ => result)
               }
@@ -82,9 +83,10 @@ trait InstrumentMacrosImpl extends FunctorKMacrosImpl { this: MacroCommons & Std
   }
 
   @scala.annotation.nowarn("msg=is never used|unused implicit parameter|unused local definition")
-  private def deriveInstrumentImpl[Alg[_[_]]](
-      runSafe: hearth.fp.DirectStyle.RunSafe[hearth.fp.effect.MIO]
-  )(implicit ctx: InstrumentCtx[Alg]): MIO[Expr[cats.tagless.aop.Instrument[Alg]]] = {
+  private def deriveInstrumentImpl[Alg[_[_]]](implicit
+      ctx: InstrumentCtx[Alg],
+      scope: hearth.fp.DirectStyleScope[hearth.fp.effect.MIO]
+  ): MIO[Expr[cats.tagless.aop.Instrument[Alg]]] = {
     implicit val AlgCtorK1: Type.CtorK1[Alg] = ctx.algCtorK1
     implicit val InstAlgType: Type[cats.tagless.aop.Instrument[Alg]] = ctx.instrumentAlgType
 
@@ -99,18 +101,19 @@ trait InstrumentMacrosImpl extends FunctorKMacrosImpl { this: MacroCommons & Std
       val err = CatsTaglessDerivationError.NotCaseClassOrTrait("Instrument", ctx.instrumentAlgType.prettyPrint)
       Log.error(err.message) >> MIO.fail(err)
     } else if (isCaseClass) {
-      buildInstrumentCaseClassExpr[Alg](runSafe)
+      buildInstrumentCaseClassExpr[Alg]
     } else {
-      buildInstrumentTraitExpr[Alg](runSafe)
+      buildInstrumentTraitExpr[Alg]
     }
   }
 
   // --- Case class: wrap each F[X] field in Instrumentation(fieldName, af.field) ---
 
   @scala.annotation.nowarn("msg=is never used|unused implicit parameter")
-  private def buildInstrumentCaseClassExpr[Alg[_[_]]](
-      runSafe: hearth.fp.DirectStyle.RunSafe[hearth.fp.effect.MIO]
-  )(implicit ctx: InstrumentCtx[Alg]): MIO[Expr[cats.tagless.aop.Instrument[Alg]]] = {
+  private def buildInstrumentCaseClassExpr[Alg[_[_]]](implicit
+      ctx: InstrumentCtx[Alg],
+      scope: hearth.fp.DirectStyleScope[hearth.fp.effect.MIO]
+  ): MIO[Expr[cats.tagless.aop.Instrument[Alg]]] = {
     implicit val AlgCtorK1: Type.CtorK1[Alg] = ctx.algCtorK1
     implicit val InstAlgType: Type[cats.tagless.aop.Instrument[Alg]] = ctx.instrumentAlgType
     val algName = ctx.algebraName
@@ -231,9 +234,10 @@ trait InstrumentMacrosImpl extends FunctorKMacrosImpl { this: MacroCommons & Std
   // --- Trait: wrap each F[X] method return in Instrumentation(methodName, af.method(args)) ---
 
   @scala.annotation.nowarn("msg=is never used|unused implicit parameter")
-  private def buildInstrumentTraitExpr[Alg[_[_]]](
-      runSafe: hearth.fp.DirectStyle.RunSafe[hearth.fp.effect.MIO]
-  )(implicit ctx: InstrumentCtx[Alg]): MIO[Expr[cats.tagless.aop.Instrument[Alg]]] = {
+  private def buildInstrumentTraitExpr[Alg[_[_]]](implicit
+      ctx: InstrumentCtx[Alg],
+      scope: hearth.fp.DirectStyleScope[hearth.fp.effect.MIO]
+  ): MIO[Expr[cats.tagless.aop.Instrument[Alg]]] = {
     implicit val AlgCtorK1: Type.CtorK1[Alg] = ctx.algCtorK1
     implicit val InstAlgType: Type[cats.tagless.aop.Instrument[Alg]] = ctx.instrumentAlgType
     val algName = ctx.algebraName

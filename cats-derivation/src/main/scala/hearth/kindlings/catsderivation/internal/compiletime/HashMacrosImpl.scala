@@ -1,5 +1,6 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.std.*
@@ -60,7 +61,7 @@ trait HashMacrosImpl
 
     Log
       .namedScope(s"Deriving $macroName[${Type[A].prettyPrint}] at: ${Environment.currentPosition.prettyPrint}") {
-        MIO.scoped { runSafe =>
+        MIO.scope {
           // Shared val-def cache used by BOTH Hash and Eq derivations.
           // All derivation runs in this outer Q0 scope, BEFORE the wrapping `Expr.quote`,
           // so any helper `def`s the cache emits live at Q0 — visible to both method splices.
@@ -120,9 +121,9 @@ trait HashMacrosImpl
               val key = s"entry-hash:${Type[A].plainPrint}"
               val builder = ValDefBuilder.ofDef1[A, Int](s"hash_${Type[A].shortName}")
               runSafe {
-                MIO.scoped { rs =>
-                  rs(sharedCache.buildCachedWith(key, builder) { case (_, valueExpr) =>
-                    rs(deriveHashRecursively[A](using HashCtx[A](Type[A], valueExpr, sharedCache, selfType)))
+                MIO.scope {
+                  runSafe(sharedCache.buildCachedWith(key, builder) { case (_, valueExpr) =>
+                    runSafe(deriveHashRecursively[A](using HashCtx[A](Type[A], valueExpr, sharedCache, selfType)))
                   })
                 }
               }
@@ -136,9 +137,9 @@ trait HashMacrosImpl
               val key = s"entry-eq:${Type[A].plainPrint}"
               val builder = ValDefBuilder.ofDef2[A, A, Boolean](s"eqv_${Type[A].shortName}")
               runSafe {
-                MIO.scoped { rs =>
-                  rs(sharedCache.buildCachedWith(key, builder) { case (_, (xExpr, yExpr)) =>
-                    rs(deriveEqRecursively[A](using EqCtx[A](Type[A], xExpr, yExpr, sharedCache, selfType)))
+                MIO.scope {
+                  runSafe(sharedCache.buildCachedWith(key, builder) { case (_, (xExpr, yExpr)) =>
+                    runSafe(deriveEqRecursively[A](using EqCtx[A](Type[A], xExpr, yExpr, sharedCache, selfType)))
                   })
                 }
               }

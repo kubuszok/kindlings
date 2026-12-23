@@ -1,5 +1,6 @@
 package hearth.kindlings.xmlderivation.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.std.*
@@ -238,7 +239,7 @@ trait DecoderMacrosImpl
       for {
         _ <- Log.info(s"Forward-declaring decode helper for ${Type[B].prettyPrint}")
         _ <- cache.forwardDeclare("cached-decode-method", defBuilder)
-        _ <- MIO.scoped { runSafe =>
+        _ <- MIO.scope {
           runSafe(cache.buildCachedWith("cached-decode-method", defBuilder) { case (_, (elem, config)) =>
             val bodyExpr = runSafe(helper(elem, config))
             Expr.quote {
@@ -268,7 +269,7 @@ trait DecoderMacrosImpl
         ValDefBuilder.ofDef2[String, XmlConfig, Either[XmlDecodingError, B]](s"enumFromName_${Type[B].shortName}")
       for {
         _ <- cache.forwardDeclare("cached-enum-from-name-method", defBuilder)
-        _ <- MIO.scoped { runSafe =>
+        _ <- MIO.scope {
           runSafe(cache.buildCachedWith("cached-enum-from-name-method", defBuilder) { case (_, (name, config)) =>
             runSafe(helper(name, config))
           })

@@ -1,5 +1,6 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.std.*
@@ -37,7 +38,7 @@ trait ReducibleMacrosImpl extends CatsDerivationTimeout with CatsDerivationError
     Log
       .namedScope(s"Deriving Reducible at: ${Environment.currentPosition.prettyPrint}") {
         orErasedInstance[F, cats.Reducible[F]](ErasedTC.Reducible) {
-          MIO.scoped { runSafe =>
+          MIO.scope {
             implicit val IntType: Type[Int] = ReducibleTypes.Int
             implicit val StringType: Type[String] = ReducibleTypes.String
 

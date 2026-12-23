@@ -1,5 +1,6 @@
 package hearth.kindlings.scalacheckderivation.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.std.*
@@ -141,7 +142,7 @@ trait ScalacheckCollectionSupport extends hearth.kindlings.derivation.compiletim
         import child.Underlying as Child
         Type[Child].as_??
       }
-    MIO.scoped { runSafe =>
+    MIO.scope {
       // Keep the pattern-match construction out of the splice itself: on Scala 2 cross-quotes re-emit the splice's
       // source, which must not contain macro-level lambdas typed with this trait's path-dependent types.
       def ordinal(value: Expr[A]): Expr[Int] = runSafe(enumOrdinalBody[A](enumData, cases, value))

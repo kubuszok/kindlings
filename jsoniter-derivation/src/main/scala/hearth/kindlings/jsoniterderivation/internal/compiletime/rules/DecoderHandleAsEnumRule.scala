@@ -1,6 +1,7 @@
 package hearth.kindlings.jsoniterderivation.internal.compiletime
 package rules
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.data.NonEmptyList
 import hearth.fp.effect.*
@@ -536,9 +537,9 @@ trait DecoderHandleAsEnumRuleImpl {
                 else
                   for {
                     _ <- dctx.cache.forwardDeclare(cacheKey, defBuilder)
-                    _ <- MIO.scoped { rs =>
-                      rs(dctx.cache.buildCachedWith(cacheKey, defBuilder) { case (_, (readerExpr, configExpr)) =>
-                        rs(
+                    _ <- MIO.scope {
+                      runSafe(dctx.cache.buildCachedWith(cacheKey, defBuilder) { case (_, (readerExpr, configExpr)) =>
+                        runSafe(
                           DecoderHandleAsCaseClassRule
                             .decodeCaseClassFieldsInline[ChildType](cc)(using
                               dctx.nest[ChildType](readerExpr).nestInCache(readerExpr, configExpr)

@@ -1,5 +1,6 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.data.NonEmptyList
 import hearth.fp.effect.*
@@ -212,7 +213,7 @@ trait PartialOrderMacrosImpl
           val defBuilder = ValDefBuilder.ofDef2[A, A, Double](s"partialCompare_${Type[A].shortName}")
           for {
             _ <- poctx.cache.forwardDeclare("cached-partial-order-method", defBuilder)
-            _ <- MIO.scoped { runSafe =>
+            _ <- MIO.scope {
               runSafe(poctx.cache.buildCachedWith("cached-partial-order-method", defBuilder) { case (_, (x, y)) =>
                 runSafe(deriveCaseClassPartialOrder[A](caseClass, x, y))
               })
@@ -263,7 +264,7 @@ trait PartialOrderMacrosImpl
           val defBuilder = ValDefBuilder.ofDef2[A, A, Double](s"partialCompare_${Type[A].shortName}")
           for {
             _ <- poctx.cache.forwardDeclare("cached-partial-order-method", defBuilder)
-            _ <- MIO.scoped { runSafe =>
+            _ <- MIO.scope {
               runSafe(poctx.cache.buildCachedWith("cached-partial-order-method", defBuilder) { case (_, (x, y)) =>
                 runSafe(deriveEnumPartialOrder[A](enumm, x, y))
               })

@@ -1,5 +1,6 @@
 package hearth.kindlings.yamlderivation.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.std.*
@@ -121,7 +122,7 @@ trait EncoderMacrosImpl
       provideCtxAndAdapt: (EncoderCtx[A] => Expr[Node]) => Expr[Out]
   ): Expr[Out] =
     runEncoderEntrypoint[A, Out](macroName) {
-      MIO.scoped { runSafe =>
+      MIO.scope {
         val fromCtx: (EncoderCtx[A] => Expr[Node]) = (ctx: EncoderCtx[A]) =>
           runSafe {
             for {
@@ -149,7 +150,7 @@ trait EncoderMacrosImpl
   ): Expr[Out] = {
     implicit val ConfigT: Type[YamlConfig] = Types.YamlConfig
     runEncoderEntrypoint[A, Out](macroName) {
-      MIO.scoped { runSafe =>
+      MIO.scope {
         ValDefs.createVal[YamlConfig](configExpr).use { configVal =>
           // the value is a placeholder: the encoding is derived into a cached def, called with the instance's argument
           val ctx = EncoderCtx.from[A](Expr.quote(null.asInstanceOf[A]), configVal, derivedType, evConfig)
@@ -311,7 +312,7 @@ trait EncoderMacrosImpl
       for {
         _ <- Log.info(s"Forward-declaring encode helper for ${Type[B].prettyPrint}")
         _ <- cache.forwardDeclare("cached-encode-method", defBuilder)
-        _ <- MIO.scoped { runSafe =>
+        _ <- MIO.scope {
           runSafe(cache.buildCachedWith("cached-encode-method", defBuilder) { case (_, (value, config)) =>
             runSafe(helper(value, config))
           })

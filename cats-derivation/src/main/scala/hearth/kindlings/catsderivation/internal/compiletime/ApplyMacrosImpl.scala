@@ -1,5 +1,6 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.fp.instances.*
@@ -34,7 +35,7 @@ trait ApplyMacrosImpl extends CatsDerivationTimeout with CatsDerivationErrorSupp
     Log
       .namedScope(s"Deriving Apply at: ${Environment.currentPosition.prettyPrint}") {
         orErasedInstance[F, cats.Apply[F]](ErasedTC.Apply) {
-          MIO.scoped { runSafe =>
+          MIO.scope {
             implicit val IntType: Type[Int] = ApplyTypes.Int
             implicit val StringType: Type[String] = ApplyTypes.String
 

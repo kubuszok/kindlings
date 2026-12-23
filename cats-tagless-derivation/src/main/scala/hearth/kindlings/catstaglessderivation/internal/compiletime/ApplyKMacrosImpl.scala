@@ -1,5 +1,6 @@
 package hearth.kindlings.catstaglessderivation.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.std.*
@@ -43,13 +44,13 @@ trait ApplyKMacrosImpl extends FunctorKMacrosImpl with SemigroupalKMacrosImpl { 
 
     Log
       .namedScope(s"Deriving ApplyK at: ${Environment.currentPosition.prettyPrint}") {
-        MIO.scoped { runSafe =>
+        MIO.scope {
           val fromCtx: ApplyKCtx[Alg] => Expr[cats.tagless.ApplyK[Alg]] =
             (ctx: ApplyKCtx[Alg]) =>
               runSafe {
                 for {
                   _ <- Environment.loadStandardExtensions().toMIO(allowFailures = false)
-                  result <- deriveApplyKImpl[Alg](runSafe)(ctx)
+                  result <- deriveApplyKImpl[Alg](ctx, implicitly)
                   cache <- ctx.cache.get
                 } yield cache.toValDefs.use(_ => result)
               }
@@ -81,9 +82,10 @@ trait ApplyKMacrosImpl extends FunctorKMacrosImpl with SemigroupalKMacrosImpl { 
   }
 
   @scala.annotation.nowarn("msg=is never used|unused implicit parameter|unused local definition")
-  private def deriveApplyKImpl[Alg[_[_]]](
-      runSafe: hearth.fp.DirectStyle.RunSafe[hearth.fp.effect.MIO]
-  )(implicit ctx: ApplyKCtx[Alg]): MIO[Expr[cats.tagless.ApplyK[Alg]]] = {
+  private def deriveApplyKImpl[Alg[_[_]]](implicit
+      ctx: ApplyKCtx[Alg],
+      scope: hearth.fp.DirectStyleScope[hearth.fp.effect.MIO]
+  ): MIO[Expr[cats.tagless.ApplyK[Alg]]] = {
     implicit val AlgCtorK1: Type.CtorK1[Alg] = ctx.algCtorK1
     implicit val AKAlgType: Type[cats.tagless.ApplyK[Alg]] = ctx.applyKAlgType
 
@@ -98,16 +100,17 @@ trait ApplyKMacrosImpl extends FunctorKMacrosImpl with SemigroupalKMacrosImpl { 
       val err = CatsTaglessDerivationError.NotCaseClassOrTrait("ApplyK", ctx.applyKAlgType.prettyPrint)
       Log.error(err.message) >> MIO.fail(err)
     } else if (isCaseClass) {
-      buildApplyKCaseClassExpr[Alg](runSafe).map(identity)
+      buildApplyKCaseClassExpr[Alg].map(identity)
     } else {
-      buildApplyKTraitExpr[Alg](runSafe).map(identity)
+      buildApplyKTraitExpr[Alg].map(identity)
     }
   }
 
   @scala.annotation.nowarn("msg=is never used|unused implicit parameter")
-  private def buildApplyKCaseClassExpr[Alg[_[_]]](
-      runSafe: hearth.fp.DirectStyle.RunSafe[hearth.fp.effect.MIO]
-  )(implicit ctx: ApplyKCtx[Alg]): MIO[Expr[cats.tagless.ApplyK[Alg]]] = {
+  private def buildApplyKCaseClassExpr[Alg[_[_]]](implicit
+      ctx: ApplyKCtx[Alg],
+      scope: hearth.fp.DirectStyleScope[hearth.fp.effect.MIO]
+  ): MIO[Expr[cats.tagless.ApplyK[Alg]]] = {
     implicit val AlgCtorK1: Type.CtorK1[Alg] = ctx.algCtorK1
     implicit val AKAlgType: Type[cats.tagless.ApplyK[Alg]] = ctx.applyKAlgType
 
@@ -152,9 +155,10 @@ trait ApplyKMacrosImpl extends FunctorKMacrosImpl with SemigroupalKMacrosImpl { 
   }
 
   @scala.annotation.nowarn("msg=is never used|unused implicit parameter")
-  private def buildApplyKTraitExpr[Alg[_[_]]](
-      runSafe: hearth.fp.DirectStyle.RunSafe[hearth.fp.effect.MIO]
-  )(implicit ctx: ApplyKCtx[Alg]): MIO[Expr[cats.tagless.ApplyK[Alg]]] = {
+  private def buildApplyKTraitExpr[Alg[_[_]]](implicit
+      ctx: ApplyKCtx[Alg],
+      scope: hearth.fp.DirectStyleScope[hearth.fp.effect.MIO]
+  ): MIO[Expr[cats.tagless.ApplyK[Alg]]] = {
     implicit val AlgCtorK1: Type.CtorK1[Alg] = ctx.algCtorK1
     implicit val AKAlgType: Type[cats.tagless.ApplyK[Alg]] = ctx.applyKAlgType
 

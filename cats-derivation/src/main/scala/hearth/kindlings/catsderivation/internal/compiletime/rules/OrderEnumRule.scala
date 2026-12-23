@@ -1,6 +1,7 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 package rules
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.std.*
@@ -16,7 +17,7 @@ trait OrderEnumRuleImpl {
           val defBuilder = ValDefBuilder.ofDef2[A, A, Int](s"compare_${Type[A].shortName}")
           for {
             _ <- octx.cache.forwardDeclare("cached-order-method", defBuilder)
-            _ <- MIO.scoped { runSafe =>
+            _ <- MIO.scope {
               runSafe(octx.cache.buildCachedWith("cached-order-method", defBuilder) { case (_, (x, y)) =>
                 runSafe(deriveEnumOrder[A](enumm, x, y))
               })
@@ -38,7 +39,7 @@ trait OrderEnumRuleImpl {
       val ordinalDefBuilder = ValDefBuilder.ofDef1[A, Int](s"ordinal_${Type[A].shortName}")
       for {
         _ <- octx.cache.forwardDeclare("cached-ordinal-method", ordinalDefBuilder)
-        _ <- MIO.scoped { runSafe =>
+        _ <- MIO.scope {
           runSafe(octx.cache.buildCachedWith("cached-ordinal-method", ordinalDefBuilder) { case (_, a) =>
             runSafe(deriveEnumOrdinal[A](enumm, a))
           })

@@ -1,6 +1,7 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 package rules
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.std.*
@@ -17,7 +18,7 @@ trait HashEnumRuleImpl {
           val defBuilder = ValDefBuilder.ofDef1[A, Int](s"hash_${Type[A].shortName}")
           for {
             _ <- hctx.cache.forwardDeclare("cached-hash-method", defBuilder)
-            _ <- MIO.scoped { runSafe =>
+            _ <- MIO.scope {
               runSafe(hctx.cache.buildCachedWith("cached-hash-method", defBuilder) { case (_, value) =>
                 runSafe(deriveEnumHash[A](enumm, value))
               })

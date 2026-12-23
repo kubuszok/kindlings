@@ -1,5 +1,6 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.fp.instances.*
@@ -41,7 +42,7 @@ trait AlternativeMacrosImpl extends CatsDerivationTimeout with CatsDerivationErr
     Log
       .namedScope(s"Deriving Alternative at: ${Environment.currentPosition.prettyPrint}") {
         orErasedInstance[F, cats.Alternative[F]](ErasedTC.Alternative) {
-          MIO.scoped { runSafe =>
+          MIO.scope {
             implicit val IntType: Type[Int] = AltTypes.Int
             implicit val StringType: Type[String] = AltTypes.String
 

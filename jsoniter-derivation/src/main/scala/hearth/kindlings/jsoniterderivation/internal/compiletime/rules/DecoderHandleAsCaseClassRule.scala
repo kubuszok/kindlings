@@ -1,6 +1,7 @@
 package hearth.kindlings.jsoniterderivation.internal.compiletime
 package rules
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.data.NonEmptyList
 import hearth.fp.effect.*
@@ -1015,9 +1016,9 @@ trait DecoderHandleAsCaseClassRuleImpl {
                 else
                   for {
                     _ <- ctx.cache.forwardDeclare(cacheKey, defBuilder)
-                    _ <- MIO.scoped { rs =>
-                      rs(ctx.cache.buildCachedWith(cacheKey, defBuilder) { case (_, (readerExpr, configExpr)) =>
-                        rs(
+                    _ <- MIO.scope {
+                      runSafe(ctx.cache.buildCachedWith(cacheKey, defBuilder) { case (_, (readerExpr, configExpr)) =>
+                        runSafe(
                           deriveDecoderRecursively[Field](using
                             DecoderCtx
                               .from[Field](

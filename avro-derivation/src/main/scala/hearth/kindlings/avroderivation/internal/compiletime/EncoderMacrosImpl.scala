@@ -1,5 +1,6 @@
 package hearth.kindlings.avroderivation.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.std.*
@@ -85,7 +86,7 @@ trait EncoderMacrosImpl
       .namedScope(
         s"Deriving encoder for ${Type[A].prettyPrint} at: ${Environment.currentPosition.prettyPrint}"
       ) {
-        MIO.scoped { runSafe =>
+        MIO.scope {
           val cache = ValDefsCache.mlocal
 
           // The record schema is derived once and cached in the instance's scope, where the encode body's case-class
@@ -125,9 +126,9 @@ trait EncoderMacrosImpl
             for {
               _ <- ensureStandardExtensionsLoaded()
               _ <- cache.forwardDeclare("codec-encode-body", defBuilder)
-              _ <- MIO.scoped { rs =>
-                rs(cache.buildCachedWith("codec-encode-body", defBuilder) { case (_, (v, c)) =>
-                  rs(
+              _ <- MIO.scope {
+                runSafe(cache.buildCachedWith("codec-encode-body", defBuilder) { case (_, (v, c)) =>
+                  runSafe(
                     deriveEncoderRecursively[A](using
                       EncoderCtx(
                         tpe = Type[A],
@@ -206,7 +207,7 @@ trait EncoderMacrosImpl
       .namedScope(
         s"Deriving encoder for ${Type[A].prettyPrint} at: ${Environment.currentPosition.prettyPrint}"
       ) {
-        MIO.scoped { runSafe =>
+        MIO.scope {
           val fromCtx: (EncoderCtx[A] => Expr[Any]) = (ctx: EncoderCtx[A]) =>
             runSafe {
               for {
@@ -360,7 +361,7 @@ trait EncoderMacrosImpl
       for {
         _ <- Log.info(s"Forward-declaring encode helper for ${Type[B].prettyPrint}")
         _ <- cache.forwardDeclare(cacheKey, defBuilder)
-        _ <- MIO.scoped { runSafe =>
+        _ <- MIO.scope {
           runSafe(cache.buildCachedWith(cacheKey, defBuilder) { case (_, (value, config)) =>
             runSafe(helper(value, config))
           })

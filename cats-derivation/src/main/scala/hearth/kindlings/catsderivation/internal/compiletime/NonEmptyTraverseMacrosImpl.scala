@@ -1,5 +1,6 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.std.*
@@ -47,7 +48,7 @@ trait NonEmptyTraverseMacrosImpl
         orErasedInstance[F, cats.NonEmptyTraverse[F]](ErasedTC.NonEmptyTraverse) {
           CaseClass.parse[F[Any]].toEither match {
             case Right(caseClass) =>
-              MIO.scoped { runSafe =>
+              MIO.scope {
                 implicit val IntType: Type[Int] = NETTypes.Int
                 implicit val StringType: Type[String] = NETTypes.String
 

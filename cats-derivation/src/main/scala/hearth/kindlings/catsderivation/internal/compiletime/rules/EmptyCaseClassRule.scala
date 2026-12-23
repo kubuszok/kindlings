@@ -1,6 +1,7 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 package rules
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.data.NonEmptyList
 import hearth.fp.effect.*
@@ -18,7 +19,7 @@ trait EmptyCaseClassRuleImpl {
           val defBuilder = ValDefBuilder.ofLazy[A](s"empty_${Type[A].shortName}")
           for {
             _ <- ectx.cache.forwardDeclare("cached-empty-value", defBuilder)
-            _ <- MIO.scoped { runSafe =>
+            _ <- MIO.scope {
               runSafe(ectx.cache.buildCachedWith("cached-empty-value", defBuilder) { _ =>
                 runSafe(deriveCaseClassEmpty[A](caseClass))
               })

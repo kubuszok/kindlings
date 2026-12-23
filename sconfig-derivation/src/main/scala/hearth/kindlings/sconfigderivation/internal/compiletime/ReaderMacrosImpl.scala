@@ -1,5 +1,6 @@
 package hearth.kindlings.sconfigderivation.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.std.*
@@ -104,7 +105,7 @@ trait ReaderMacrosImpl
         )
         for {
           _ <- ensureStandardExtensionsLoaded()
-          _ <- MIO.scoped { runSafe =>
+          _ <- MIO.scope {
             runSafe(cache.buildCachedWith(entryKey, entryBuilder) { case (_, (value, config)) =>
               runSafe(
                 deriveReaderRecursively[A](using
@@ -224,7 +225,7 @@ trait ReaderMacrosImpl
       for {
         _ <- Log.info(s"Forward-declaring read helper for ${Type[B].prettyPrint}")
         _ <- cache.forwardDeclare("cached-read-method", defBuilder)
-        _ <- MIO.scoped { runSafe =>
+        _ <- MIO.scope {
           runSafe(cache.buildCachedWith("cached-read-method", defBuilder) { case (_, (v, config)) =>
             runSafe(helper(v, config))
           })

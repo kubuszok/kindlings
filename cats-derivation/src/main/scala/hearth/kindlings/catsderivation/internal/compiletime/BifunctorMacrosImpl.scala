@@ -1,5 +1,6 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.std.*
@@ -43,9 +44,8 @@ trait BifunctorMacrosImpl
 
   @scala.annotation.nowarn("msg=is never used|unused explicit parameter|unused local definition")
   protected def deriveBifunctorForCaseClass[F[_, _]](
-      result: BifunctorCaseClassResult[F],
-      runSafe: hearth.fp.DirectStyle.RunSafe[hearth.fp.effect.MIO]
-  )(implicit FCtor: Type.Ctor2[F]): Expr[cats.Bifunctor[F]] = {
+      result: BifunctorCaseClassResult[F]
+  )(implicit FCtor: Type.Ctor2[F], scope: hearth.fp.DirectStyleScope[hearth.fp.effect.MIO]): Expr[cats.Bifunctor[F]] = {
     import hearth.kindlings.catsderivation.internal.runtime.CatsDerivationFactories
     Expr.quote {
       CatsDerivationFactories.bifunctorInstance[F] {
@@ -141,18 +141,18 @@ trait BifunctorMacrosImpl
         else {
           implicit val AnyType: Type[Any] = BifunctorTypes.Any
           val isCaseClass = CaseClass.parse(using FCtor.apply[Any, Any]).toEither.isRight
-          if (isCaseClass) MIO.scoped { runSafe =>
+          if (isCaseClass) MIO.scope {
             runSafe {
               for {
                 _ <- Environment.loadStandardExtensions().toMIO(allowFailures = false)
                 result <- deriveBifunctorRecursively[F]
-              } yield deriveBifunctorForCaseClass(result, runSafe)(FCtor)
+              } yield deriveBifunctorForCaseClass(result)(FCtor, implicitly)
             }
           }
           else
-            MIO.scoped { runSafe =>
+            MIO.scope {
               val _ = runSafe(Environment.loadStandardExtensions().toMIO(allowFailures = false))
-              runSafe(deriveBifunctorForEnum[F](FCtor, runSafe))
+              runSafe(deriveBifunctorForEnum[F](FCtor))
             }
         }
       }
@@ -179,9 +179,8 @@ trait BifunctorMacrosImpl
     "msg=is never used|unused explicit parameter|unused local definition|unused implicit parameter"
   )
   private def deriveBifunctorForEnum[F[_, _]](
-      FCtor: Type.Ctor2[F],
-      runSafe: hearth.fp.DirectStyle.RunSafe[hearth.fp.effect.MIO]
-  ): MIO[Expr[cats.Bifunctor[F]]] = {
+      FCtor: Type.Ctor2[F]
+  )(implicit scope: hearth.fp.DirectStyleScope[hearth.fp.effect.MIO]): MIO[Expr[cats.Bifunctor[F]]] = {
     implicit val AnyType: Type[Any] = BifunctorTypes.Any
     implicit val IntType: Type[Int] = BifunctorTypes.Int
     implicit val StringType: Type[String] = BifunctorTypes.String

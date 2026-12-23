@@ -1,6 +1,7 @@
 package hearth.kindlings.diffderivation.internal.compiletime
 package rules
 
+import hearth.fp.DirectStyle.runSafe
 import hearth.MacroCommons
 import hearth.fp.data.NonEmptyList
 import hearth.fp.effect.*
@@ -19,7 +20,7 @@ trait DiffCaseClassRuleImpl { this: DiffMacrosImpl & MacroCommons & StdExtension
           val defBuilder = ValDefBuilder.ofDef2[A, A, DiffResult](s"diff_${Type[A].shortName}")
           for {
             _ <- dctx.cache.forwardDeclare("cached-diff-method", defBuilder)
-            _ <- MIO.scoped { runSafe =>
+            _ <- MIO.scope {
               runSafe(dctx.cache.buildCachedWith("cached-diff-method", defBuilder) { case (_, (left, right)) =>
                 runSafe(deriveCaseClassDiff[A](caseClass, left, right))
               })
