@@ -228,18 +228,34 @@ private[dicats] trait ResourceWiringMacrosImpl
     else (ReturnKind.PlainK, ret)
   }
 
-  /** `Resource[F[_], A]` has a mixed-kind constructor (`(* -> *, *) -> *`), which no Hearth `Type.Ctor*` extractor
-    * models (`Ctor2` is `(*, *) -> *`), so it is recognised by its constructor's FQCN. Dependencies reach this point
-    * with their widened static type (see [[preciseDependency]]), so a `val dbResource` reference is `Resource[F, X]`,
-    * not `dbResource.type`.
+  /** A type constructor of kind `(* -> *, *) -> *`, like `Resource[F[_], A]`, which none of Hearth's own `Type.Ctor*`
+    * models (`Ctor2` is `(*, *) -> *`).
     */
-  private def isResource[D: Type]: Boolean =
-    Type.fqcn[D] == "cats.effect.kernel.Resource" && Type.decompose2[D].isDefined
+  trait CtorK1AndProper[HKT[_[_], _]] extends Type.Ctor {
+    final def unapply[X](X: Type[X]): Option[(Type.Ctor1[AnyK1], ??)] =
+      Type.Ctor.unapplyArguments(this, X).map { args =>
+        (Type.Ctor1.fromUntyped[AnyK1](args(0)), UntypedType.toTyped[Any](args(1)).as_??)
+      }
+  }
+  object CtorK1AndProper {
+    def of[HKT[_[_], _]](implicit HKT: Type.Ctor.Of[CtorK1AndProper[HKT]]): CtorK1AndProper[HKT] =
+      fromUntyped[HKT](HKT.asUntyped)
+    def fromUntyped[HKT[_[_], _]](untyped: UntypedType): CtorK1AndProper[HKT] = new CtorK1AndProper[HKT] {
+      val asUntyped: UntypedType = untyped
+    }
+  }
+
+  private lazy val ResourceCtor: CtorK1AndProper[Resource] = CtorK1AndProper.of[Resource]
+
+  /** Dependencies reach this point with their widened static type (see [[preciseDependency]]), so a `val dbResource`
+    * reference is `Resource[F, X]`, not `dbResource.type`.
+    */
+  private def isResource[D: Type]: Boolean = ResourceCtor.unapply(Type[D]).isDefined
 
   private def resourceUnderlying[D: Type]: ?? =
-    Type.decompose2[D] match {
-      case Some((_, (_, x))) => x
-      case None              => Type[D].as_??
+    ResourceCtor.unapply(Type[D]) match {
+      case Some((_, x)) => x
+      case None         => Type[D].as_??
     }
 
   private def isEffect[F[_], D: Type](implicit fAnyType: Type[F[Any]], anyType: Type[Any]): Boolean =

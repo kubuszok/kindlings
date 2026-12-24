@@ -41,6 +41,18 @@ trait ErasedBiSupport
     Type.of[hearth.kindlings.catsderivation.internal.runtime.HktGenericRuntime.Registry]
   private type BiAnyK[X] = Any
 
+  /** A type class over a binary type constructor, like `cats.Bifunctor[F[_, _]]`: kind `(* -> * -> *) -> *`, which none
+    * of Hearth's own `Type.Ctor*` models.
+    */
+  @hearth.GenerateCtor
+  trait BiTypeClassCtor[TC[_[_, _]]] extends Type.Ctor {
+    def apply[F[_, _]](implicit F: Type.Ctor2[F]): Type[TC[F]]
+  }
+
+  protected lazy val BifunctorCtor: BiTypeClassCtor[cats.Bifunctor] = BiTypeClassCtor.of[cats.Bifunctor]
+  protected lazy val BifoldableCtor: BiTypeClassCtor[cats.Bifoldable] = BiTypeClassCtor.of[cats.Bifoldable]
+  protected lazy val BitraverseCtor: BiTypeClassCtor[cats.Bitraverse] = BiTypeClassCtor.of[cats.Bitraverse]
+
   private lazy val BiFunctorK: Type.CtorK1[cats.Functor] = Type.CtorK1.of[cats.Functor]
   private lazy val BiFoldableK: Type.CtorK1[cats.Foldable] = Type.CtorK1.of[cats.Foldable]
   private lazy val BiTraverseK: Type.CtorK1[cats.Traverse] = Type.CtorK1.of[cats.Traverse]
@@ -88,6 +100,8 @@ trait ErasedBiSupport
     }
   }
 
+  // `ctor` comes from `Type.decompose2`, and on Scala 3 `BiTypeClassCtor#apply` rejects such a constructor (a bare class
+  // reference) as one that takes no type parameters, so the type class is applied to it without the kind check.
   private def summonBi2(tc: ErasedBiTC, ctor: UntypedType): Option[Expr[Any]] = {
     val tcType: UntypedType = tc match {
       case ErasedBiTC.Bifunctor  => Type.of[cats.Bifunctor[Either]].asUntyped
