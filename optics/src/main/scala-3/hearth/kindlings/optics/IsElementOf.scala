@@ -1,5 +1,8 @@
 package hearth.kindlings.optics
 
+import hearth.MacroAdapters
+import internal.compiletime.ModifyMacros
+
 /** Compile-time evidence that `_.xs.each` type-checks, with the type member `Elem` set to the traversed element type.
   *
   * It is **materialized by a `transparent inline given`** that consults Hearth's `IsCollection`/`IsMap`/`IsOption` SPI:
@@ -10,6 +13,7 @@ package hearth.kindlings.optics
   */
 sealed trait IsElementOf[C] { type Elem }
 
+@MacroAdapters(whitebox = true)
 object IsElementOf {
   type Aux[C, A] = IsElementOf[C] { type Elem = A }
 
@@ -20,6 +24,5 @@ object IsElementOf {
     */
   def witness[C, A]: Aux[C, A] = instance.asInstanceOf[Aux[C, A]]
 
-  transparent inline given derived[C]: IsElementOf[C] =
-    ${ internal.compiletime.ModifyMacros.isElementOfImpl[C] }
+  transparent inline given derived[C]: IsElementOf[C] = MacroAdapters.forward[ModifyMacros]("deriveIsElementOf")
 }

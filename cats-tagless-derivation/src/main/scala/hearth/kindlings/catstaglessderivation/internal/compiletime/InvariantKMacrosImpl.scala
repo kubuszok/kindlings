@@ -177,15 +177,14 @@ trait InvariantKMacrosImpl
   // --- Entry point ---
 
   @scala.annotation.nowarn("msg=is never used|unused explicit parameter")
-  def deriveInvariantK[Alg[_[_]]](
-      AlgCtorK10: Type.CtorK1[Alg]
+  def deriveInvariantK[Alg[_[_]]](implicit
+      AlgCtorK1: Type.CtorK1[Alg]
   ): Expr[cats.tagless.InvariantK[Alg]] = {
     val InvariantKAlgType: Type[cats.tagless.InvariantK[Alg]] =
-      applyTypeClassToAlgebra(Type.of[cats.tagless.InvariantK[CatsTaglessFactories.DummyHKT]], AlgCtorK10.asUntyped)
+      applyTypeClassToAlgebra(Type.of[cats.tagless.InvariantK[CatsTaglessFactories.DummyHKT]], AlgCtorK1.asUntyped)
     val macroName = "InvariantK.derived"
     enforceDerivationPolicyOrAbort(InvariantKAlgType.prettyPrint)
 
-    implicit val AlgCtorK1: Type.CtorK1[Alg] = AlgCtorK10
     hearth.fp.ignore(AlgCtorK1) // used by cross-quotes plugin
 
     val selfType: Option[??] = Some(InvariantKAlgType.as_??)

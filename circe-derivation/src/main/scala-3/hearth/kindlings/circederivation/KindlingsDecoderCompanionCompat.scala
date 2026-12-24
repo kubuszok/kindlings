@@ -1,20 +1,21 @@
 package hearth.kindlings.circederivation
 
+import hearth.MacroAdapters
+import internal.compiletime.DecoderMacros
 import io.circe.{Decoder, DecodingFailure, HCursor, Json}
 
+@MacroAdapters
 private[circederivation] trait KindlingsDecoderCompanionCompat {
   this: KindlingsDecoder.type =>
 
-  inline def decode[A](json: Json)(using config: Configuration): Either[DecodingFailure, A] = ${
-    internal.compiletime.DecoderMacros.deriveInlineDecodeImpl[A]('json, 'config)
-  }
+  inline def decode[A](json: Json)(using config: Configuration): Either[DecodingFailure, A] =
+    MacroAdapters.forward[DecoderMacros]("deriveInlineDecode")
 
   /** A decoder of patches for a case class, like circe-generic's `deriveFor[A].patch`: each field is optional, an
     * absent or `null` key keeps the original value, and a value of the wrong type fails at decode time.
     */
-  inline def patch[A](using config: Configuration): Decoder[A => A] = ${
-    internal.compiletime.DecoderMacros.derivePatchDecoderImpl[A]('config)
-  }
+  inline def patch[A](using config: Configuration): Decoder[A => A] =
+    MacroAdapters.forward[DecoderMacros]("derivePatchDecoderTypeClass")
 
   /** A decoder of a case class with some fields supplied later, like circe-generic's `deriveFor[F].incomplete` and
     * generic-extras' `deriveConfiguredFor[F].incomplete`: `F` is a function type `(P1, ..., Pn) => C`, each `Pi` stands
@@ -24,9 +25,8 @@ private[circederivation] trait KindlingsDecoderCompanionCompat {
     * val decoder: Decoder[Int => Qux] = KindlingsDecoder.incomplete[Int => Qux] // `i` is supplied later
     * }}}
     */
-  inline def incomplete[F](using config: Configuration): Decoder[F] = ${
-    internal.compiletime.DecoderMacros.deriveIncompleteDecoderImpl[F]('config)
-  }
+  inline def incomplete[F](using config: Configuration): Decoder[F] =
+    MacroAdapters.forward[DecoderMacros]("deriveIncompleteDecoderTypeClass")
 
   /** Like Scala 3 core circe's `ConfiguredDecoder.derive(...)`: the configuration given as named arguments. */
   inline def derive[A](
@@ -65,11 +65,9 @@ private[circederivation] trait KindlingsDecoderCompanionCompat {
   /** Explicit unwrapping (generic-extras' `deriveUnwrapped*`): a case class with exactly one field is coded as that
     * field's JSON. Automatic unwrapping only applies to `AnyVal` value classes.
     */
-  inline def deriveUnwrapped[A](using config: Configuration): KindlingsDecoder[A] = ${
-    internal.compiletime.DecoderMacros.deriveUnwrappedDecoderImpl[A]('config)
-  }
+  inline def deriveUnwrapped[A](using config: Configuration): KindlingsDecoder[A] =
+    MacroAdapters.forward[DecoderMacros]("deriveUnwrappedDecoderTypeClass")
 
-  inline given derived[A](using config: Configuration): KindlingsDecoder[A] = ${
-    internal.compiletime.DecoderMacros.deriveKindlingsDecoderImpl[A]('config)
-  }
+  inline given derived[A](using config: Configuration): KindlingsDecoder[A] =
+    MacroAdapters.forward[DecoderMacros]("deriveDecoderTypeClass")
 }

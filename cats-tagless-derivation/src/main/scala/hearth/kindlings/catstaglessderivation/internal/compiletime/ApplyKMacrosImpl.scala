@@ -25,19 +25,18 @@ trait ApplyKMacrosImpl extends FunctorKMacrosImpl with SemigroupalKMacrosImpl { 
   // --- Entry point ---
 
   @scala.annotation.nowarn("msg=is never used|unused explicit parameter")
-  def deriveApplyK[Alg[_[_]]](
-      AlgCtorK10: Type.CtorK1[Alg]
+  def deriveApplyK[Alg[_[_]]](implicit
+      AlgCtorK1: Type.CtorK1[Alg]
   ): Expr[cats.tagless.ApplyK[Alg]] = {
     val ApplyKAlgType: Type[cats.tagless.ApplyK[Alg]] =
-      applyTypeClassToAlgebra(Type.of[cats.tagless.ApplyK[CatsTaglessFactories.DummyHKT]], AlgCtorK10.asUntyped)
+      applyTypeClassToAlgebra(Type.of[cats.tagless.ApplyK[CatsTaglessFactories.DummyHKT]], AlgCtorK1.asUntyped)
     val FunctorKAlgType: Type[cats.tagless.FunctorK[Alg]] =
-      applyTypeClassToAlgebra(Type.of[cats.tagless.FunctorK[CatsTaglessFactories.DummyHKT]], AlgCtorK10.asUntyped)
+      applyTypeClassToAlgebra(Type.of[cats.tagless.FunctorK[CatsTaglessFactories.DummyHKT]], AlgCtorK1.asUntyped)
     val SemigroupalKAlgType: Type[cats.tagless.SemigroupalK[Alg]] =
-      applyTypeClassToAlgebra(Type.of[cats.tagless.SemigroupalK[CatsTaglessFactories.DummyHKT]], AlgCtorK10.asUntyped)
+      applyTypeClassToAlgebra(Type.of[cats.tagless.SemigroupalK[CatsTaglessFactories.DummyHKT]], AlgCtorK1.asUntyped)
     val macroName = "ApplyK.derived"
     enforceDerivationPolicyOrAbort(ApplyKAlgType.prettyPrint)
 
-    implicit val AlgCtorK1: Type.CtorK1[Alg] = AlgCtorK10
     hearth.fp.ignore(AlgCtorK1)
 
     val selfType: Option[??] = Some(ApplyKAlgType.as_??)

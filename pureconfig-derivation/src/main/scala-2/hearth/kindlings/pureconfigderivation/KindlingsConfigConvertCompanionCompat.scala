@@ -1,9 +1,13 @@
 package hearth.kindlings.pureconfigderivation
 
+import hearth.MacroAdapters
+import internal.compiletime.ConvertMacros
+
 import scala.language.experimental.macros
 
+@MacroAdapters
 private[pureconfigderivation] trait KindlingsConfigConvertCompanionCompat { this: KindlingsConfigConvert.type =>
 
   implicit def derived[A](implicit config: PureConfig): KindlingsConfigConvert[A] =
-    macro internal.compiletime.ConvertMacros.deriveKindlingsConvertImpl[A]
+    MacroAdapters.forward[ConvertMacros]("deriveConvertTypeClass")
 }

@@ -10,9 +10,4 @@ final private[sconfigderivation] class CodecMacros(val c: blackbox.Context)
     with LoadStandardExtensionsOnce
     with ReaderMacrosImpl
     with WriterMacrosImpl
-    with CodecMacrosImpl {
-
-  def deriveCodecImpl[A: c.WeakTypeTag](
-      config: c.Expr[SConfig]
-  ): c.Expr[ConfigCodec[A]] = deriveCodecTypeClass[A](config)
-}
+    with CodecMacrosImpl

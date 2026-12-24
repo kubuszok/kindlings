@@ -8,9 +8,4 @@ final private[sconfigderivation] class ReaderMacros(val c: blackbox.Context)
     extends MacroCommonsScala2
     with AnnotationSupport
     with LoadStandardExtensionsOnce
-    with ReaderMacrosImpl {
-
-  def deriveReaderImpl[A: c.WeakTypeTag](
-      config: c.Expr[SConfig]
-  ): c.Expr[ConfigReader[A]] = deriveReaderTypeClass[A](config)
-}
+    with ReaderMacrosImpl

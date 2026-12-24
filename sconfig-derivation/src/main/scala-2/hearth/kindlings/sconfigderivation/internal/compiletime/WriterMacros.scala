@@ -8,9 +8,4 @@ final private[sconfigderivation] class WriterMacros(val c: blackbox.Context)
     extends MacroCommonsScala2
     with AnnotationSupport
     with LoadStandardExtensionsOnce
-    with WriterMacrosImpl {
-
-  def deriveWriterImpl[A: c.WeakTypeTag](
-      config: c.Expr[SConfig]
-  ): c.Expr[ConfigWriter[A]] = deriveWriterTypeClass[A](config)
-}
+    with WriterMacrosImpl

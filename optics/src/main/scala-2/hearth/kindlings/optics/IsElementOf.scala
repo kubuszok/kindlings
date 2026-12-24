@@ -1,5 +1,8 @@
 package hearth.kindlings.optics
 
+import hearth.MacroAdapters
+import internal.compiletime.ModifyMacros
+
 import scala.language.experimental.macros
 
 /** Compile-time evidence that `_.xs.each` type-checks, with the type member `Elem` set to the traversed element type.
@@ -12,6 +15,7 @@ import scala.language.experimental.macros
   */
 sealed trait IsElementOf[C] { type Elem }
 
+@MacroAdapters(whitebox = true)
 object IsElementOf {
   type Aux[C, A] = IsElementOf[C] { type Elem = A }
 
@@ -22,5 +26,5 @@ object IsElementOf {
     */
   def witness[C, A]: Aux[C, A] = instance.asInstanceOf[Aux[C, A]]
 
-  implicit def derived[C]: IsElementOf[C] = macro internal.compiletime.ModifyMacros.isElementOfImpl[C]
+  implicit def derived[C]: IsElementOf[C] = MacroAdapters.forward[ModifyMacros]("deriveIsElementOf")
 }

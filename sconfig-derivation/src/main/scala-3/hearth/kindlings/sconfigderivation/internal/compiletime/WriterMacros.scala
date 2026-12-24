@@ -9,11 +9,3 @@ final private[sconfigderivation] class WriterMacros(q: Quotes)
       AnnotationSupport,
       LoadStandardExtensionsOnce,
       WriterMacrosImpl
-
-private[sconfigderivation] object WriterMacros {
-
-  def deriveWriterImpl[A: Type](
-      config: Expr[SConfig]
-  )(using q: Quotes): Expr[ConfigWriter[A]] =
-    new WriterMacros(q).deriveWriterTypeClass[A](config)
-}

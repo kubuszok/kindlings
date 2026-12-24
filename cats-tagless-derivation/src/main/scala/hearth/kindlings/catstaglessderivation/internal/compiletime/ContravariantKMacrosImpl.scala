@@ -84,15 +84,14 @@ trait ContravariantKMacrosImpl
   // --- Entry point ---
 
   @scala.annotation.nowarn("msg=is never used|unused explicit parameter")
-  def deriveContravariantK[Alg[_[_]]](
-      AlgCtorK10: Type.CtorK1[Alg]
+  def deriveContravariantK[Alg[_[_]]](implicit
+      AlgCtorK1: Type.CtorK1[Alg]
   ): Expr[cats.tagless.ContravariantK[Alg]] = {
     val ContravariantKAlgType: Type[cats.tagless.ContravariantK[Alg]] =
-      applyTypeClassToAlgebra(Type.of[cats.tagless.ContravariantK[CatsTaglessFactories.DummyHKT]], AlgCtorK10.asUntyped)
+      applyTypeClassToAlgebra(Type.of[cats.tagless.ContravariantK[CatsTaglessFactories.DummyHKT]], AlgCtorK1.asUntyped)
     val macroName = "ContravariantK.derived"
     enforceDerivationPolicyOrAbort(ContravariantKAlgType.prettyPrint)
 
-    implicit val AlgCtorK1: Type.CtorK1[Alg] = AlgCtorK10
     hearth.fp.ignore(AlgCtorK1)
 
     val selfType: Option[??] = Some(ContravariantKAlgType.as_??)

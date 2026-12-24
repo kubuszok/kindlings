@@ -9,11 +9,3 @@ final private[sconfigderivation] class ReaderMacros(q: Quotes)
       AnnotationSupport,
       LoadStandardExtensionsOnce,
       ReaderMacrosImpl
-
-private[sconfigderivation] object ReaderMacros {
-
-  def deriveReaderImpl[A: Type](
-      config: Expr[SConfig]
-  )(using q: Quotes): Expr[ConfigReader[A]] =
-    new ReaderMacros(q).deriveReaderTypeClass[A](config)
-}

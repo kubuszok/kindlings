@@ -1,12 +1,14 @@
 package hearth.kindlings.circederivation
 
+import hearth.MacroAdapters
+import internal.compiletime.EncoderMacros
 import io.circe.{Encoder, Json, JsonObject}
 
+@MacroAdapters
 private[circederivation] trait KindlingsEncoderCompanionCompat { this: KindlingsEncoder.type =>
 
-  inline def deriveAsObject[A](using config: Configuration): Encoder.AsObject[A] = ${
-    internal.compiletime.EncoderMacros.deriveEncoderAsObjectImpl[A]('config)
-  }
+  inline def deriveAsObject[A](using config: Configuration): Encoder.AsObject[A] =
+    MacroAdapters.forward[EncoderMacros]("deriveEncoderAsObjectTypeClass")
 
   /** Like Scala 3 core circe's `ConfiguredEncoder.derive(...)`: the configuration given as named arguments. */
   inline def derive[A](
@@ -41,15 +43,12 @@ private[circederivation] trait KindlingsEncoderCompanionCompat { this: Kindlings
   /** Explicit unwrapping (generic-extras' `deriveUnwrapped*`): a case class with exactly one field is coded as that
     * field's JSON. Automatic unwrapping only applies to `AnyVal` value classes.
     */
-  inline def deriveUnwrapped[A](using config: Configuration): KindlingsEncoder[A] = ${
-    internal.compiletime.EncoderMacros.deriveUnwrappedEncoderImpl[A]('config)
-  }
+  inline def deriveUnwrapped[A](using config: Configuration): KindlingsEncoder[A] =
+    MacroAdapters.forward[EncoderMacros]("deriveUnwrappedEncoderTypeClass")
 
-  inline def encode[A](inline value: A)(using config: Configuration): Json = ${
-    internal.compiletime.EncoderMacros.deriveInlineEncodeImpl[A]('value, 'config)
-  }
+  inline def encode[A](inline value: A)(using config: Configuration): Json =
+    MacroAdapters.forward[EncoderMacros]("deriveInlineEncode")
 
-  inline given derived[A](using config: Configuration): KindlingsEncoder[A] = ${
-    internal.compiletime.EncoderMacros.deriveKindlingsEncoderImpl[A]('config)
-  }
+  inline given derived[A](using config: Configuration): KindlingsEncoder[A] =
+    MacroAdapters.forward[EncoderMacros]("deriveEncoderTypeClass")
 }

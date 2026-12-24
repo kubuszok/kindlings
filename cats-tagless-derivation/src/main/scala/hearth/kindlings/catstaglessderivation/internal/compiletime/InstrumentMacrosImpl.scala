@@ -25,21 +25,20 @@ trait InstrumentMacrosImpl extends FunctorKMacrosImpl { this: MacroCommons & Std
   // --- Entry point ---
 
   @scala.annotation.nowarn("msg=is never used|unused explicit parameter")
-  def deriveInstrument[Alg[_[_]]](
-      AlgCtorK10: Type.CtorK1[Alg]
+  def deriveInstrument[Alg[_[_]]](implicit
+      AlgCtorK1: Type.CtorK1[Alg]
   ): Expr[cats.tagless.aop.Instrument[Alg]] = {
     val InstrumentAlgType: Type[cats.tagless.aop.Instrument[Alg]] = applyTypeClassToAlgebra(
       Type.of[cats.tagless.aop.Instrument[CatsTaglessFactories.DummyHKT]],
-      AlgCtorK10.asUntyped
+      AlgCtorK1.asUntyped
     )
     val FunctorKAlgType: Type[cats.tagless.FunctorK[Alg]] =
-      applyTypeClassToAlgebra(Type.of[cats.tagless.FunctorK[CatsTaglessFactories.DummyHKT]], AlgCtorK10.asUntyped)
+      applyTypeClassToAlgebra(Type.of[cats.tagless.FunctorK[CatsTaglessFactories.DummyHKT]], AlgCtorK1.asUntyped)
     // Name of the algebra itself (e.g. `MyAlg` from `MyAlg[Option]`) via Hearth's cross-platform `Type#shortName`.
-    val algebraName: String = AlgCtorK10.apply[Option](using Type.Ctor1.of[Option]).shortName
+    val algebraName: String = AlgCtorK1.apply[Option](using Type.Ctor1.of[Option]).shortName
     val macroName = "Instrument.derived"
     enforceDerivationPolicyOrAbort(InstrumentAlgType.prettyPrint)
 
-    implicit val AlgCtorK1: Type.CtorK1[Alg] = AlgCtorK10
     hearth.fp.ignore(AlgCtorK1)
 
     val selfType: Option[??] = Some(InstrumentAlgType.as_??)

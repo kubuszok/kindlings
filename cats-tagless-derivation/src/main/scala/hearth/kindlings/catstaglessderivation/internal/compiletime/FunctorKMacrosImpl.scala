@@ -79,15 +79,14 @@ trait FunctorKMacrosImpl
   // --- Entry point ---
 
   @scala.annotation.nowarn("msg=is never used|unused explicit parameter")
-  def deriveFunctorK[Alg[_[_]]](
-      AlgCtorK10: Type.CtorK1[Alg]
+  def deriveFunctorK[Alg[_[_]]](implicit
+      AlgCtorK1: Type.CtorK1[Alg]
   ): Expr[cats.tagless.FunctorK[Alg]] = {
     val FunctorKAlgType: Type[cats.tagless.FunctorK[Alg]] =
-      applyTypeClassToAlgebra(Type.of[cats.tagless.FunctorK[CatsTaglessFactories.DummyHKT]], AlgCtorK10.asUntyped)
+      applyTypeClassToAlgebra(Type.of[cats.tagless.FunctorK[CatsTaglessFactories.DummyHKT]], AlgCtorK1.asUntyped)
     val macroName = "FunctorK.derived"
     enforceDerivationPolicyOrAbort(FunctorKAlgType.prettyPrint)
 
-    implicit val AlgCtorK1: Type.CtorK1[Alg] = AlgCtorK10
     hearth.fp.ignore(AlgCtorK1)
 
     val selfType: Option[??] = Some(FunctorKAlgType.as_??)

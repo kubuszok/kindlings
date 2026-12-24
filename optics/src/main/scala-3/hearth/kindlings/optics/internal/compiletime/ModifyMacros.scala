@@ -18,19 +18,6 @@ private[optics] object ModifyMacros {
   ): Expr[PathModify[S, A]] =
     new ModifyMacros(q).modify[S, A, Path[S, A]](obj, path)
 
-  /** Materializers for the marker evidences (each a `transparent inline given`), backed by the std SPI. */
-  def isElementOfImpl[C: Type](using q: Quotes): Expr[IsElementOf[C]] =
-    new ModifyMacros(q).deriveIsElementOf[C]
-
-  def isIndexedElementOfImpl[C: Type](using q: Quotes): Expr[IsIndexedElementOf[C]] =
-    new ModifyMacros(q).deriveIsIndexedElementOf[C]
-
-  def isSingleElementOfImpl[C: Type](using q: Quotes): Expr[IsSingleElementOf[C]] =
-    new ModifyMacros(q).deriveIsSingleElementOf[C]
-
-  def isEitherImpl[C: Type](using q: Quotes): Expr[IsEither[C]] =
-    new ModifyMacros(q).deriveIsEither[C]
-
   def modifyAllImpl[S: Type, A: Type](
       obj: Expr[S],
       path: Expr[OpticsContext ?=> (S => A)],

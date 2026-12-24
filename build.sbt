@@ -241,6 +241,12 @@ val publishSettings = Seq(
   projectType := ProjectType.ScalaLibrary
 )
 
+// `@hearth.MacroAdapters` (generated macro entry points) and `@hearth.GenerateCtor` (generated type constructor evidences)
+// are macro annotations on Scala 2: the modules declaring them need -Ymacro-annotations.
+val hearthMacroAnnotations = Seq(
+  scalacOptions ++= foldVersion(scalaVersion.value)(for3 = Seq.empty, for2_13 = Seq("-Ymacro-annotations"))
+)
+
 val noPublishSettings =
   Seq(projectType := ProjectType.NonPublished)
 
@@ -364,6 +370,7 @@ lazy val diffDerivation = projectMatrix
     description := "Structural Diff type class derivation using Myers algorithm with Hearth macros"
   )
   .settings(settings *)
+  .settings(hearthMacroAnnotations *)
   .settings(dependencies *)
   .settings(publishSettings *)
 
@@ -427,6 +434,7 @@ lazy val optics = projectMatrix
     description := "Quicklens-style optics/lenses (modify/setTo) reimplemented using Hearth"
   )
   .settings(settings *)
+  .settings(hearthMacroAnnotations *)
   .settings(dependencies *)
   .settings(publishSettings *)
 
@@ -569,6 +577,7 @@ lazy val fastShowPretty = projectMatrix
     description := "Fast Show Pretty type class demonstrating how to use Hearth to implement a type class derivation"
   )
   .settings(settings *)
+  .settings(hearthMacroAnnotations *)
   .settings(dependencies *)
   .settings(publishSettings *)
 
@@ -739,6 +748,7 @@ lazy val pureconfigDerivation = projectMatrix
     description := "PureConfig ConfigReader/ConfigWriter/ConfigConvert derivation using Hearth macros"
   )
   .settings(settings *)
+  .settings(hearthMacroAnnotations *)
   .settings(dependencies *)
   .settings(publishSettings *)
   .settings(
@@ -796,6 +806,7 @@ lazy val sconfigDerivation = projectMatrix
     description := "sconfig (HOCON) ConfigReader/ConfigWriter/ConfigCodec derivation using Hearth macros — cross-platform"
   )
   .settings(settings *)
+  .settings(hearthMacroAnnotations *)
   .settings(dependencies *)
   .settings(publishSettings *)
   .settings(
@@ -862,6 +873,7 @@ lazy val tapirSchemaDerivation = projectMatrix
     description := "Tapir Schema derivation using Hearth macros with JSON-consistent naming"
   )
   .settings(settings *)
+  .settings(hearthMacroAnnotations *)
   .settings(dependencies *)
   .settings(publishSettings *)
   .settings(
@@ -956,6 +968,7 @@ lazy val catsDerivation = projectMatrix
     description := "Cats type class derivation (Show, Eq, Order, Hash, Semigroup, Monoid, etc.) using Hearth macros"
   )
   .settings(settings *)
+  .settings(hearthMacroAnnotations *)
   .settings(dependencies *)
   .settings(publishSettings *)
   .settings(
@@ -981,6 +994,7 @@ lazy val catsTaglessDerivation = projectMatrix
     description := "Cats-tagless FunctorK/InvariantK/ContravariantK derivation using Hearth macros"
   )
   .settings(settings *)
+  .settings(hearthMacroAnnotations *)
   .settings(dependencies *)
   .settings(publishSettings *)
   .settings(
