@@ -1,7 +1,8 @@
-# Hearth bug: on Scala 2, `Type.Ctor1.of[X]` for `type X[A] = Any` fails when written in the bundle class
+# Hearth bug: on Scala 2, `Type.Ctor1.of[X]` for `type X[A] = Any` fails when written in the bundle class (fixed)
 
-**Status:** OPEN. Re-run on 2026-11-28 against Hearth `0.4.5-29-g7665242-SNAPSHOT` (Scala 2.13.18): it still fails.
-Scala 3 is not affected.
+**Status:** FIXED in Hearth 0.4.8 (one type constructor engine behind every `Type.CtorN`). Re-run on 2026-12-24 against
+Hearth `0.4.7-41-gf5ae3e2a-SNAPSHOT` (Scala 2.13.18): `in class: Success(...) / in self-typed trait: Success(...)`. It
+failed up to Hearth `0.4.5-29-g7665242-SNAPSHOT`. Scala 3 was not affected.
 
 ## Symptom
 
@@ -66,6 +67,7 @@ Output (Hearth `0.4.5-29-g7665242-SNAPSHOT`):
 in class: Failure(java.util.NoSuchElementException: last of empty list) / in self-typed trait: Success(m.Shared$$anon$1@3a61649c)
 ```
 
-## Workaround
+## Workaround (no longer needed)
 
-Write the `Type.Ctor1.of[...]` call in a trait self-typed as `hearth.MacroCommons` (as Kindlings does).
+Writing the `Type.Ctor1.of[...]` call in a trait self-typed as `hearth.MacroCommons` (as Kindlings does) avoided it.
+Since Hearth 0.4.8 the call works in the bundle class too.

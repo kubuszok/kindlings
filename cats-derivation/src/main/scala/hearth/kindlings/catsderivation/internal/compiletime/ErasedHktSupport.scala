@@ -1067,9 +1067,6 @@ trait ErasedHktSupport
     }
   }
 
-  /** Set by the Scala 2 entry points when `F` is a type alias (see `AliasAwareCtor1`). */
-  protected var typeConstructorIsAlias: Boolean = false
-
   /** Whether `F[A]` nests type constructors (`G[H[A]]`): such types are derived by composing instances, not from the
     * fields or subtypes of the outer type.
     */
@@ -1141,7 +1138,7 @@ trait ErasedHktSupport
   protected def orErasedInstance[F[_], Out: Type](tc: ErasedTC, specialisedApplies: Boolean = true)(
       specialised: => MIO[Expr[Out]]
   )(implicit FCtor: Type.Ctor1[F]): MIO[Expr[Out]] =
-    if (!specialisedApplies || typeConstructorIsAlias || isNestedTypeConstructor[F]) deriveErasedInstance[F, Out](tc)
+    if (!specialisedApplies || isNestedTypeConstructor[F]) deriveErasedInstance[F, Out](tc)
     else {
       val snapshot = instanceScopedValsSnapshot()
       tentatively(specialised).handleErrorWith { specialisedErrors =>
