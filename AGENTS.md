@@ -106,6 +106,17 @@ The most load-bearing entries to keep in mind for any macro work:
 - **Scala 2 entry point for `F[_]` / `Alg[_[_]]`** — write `Type.Ctor1.of[F]` / `Type.CtorK1.of[Alg]` in the macro
   bundle; since kubuszok/hearth#389 it reads the method's implicit `c.WeakTypeTag[F[Any]]` / `[Alg[Option]]` (keep
   that parameter, it is matched by the type parameter's name).
+- **Entry-point glue that only forwards: `@hearth.MacroAdapters`** — an entry point whose body is
+  `MacroAdapters.forward[Bundle]("sharedMethod")` gets the Scala 2 macro implementation / the Scala 3 `${ ... }` glue
+  generated (fast-show-pretty, diff, circe, pureconfig, sconfig, tapir-schema, cats-tagless, optics evidences with
+  `whitebox = true`). The module needs `.settings(hearthMacroAnnotations *)` (`-Ymacro-annotations` on Scala 2). Keep a
+  hand-written adapter for implicit-class/extension receivers (`c.prefix`), varargs, entry points whose type parameters
+  differ from the shared method's, and bundles that add logic around the shared method (jsoniter/ubjson
+  `withConfigBound`, avro's nested-derivation guard).
+- **Kinds Hearth does not ship (`Resource[F[_], A]`, `Bifunctor[F[_, _]]`)** — define a user-defined type constructor
+  (a trait extending `Type.Ctor`, by hand or with `@hearth.GenerateCtor`): di-cats `CtorK1AndProper`, cats-derivation
+  `BiTypeClassCtor`. On Scala 3 its `apply` rejects constructors read with `Type.decompose2` (see
+  `docs/research/hearth-bug-scala3-ctor-apply-arguments-decomposed-ctor.md`).
 - **`Type.of[A]` bootstrap cycle in extensions** — see the pitfalls skill.
 - **`IsValueType` intercepts single-element named tuples (Scala 3)** — guard every
   `HandleAsValueTypeRule` with `if (Type[A].isNamedTuple)` before the `IsValueType`
