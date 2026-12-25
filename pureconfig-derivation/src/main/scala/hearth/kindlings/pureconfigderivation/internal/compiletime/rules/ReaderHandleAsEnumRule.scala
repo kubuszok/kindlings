@@ -210,7 +210,7 @@ trait ReaderHandleAsEnumRuleImpl {
           innerCursorFor: Boolean => Expr[ConfigCursor],
           unknownExpr: Expr[Either[ConfigReaderFailures, A]]
       ): Expr[Either[ConfigReaderFailures, A]] =
-        foldElse(childReaders, unknownExpr) { (child, elseExpr) =>
+        Expr.foldRightChunked(childReaders, unknownExpr) { (child, elseExpr) =>
           val innerCursor = innerCursorFor(child.needsDiscriminatorRemoved)
           Expr.quote {
             if (Expr.splice(child.transformedName) == Expr.splice(typeNameExpr))

@@ -45,7 +45,7 @@ trait BifunctorMacrosImpl
   @scala.annotation.nowarn("msg=is never used|unused explicit parameter|unused local definition")
   protected def deriveBifunctorForCaseClass[F[_, _]](
       result: BifunctorCaseClassResult[F]
-  )(implicit FCtor: Type.Ctor2[F], scope: hearth.fp.DirectStyleScope[hearth.fp.effect.MIO]): Expr[cats.Bifunctor[F]] = {
+  )(implicit FCtor: Type.Ctor2[F], scope: hearth.fp.effect.MIO.Scope): Expr[cats.Bifunctor[F]] = {
     import hearth.kindlings.catsderivation.internal.runtime.CatsDerivationFactories
     Expr.quote {
       CatsDerivationFactories.bifunctorInstance[F] {
@@ -176,7 +176,7 @@ trait BifunctorMacrosImpl
   )
   private def deriveBifunctorForEnum[F[_, _]](
       FCtor: Type.Ctor2[F]
-  )(implicit scope: hearth.fp.DirectStyleScope[hearth.fp.effect.MIO]): MIO[Expr[cats.Bifunctor[F]]] = {
+  )(implicit scope: hearth.fp.effect.MIO.Scope): MIO[Expr[cats.Bifunctor[F]]] = {
     implicit val AnyType: Type[Any] = BifunctorTypes.Any
     implicit val IntType: Type[Int] = BifunctorTypes.Int
     implicit val StringType: Type[String] = BifunctorTypes.String

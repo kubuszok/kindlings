@@ -88,7 +88,7 @@ trait ContravariantKMacrosImpl
       AlgCtorK1: Type.CtorK1[Alg]
   ): Expr[cats.tagless.ContravariantK[Alg]] = {
     val ContravariantKAlgType: Type[cats.tagless.ContravariantK[Alg]] =
-      applyTypeClassToAlgebra(Type.of[cats.tagless.ContravariantK[CatsTaglessFactories.DummyHKT]], AlgCtorK1.asUntyped)
+      ContravariantKCtor[Alg]
     val macroName = "ContravariantK.derived"
     enforceDerivationPolicyOrAbort(ContravariantKAlgType.prettyPrint)
 
@@ -161,10 +161,6 @@ trait ContravariantKMacrosImpl
 
         val nestedFieldExprs = scala.collection.mutable.Map.empty[String, Expr[Any]]
 
-        val contravariantKAnchor = Type
-          .of[cats.tagless.ContravariantK[CatsTaglessFactories.DummyHKT]]
-          .asInstanceOf[Type[Any]]
-
         val nestedFieldDerivations: MIO[Unit] =
           fieldsOption.zip(fieldsList).foldLeft(MIO.pure(())) { case (acc, ((name, pOption), (_, pList))) =>
             val tOption = pOption.tpe.Underlying
@@ -184,7 +180,7 @@ trait ContravariantKMacrosImpl
               case (None, None) =>
                 if (tOption =:= tList) acc
                 else {
-                  acc >> (constructTypeClassTypeForField(tOption.asInstanceOf[Type[Any]], contravariantKAnchor) match {
+                  acc >> (constructTypeClassTypeForField(tOption.asInstanceOf[Type[Any]], ContravariantKCtor) match {
                     case Some(info) =>
                       val nestedCtorK1 = Type.CtorK1.fromUntyped[CatsTaglessFactories.DummyHKT](info.ctorK1Untyped)
                       val nestedCKType = info.typeClassType

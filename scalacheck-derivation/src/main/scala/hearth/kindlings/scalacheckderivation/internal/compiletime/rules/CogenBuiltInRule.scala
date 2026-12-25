@@ -36,10 +36,11 @@ trait CogenBuiltInRuleImpl { this: CogenMacrosImpl & MacroCommons & StdExtension
         "cogenFunction0",
         "cogenPartialFunction"
       )
-      Type.of[Cogen.type].unsortedMethods.collect {
-        case method if method.isImplicit && (names(method.name) || method.name.matches("(tuple|function)\\d+")) =>
-          method.asUntyped
-      }
+      Type
+        .of[Cogen.type]
+        .asUntyped
+        .implicitMethods
+        .filter(method => (names(method.name) || method.name.matches("(tuple|function)\\d+")))
     }
 
     def apply[A: CogenCtx]: MIO[Rule.Applicability[Expr[Cogen[A]]]] =

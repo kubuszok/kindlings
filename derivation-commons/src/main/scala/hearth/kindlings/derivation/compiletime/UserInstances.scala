@@ -6,14 +6,14 @@ import hearth.fp.effect.*
 /** The implicit searches of the "use implicit when available" rules: a user-provided instance always wins over the
   * built-in rules, so how it is searched decides what the derivation does.
   *
-  *   - [[summonUserInstance]]: like `summonExprIgnoring`, but a search that failed because the macro of a candidate
-  *     crashed (threw an exception) is told apart from "no instance" (Hearth's
+  *   - [[summonUserInstance]]: like `Expr.summoning[Inst].ignoring(...)`, but a search that failed because the macro of
+  *     a candidate crashed (threw an exception) is told apart from "no instance" (Hearth's
   *     `SummoningResult.isCandidateMacroFailure`, Scala 3 only), so that the rule can fail with the reason instead of
   *     silently deriving the type structurally.
   *   - [[completeUserInstance]]: a user's generic instance (`implicit def enc[A](implicit a: Encoder[A]):
   *     Encoder[Page[A]]`) that is not found only because the instances it needs do not exist yet (`Encoder[Item]` for a
   *     case class `Item` that the derivation would derive) is completed with instances derived by the module, instead
-  *     of deriving `Page[Item]` structurally (Hearth's `Expr.summonImplicitWith`).
+  *     of deriving `Page[Item]` structurally (Hearth's `Expr.summoning[A].withGivens`).
   */
 trait UserInstances { this: MacroCommons & DerivationPolicy =>
 
@@ -53,7 +53,7 @@ trait UserInstances { this: MacroCommons & DerivationPolicy =>
 
   /** Summons `Inst`, ignoring `ignored` (the module's own auto-derivation implicits). */
   protected def summonUserInstance[Inst: Type](ignored: Seq[UntypedMethod]): UserInstanceSearch[Inst] = {
-    val result = Type[Inst].summonExprIgnoring(ignored*)
+    val result = Expr.summoning[Inst].ignoring(ignored*).resolve
     result.toEither match {
       case Right(instance)                      => UserInstanceSearch.Found(instance)
       case Left(message) if isAmbiguous(result) => UserInstanceSearch.Ambiguous(result.reason.getOrElse(message))
@@ -133,7 +133,7 @@ trait UserInstances { this: MacroCommons & DerivationPolicy =>
       .filter { argument =>
         import argument.Underlying as B
         implicit val DependencyT: Type[TC[B]] = typeClass[B]
-        !Type[TC[B]].summonExprIgnoring(ignored*).isDefined
+        Expr.summoning[TC[B]].ignoring(ignored*).resolveAsOption.isEmpty
       }
     if (missing.isEmpty)
       Log.info(s"No user instance to complete for ${Type[A].prettyPrint}: all its type arguments have instances") >>
@@ -148,7 +148,7 @@ trait UserInstances { this: MacroCommons & DerivationPolicy =>
         s"No user instance for ${Type[A].prettyPrint} could be completed with instances for " +
           missing.map(_.Underlying.prettyPrint).mkString(", ")
       ) >> MIO.pure(None)
-      Expr.summonImplicitWith[TC[A]](givens, ignored*) match {
+      Expr.summoning[TC[A]].ignoring(ignored*).withGivens(givens*).resolve match {
         case Left(_) => notCompleted
         // (Scala 2) found without any of the givens: not a user instance that needs them
         case Right(found) if found.usedGivens.isEmpty => notCompleted

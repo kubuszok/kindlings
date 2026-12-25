@@ -20,12 +20,36 @@ trait HandleAsScalaEnumerationRulesImpl {
   /** The `scala.Enumeration` object of the enumeration value type `A` (`Obj.Value`, or an alias of it), when `A` is
     * referred to through a stable path.
     */
-  protected def enumerationObjectOf[A: Type]: Option[Expr[Enumeration]]
+  protected def enumerationObjectOf[A: Type]: Option[Expr[Enumeration]] =
+    if (!Type[A].isEnumeration) None
+    else
+      Type.prefixObject[A].flatMap { obj =>
+        import obj.Underlying as Obj
+        implicit val EnumerationT: Type[Enumeration] = Type.of[Enumeration]
+        if (Type[Obj] <:< Type[Enumeration]) Some(obj.value.upcast[Enumeration]) else None
+      }
 
   /** As in jsoniter-scala, the public non-lazy `val`s of type `A` of its enumeration object, with the names of the
     * `val`s, in the order of declaration (empty when they are not known).
     */
-  protected def enumerationStableValuesOf[A: Type]: List[(String, Expr[A])]
+  protected def enumerationStableValuesOf[A: Type]: List[(String, Expr[A])] =
+    if (!Type[A].isEnumeration) Nil
+    else
+      Type.prefixObject[A].toList.flatMap { obj =>
+        import obj.Underlying as Obj
+        val self: Expr[Obj] = obj.value
+        Type[Obj].methods.flatMap {
+          case getter: Method.OnInstance
+              if getter.isVal && !getter.isLazy && getter.isDeclared && !getter.isPrivate && !getter.isProtected &&
+                getter.privateWithin.isEmpty && getter.knownReturning.exists(_.Underlying <:< Type[A]) =>
+            getter(self.asInstanceOf[Expr[getter.Instance]]) match {
+              case value: Method.Result[?] =>
+                value.build().toOption.map(expr => getter.name -> expr.asInstanceOf[Expr[A]])
+              case _ => None
+            }
+          case _ => None
+        }
+      }
 
   /** Above this many stable values the names are looked up at runtime only (the generated dispatch over the stable
     * values grows with their number; see the bytecode size guards).

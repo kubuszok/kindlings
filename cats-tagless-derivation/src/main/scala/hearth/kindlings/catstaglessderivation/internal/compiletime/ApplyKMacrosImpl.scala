@@ -29,11 +29,11 @@ trait ApplyKMacrosImpl extends FunctorKMacrosImpl with SemigroupalKMacrosImpl { 
       AlgCtorK1: Type.CtorK1[Alg]
   ): Expr[cats.tagless.ApplyK[Alg]] = {
     val ApplyKAlgType: Type[cats.tagless.ApplyK[Alg]] =
-      applyTypeClassToAlgebra(Type.of[cats.tagless.ApplyK[CatsTaglessFactories.DummyHKT]], AlgCtorK1.asUntyped)
+      ApplyKCtor[Alg]
     val FunctorKAlgType: Type[cats.tagless.FunctorK[Alg]] =
-      applyTypeClassToAlgebra(Type.of[cats.tagless.FunctorK[CatsTaglessFactories.DummyHKT]], AlgCtorK1.asUntyped)
+      FunctorKCtor[Alg]
     val SemigroupalKAlgType: Type[cats.tagless.SemigroupalK[Alg]] =
-      applyTypeClassToAlgebra(Type.of[cats.tagless.SemigroupalK[CatsTaglessFactories.DummyHKT]], AlgCtorK1.asUntyped)
+      SemigroupalKCtor[Alg]
     val macroName = "ApplyK.derived"
     enforceDerivationPolicyOrAbort(ApplyKAlgType.prettyPrint)
 
@@ -83,7 +83,7 @@ trait ApplyKMacrosImpl extends FunctorKMacrosImpl with SemigroupalKMacrosImpl { 
   @scala.annotation.nowarn("msg=is never used|unused implicit parameter|unused local definition")
   private def deriveApplyKImpl[Alg[_[_]]](implicit
       ctx: ApplyKCtx[Alg],
-      scope: hearth.fp.DirectStyleScope[hearth.fp.effect.MIO]
+      scope: hearth.fp.effect.MIO.Scope
   ): MIO[Expr[cats.tagless.ApplyK[Alg]]] = {
     implicit val AlgCtorK1: Type.CtorK1[Alg] = ctx.algCtorK1
     implicit val AKAlgType: Type[cats.tagless.ApplyK[Alg]] = ctx.applyKAlgType
@@ -108,7 +108,7 @@ trait ApplyKMacrosImpl extends FunctorKMacrosImpl with SemigroupalKMacrosImpl { 
   @scala.annotation.nowarn("msg=is never used|unused implicit parameter")
   private def buildApplyKCaseClassExpr[Alg[_[_]]](implicit
       ctx: ApplyKCtx[Alg],
-      scope: hearth.fp.DirectStyleScope[hearth.fp.effect.MIO]
+      scope: hearth.fp.effect.MIO.Scope
   ): MIO[Expr[cats.tagless.ApplyK[Alg]]] = {
     implicit val AlgCtorK1: Type.CtorK1[Alg] = ctx.algCtorK1
     implicit val AKAlgType: Type[cats.tagless.ApplyK[Alg]] = ctx.applyKAlgType
@@ -156,7 +156,7 @@ trait ApplyKMacrosImpl extends FunctorKMacrosImpl with SemigroupalKMacrosImpl { 
   @scala.annotation.nowarn("msg=is never used|unused implicit parameter")
   private def buildApplyKTraitExpr[Alg[_[_]]](implicit
       ctx: ApplyKCtx[Alg],
-      scope: hearth.fp.DirectStyleScope[hearth.fp.effect.MIO]
+      scope: hearth.fp.effect.MIO.Scope
   ): MIO[Expr[cats.tagless.ApplyK[Alg]]] = {
     implicit val AlgCtorK1: Type.CtorK1[Alg] = ctx.algCtorK1
     implicit val AKAlgType: Type[cats.tagless.ApplyK[Alg]] = ctx.applyKAlgType

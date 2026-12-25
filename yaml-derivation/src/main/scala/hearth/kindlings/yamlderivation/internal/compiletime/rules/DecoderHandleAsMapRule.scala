@@ -32,9 +32,7 @@ trait DecoderHandleAsMapRuleImpl {
       * itself).
       */
     private lazy val builtInKeyDecoders: Seq[UntypedMethod] =
-      Type.of[YamlKeyDecoder.type].unsortedMethods.collect {
-        case method if method.isImplicit => method.asUntyped
-      }
+      Type.of[YamlKeyDecoder.type].asUntyped.implicitMethods
 
     /** A user-provided `YamlKeyDecoder[K]` in scope (not one of the built-in ones). */
     private def userKeyDecoder[K: Type]: Option[Expr[YamlKeyDecoder[K]]] =

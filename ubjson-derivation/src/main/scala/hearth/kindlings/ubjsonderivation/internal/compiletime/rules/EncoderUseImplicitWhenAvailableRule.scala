@@ -13,9 +13,7 @@ trait EncoderUseImplicitWhenAvailableRuleImpl {
   object EncoderUseImplicitWhenAvailableRule extends EncoderDerivationRule("use implicit when available") {
 
     lazy val ignoredImplicits: Seq[UntypedMethod] =
-      Type.of[UBJsonValueCodec.type].unsortedMethods.collect {
-        case method if method.isImplicit => method.asUntyped
-      }
+      Type.of[UBJsonValueCodec.type].asUntyped.implicitMethods
 
     def apply[A: EncoderCtx]: MIO[Rule.Applicability[Expr[Unit]]] =
       Log.info(s"Attempting to use implicit UBJsonValueCodec for ${Type[A].prettyPrint}") >> {

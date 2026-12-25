@@ -25,9 +25,7 @@ trait ShrinkUseImplicitRuleImpl { this: ShrinkMacrosImpl & MacroCommons & StdExt
       * A user-defined `implicit val noShrink: Shrink[X] = Shrink.shrinkAny[X]` is a different symbol, so it still wins.
       */
     lazy val ignoredImplicits: Seq[UntypedMethod] =
-      Type.of[Shrink.type].unsortedMethods.collect {
-        case method if method.isImplicit => method.asUntyped
-      }
+      Type.of[Shrink.type].asUntyped.implicitMethods
 
     def apply[A: ShrinkCtx]: MIO[Rule.Applicability[Expr[Shrink[A]]]] = {
       implicit val ShrinkA: Type[Shrink[A]] = ShrinkTypes.Shrink[A]

@@ -13,11 +13,10 @@ trait EncoderUseImplicitWhenAvailableRuleImpl {
   object EncoderUseImplicitWhenAvailableRule extends EncoderDerivationRule("use implicit when available") {
 
     lazy val ignoredImplicits: Seq[UntypedMethod] =
-      Type.of[KindlingsXmlEncoder.type].unsortedMethods.collect {
-        case method if method.isImplicit => method.asUntyped
-      } ++ Type.of[KindlingsXmlCodec.type].unsortedMethods.collect {
-        case method if method.isImplicit => method.asUntyped
-      }
+      Type.of[KindlingsXmlEncoder.type].asUntyped.implicitMethods ++ Type
+        .of[KindlingsXmlCodec.type]
+        .asUntyped
+        .implicitMethods
 
     private val userEncoders = scala.collection.mutable.Map.empty[String, Boolean]
 

@@ -95,8 +95,12 @@ trait AvroDecoderHandleAsEnumRuleImpl {
                     val errorExpr: Expr[A] = Expr.quote {
                       AvroDerivationUtils.failedToMatchSubtype(Expr.splice(symbol), Expr.splice(Expr(knownNames)))
                     }
-                    // One flat `match`, not an `if` nested once per case (see FlatNameDispatch).
-                    matchOnName[A](symbol, dispatchers.toList, errorExpr)
+                    // One flat `match`, not an `if` nested once per case (Hearth's `MatchCase.matchOnValues`).
+                    MatchCase.matchOnValues[String, A](symbol, dispatchers.toList, errorExpr)(using
+                      Type.of[String],
+                      Expr.StringExprCodec,
+                      Type[A]
+                    )
                   }
               }
           } else {
@@ -170,14 +174,18 @@ trait AvroDecoderHandleAsEnumRuleImpl {
                         )
                       else name
                     }
-                // The record name is read once, and one flat `match` dispatches on it (see FlatNameDispatch).
+                // The record name is read once, and one flat `match` dispatches on it (Hearth's `MatchCase.matchOnValues`).
                 ValDefs
                   .createVal[String](recordNameExpr, FreshName.FromPrefix("recordName"))
                   .use { recordName =>
                     val errorExpr: Expr[A] = Expr.quote {
                       AvroDerivationUtils.failedToMatchSubtype(Expr.splice(recordName), Expr.splice(knownNamesExpr))
                     }
-                    matchOnName[A](recordName, dispatchers, errorExpr)
+                    MatchCase.matchOnValues[String, A](recordName, dispatchers, errorExpr)(using
+                      Type.of[String],
+                      Expr.StringExprCodec,
+                      Type[A]
+                    )
                   }
               }
           }

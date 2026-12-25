@@ -88,7 +88,7 @@ trait SemigroupalKMacrosImpl
       AlgCtorK1: Type.CtorK1[Alg]
   ): Expr[cats.tagless.SemigroupalK[Alg]] = {
     val SemigroupalKAlgType: Type[cats.tagless.SemigroupalK[Alg]] =
-      applyTypeClassToAlgebra(Type.of[cats.tagless.SemigroupalK[CatsTaglessFactories.DummyHKT]], AlgCtorK1.asUntyped)
+      SemigroupalKCtor[Alg]
     val macroName = "SemigroupalK.derived"
     enforceDerivationPolicyOrAbort(SemigroupalKAlgType.prettyPrint)
 
@@ -166,10 +166,6 @@ trait SemigroupalKMacrosImpl
         val directFields = scala.collection.mutable.Set.empty[String]
         val nestedFieldExprs = scala.collection.mutable.Map.empty[String, Expr[Any]]
 
-        val semigroupalKAnchor = Type
-          .of[cats.tagless.SemigroupalK[CatsTaglessFactories.DummyHKT]]
-          .asInstanceOf[Type[Any]]
-
         val nestedFieldDerivations: MIO[Unit] =
           fieldsOption.zip(fieldsList).foldLeft(MIO.pure(())) { case (acc, ((name, pOption), (_, pList))) =>
             val tOption = pOption.tpe.Underlying
@@ -197,7 +193,7 @@ trait SemigroupalKMacrosImpl
                 if (tOption =:= tList) {
                   acc // invariant
                 } else {
-                  acc >> (constructTypeClassTypeForField(tOption.asInstanceOf[Type[Any]], semigroupalKAnchor) match {
+                  acc >> (constructTypeClassTypeForField(tOption.asInstanceOf[Type[Any]], SemigroupalKCtor) match {
                     case Some(info) =>
                       val nestedCtorK1 =
                         Type.CtorK1.fromUntyped[CatsTaglessFactories.DummyHKT](info.ctorK1Untyped)

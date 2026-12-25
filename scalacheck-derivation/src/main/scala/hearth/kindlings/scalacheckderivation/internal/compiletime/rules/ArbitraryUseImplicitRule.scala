@@ -18,9 +18,7 @@ trait ArbitraryUseImplicitRuleImpl { this: ArbitraryMacrosImpl & MacroCommons & 
       * replaces with structural rules, which recurse through derivation for the nested types.
       */
     lazy val ignoredImplicits: Seq[UntypedMethod] =
-      Type.of[Arbitrary.type].unsortedMethods.collect {
-        case method if method.isImplicit => method.asUntyped
-      }
+      Type.of[Arbitrary.type].asUntyped.implicitMethods
 
     def apply[A: ArbitraryCtx]: MIO[Rule.Applicability[Expr[Gen[A]]]] = {
       implicit val ArbitraryA: Type[Arbitrary[A]] = ArbitraryTypes.Arbitrary[A]

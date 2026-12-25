@@ -21,9 +21,7 @@ trait AvroDecoderUseImplicitWhenAvailableRuleImpl {
       * must be added here.
       */
     lazy val ignoredImplicits: Seq[UntypedMethod] =
-      Type.of[AvroDecoder.type].unsortedMethods.collect {
-        case method if method.isImplicit => method.asUntyped
-      }
+      Type.of[AvroDecoder.type].asUntyped.implicitMethods
 
     def apply[A: DecoderCtx]: MIO[Rule.Applicability[Expr[A]]] =
       Log.info(s"Attempting to use implicit AvroDecoder for ${Type[A].prettyPrint}") >> {

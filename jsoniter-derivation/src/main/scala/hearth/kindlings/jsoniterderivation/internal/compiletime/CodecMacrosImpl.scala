@@ -21,6 +21,7 @@ import com.github.plokhotnyuk.jsoniter_scala.core.{
 
 trait CodecMacrosImpl
     extends hearth.kindlings.derivation.compiletime.DerivationTimeout
+    with hearth.kindlings.derivation.compiletime.NullableUnions
     with hearth.kindlings.derivation.compiletime.MethodFolds
     with JsoniterDerivationPolicy
     with hearth.kindlings.derivation.compiletime.UserInstances
@@ -92,12 +93,6 @@ trait CodecMacrosImpl
     import tpe.Underlying as T
     tupleElementTypes[T].isDefined
   }
-
-  /** For a Scala 3 union type with `Null` (`T | Null`, jsoniter-scala's "nullable" types): `T`. Always `None` on Scala 2.
-    * Such values are `null` or a `T`; as case class fields they are optional (absent is `null`) and `transientNull`
-    * skips them when `null`.
-    */
-  protected def nullableUnionUnderlying[A: Type]: Option[??] = None
 
   /** The default value of a constructor parameter. A default of a non-first parameter list may depend on the preceding
     * parameters: it is only available when `argumentValues` provides all of them (as in jsoniter-scala, which computes
@@ -1646,11 +1641,10 @@ trait CodecMacrosImpl
   // Shared ignored implicits for summonExprIgnoring — prevents infinite macro expansion
   // when summoning finds library auto-derivation methods (e.g., KindlingsJsonCodec.derived).
   private[compiletime] lazy val codecIgnoredImplicits: Seq[UntypedMethod] =
-    Type.of[KindlingsJsonValueCodec.type].unsortedMethods.collect {
-      case method if method.isImplicit => method.asUntyped
-    } ++ Type.of[KindlingsJsonCodec.type].unsortedMethods.collect {
-      case method if method.isImplicit => method.asUntyped
-    }
+    Type.of[KindlingsJsonValueCodec.type].asUntyped.implicitMethods ++ Type
+      .of[KindlingsJsonCodec.type]
+      .asUntyped
+      .implicitMethods
 
   // Cache for the implicit searches of JsonValueCodec[A] — avoids re-summoning the same type.
   private val summonCodecCache: scala.collection.mutable.Map[UntypedType, Any] =

@@ -155,7 +155,7 @@ trait DecoderHandleAsEnumRuleImpl {
               ): Expr[String => A] =
                 Expr.quote { (typeName: String) =>
                   Expr.splice {
-                    foldElse(dispatchers, error(Expr.quote(typeName))) { case (dispatcher, elseExpr) =>
+                    Expr.foldRightChunked(dispatchers, error(Expr.quote(typeName))) { case (dispatcher, elseExpr) =>
                       dispatcher(Expr.quote(typeName), dctx.reader, elseExpr)
                     }
                   }
@@ -164,7 +164,7 @@ trait DecoderHandleAsEnumRuleImpl {
               val intDispatchLambda: Expr[Int => A] =
                 Expr.quote { (enumId: Int) =>
                   Expr.splice {
-                    foldElse(
+                    Expr.foldRightChunked(
                       enumIdDispatchers,
                       Expr.quote(Expr.splice(dctx.reader).decodeError("illegal enum value " + enumId): A)
                     ) { case (dispatcher, elseExpr) =>
@@ -176,7 +176,7 @@ trait DecoderHandleAsEnumRuleImpl {
               def inlineDispatchLambda: Expr[(String, Boolean) => A] =
                 Expr.quote { (typeName: String, afterOpen: Boolean) =>
                   Expr.splice {
-                    foldElse(inlineDispatchers, inlineError) { case (dispatcher, elseExpr) =>
+                    Expr.foldRightChunked(inlineDispatchers, inlineError) { case (dispatcher, elseExpr) =>
                       dispatcher(Expr.quote(typeName), dctx.reader, Expr.quote(afterOpen), elseExpr)
                     }
                   }
@@ -247,7 +247,7 @@ trait DecoderHandleAsEnumRuleImpl {
                   (typeName: Expr[String]) => Expr.quote(Expr.splice(leafName) == Expr.splice(typeName))
                 }
                 def anyLeafName(typeName: Expr[String]): Expr[Boolean] =
-                  foldElse(leafNameChecks, Expr(false)) { (check, acc) =>
+                  Expr.foldRightChunked(leafNameChecks, Expr(false)) { (check, acc) =>
                     Expr.quote(Expr.splice(check(typeName)) || Expr.splice(acc))
                   }
                 val isLeafName: Expr[String => Boolean] = Expr.quote { (typeName: String) =>
@@ -268,7 +268,7 @@ trait DecoderHandleAsEnumRuleImpl {
                         // user-provided codec re-reads the whole object from a mark: `readWithDiscriminator` below.)
                         val reader = dctx.reader
                         def dispatch(valueLen: Expr[Int]): Expr[A] =
-                          foldElse(inlineLeaves, inlineError) { case ((leafName, decode), elseExpr) =>
+                          Expr.foldRightChunked(inlineLeaves, inlineError) { case ((leafName, decode), elseExpr) =>
                             Expr.quote {
                               if (Expr.splice(reader).isCharBufEqualsTo(Expr.splice(valueLen), Expr.splice(leafName)))
                                 Expr.splice(decode(reader, Expr(false)))
@@ -304,7 +304,7 @@ trait DecoderHandleAsEnumRuleImpl {
                         // the leaf names in place - no `String` allocated for the key, no dispatch function.
                         val reader = dctx.reader
                         def dispatch(keyLen: Expr[Int]): Expr[A] =
-                          foldElse(wrapperLeaves, wrapperError(Expr.quote(null.asInstanceOf[String]))) {
+                          Expr.foldRightChunked(wrapperLeaves, wrapperError(Expr.quote(null.asInstanceOf[String]))) {
                             case ((leafName, decode), elseExpr) =>
                               Expr.quote {
                                 if (Expr.splice(reader).isCharBufEqualsTo(Expr.splice(keyLen), Expr.splice(leafName)))
@@ -332,7 +332,7 @@ trait DecoderHandleAsEnumRuleImpl {
                             // place (no `String`, no dispatch function).
                             val reader = dctx.reader
                             def dispatch(nameLen: Expr[Int]): Expr[A] =
-                              foldElse(stringLeaves, wrapperError(Expr.quote(null.asInstanceOf[String]))) {
+                              Expr.foldRightChunked(stringLeaves, wrapperError(Expr.quote(null.asInstanceOf[String]))) {
                                 case ((leafName, value), elseExpr) =>
                                   Expr.quote {
                                     if (

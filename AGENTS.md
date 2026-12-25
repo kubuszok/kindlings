@@ -115,8 +115,7 @@ The most load-bearing entries to keep in mind for any macro work:
   `withConfigBound`, avro's nested-derivation guard).
 - **Kinds Hearth does not ship (`Resource[F[_], A]`, `Bifunctor[F[_, _]]`)** — define a user-defined type constructor
   (a trait extending `Type.Ctor`, by hand or with `@hearth.GenerateCtor`): di-cats `CtorK1AndProper`, cats-derivation
-  `BiTypeClassCtor`. On Scala 3 its `apply` rejects constructors read with `Type.decompose2` (see
-  `docs/research/hearth-bug-scala3-ctor-apply-arguments-decomposed-ctor.md`).
+  `BiTypeClassCtor` (also applied to constructors read with `Type.decompose2`).
 - **`Type.of[A]` bootstrap cycle in extensions** — see the pitfalls skill.
 - **`IsValueType` intercepts single-element named tuples (Scala 3)** — guard every
   `HandleAsValueTypeRule` with `if (Type[A].isNamedTuple)` before the `IsValueType`
@@ -126,7 +125,7 @@ The most load-bearing entries to keep in mind for any macro work:
   `@nowarn` on the source). Use `SingletonValue.unapply` + reference equality (`eq`)
   for two-value comparisons (Eq, Order, Diff rules). See enum rules skill and REQ-12.
 - **Collections of expressions: one flat call, never a fold with `::` / `+:` / `:+`** — use `listOf(exprs)`
-  (derivation-commons `FlatNameDispatch`), or directly
+  (derivation-commons `FlatLists`), or directly
   `Expr.quote(List[A](Expr.splice(VarArgs.from[A](exprs))*))` where it is not available (`di`, `mock`).
   `exprs.foldRight(Expr.quote(List.empty[A]))((e, acc) => Expr.quote(Expr.splice(e) :: Expr.splice(acc)))` nests the
   tree a few levels per element (`x :: rest` is `{ val elem = x; rest.::(elem) }`): ~100 fields exceeded Scala 3.10's

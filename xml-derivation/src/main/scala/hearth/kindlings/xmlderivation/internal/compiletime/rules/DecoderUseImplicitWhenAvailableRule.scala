@@ -13,11 +13,10 @@ trait DecoderUseImplicitWhenAvailableRuleImpl {
   object DecoderUseImplicitWhenAvailableRule extends DecoderDerivationRule("use implicit when available") {
 
     lazy val ignoredImplicits: Seq[UntypedMethod] =
-      Type.of[KindlingsXmlDecoder.type].unsortedMethods.collect {
-        case method if method.isImplicit => method.asUntyped
-      } ++ Type.of[KindlingsXmlCodec.type].unsortedMethods.collect {
-        case method if method.isImplicit => method.asUntyped
-      }
+      Type.of[KindlingsXmlDecoder.type].asUntyped.implicitMethods ++ Type
+        .of[KindlingsXmlCodec.type]
+        .asUntyped
+        .implicitMethods
 
     private val userDecoders = scala.collection.mutable.Map.empty[String, Boolean]
 

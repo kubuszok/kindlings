@@ -46,9 +46,7 @@ trait WriterHandleAsMapRuleImpl {
       * types itself).
       */
     private lazy val builtInKeyWriters: Seq[UntypedMethod] =
-      Type.of[KindlingsConfigKeyWriter.type].unsortedMethods.collect {
-        case method if method.isImplicit => method.asUntyped
-      }
+      Type.of[KindlingsConfigKeyWriter.type].asUntyped.implicitMethods
 
     /** A user-provided `KindlingsConfigKeyWriter[K]` in scope (not one of the built-in ones). */
     private def userKeyWriter[K: Type]: Option[Expr[KindlingsConfigKeyWriter[K]]] =

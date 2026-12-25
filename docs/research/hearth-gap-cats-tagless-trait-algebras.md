@@ -1,9 +1,8 @@
 # Hearth gaps met by cats-tagless-derivation's trait algebras
 
-Found 2026-11-27 with Hearth `0.4.5-18-g99ac2ae-SNAPSHOT` (re-checked on 2026-11-28: item 2 fixed in `0.4.5-29-g7665242-SNAPSHOT`, the named-alias part of item 5 in `0.4.5-34-g86dfe7a-SNAPSHOT` (kubuszok/hearth#425); items 1 and 3 fixed in `0.4.5-62-g82705b6-SNAPSHOT` (kubuszok/hearth#436, #430), item 4 in kubuszok/hearth#437 with #439 (Scala 2 names of refined types), the Scala 2 type lambdas by design) (Scala 2.13.18, 3.8.3) while bringing `cats-tagless-derivation`
-to parity with cats-tagless 0.16.6 (`docs/user-guide/feature-parity.md`, section cats-tagless-derivation). The visible
-tests are `cats-tagless-derivation/src/test/scala/.../KnownGapsSpec.scala` (each asserts today's compile error, so a fix
-in Hearth makes it fail and forces the docs update) and the fixtures in `UpstreamAlgebras.scala`.
+Found 2026-11-27 with Hearth `0.4.5-18-g99ac2ae-SNAPSHOT` (re-checked on 2026-11-28: item 2 fixed in `0.4.5-29-g7665242-SNAPSHOT`, the named-alias part of item 5 in `0.4.5-34-g86dfe7a-SNAPSHOT` (kubuszok/hearth#425); items 1 and 3 fixed in `0.4.5-62-g82705b6-SNAPSHOT` (kubuszok/hearth#436, #430), item 4 in kubuszok/hearth#437 with #439 (Scala 2 names of refined types), the Scala 2 type lambdas work with `0.4.7-85-g8665ff29-SNAPSHOT`) (Scala 2.13.18, 3.8.3) while bringing `cats-tagless-derivation`
+to parity with cats-tagless 0.16.6 (`docs/user-guide/feature-parity.md`, section cats-tagless-derivation). All items are
+fixed; the fixtures are in `UpstreamAlgebras.scala`.
 
 ## 1. ~~No cross-platform type lambda construction~~ (fixed in Hearth #433, snapshot `0.4.5-62-g82705b6-SNAPSHOT`)
 
@@ -47,10 +46,10 @@ rebuilt as `Any[this.T]` in the override's signature; `def a[T: TC](t: T)` with 
 - **Named alias, explicit type argument:** `KindlingsFunctorK.derived[AlgWithExtraTPString]` (with
   `type AlgWithExtraTPString[F[_]] = AlgWithExtraTP[F, String]`) derives on Scala 2 and 3 since Hearth
   `0.4.5-34-g86dfe7a-SNAPSHOT` (`UpstreamParitySpec`).
-- **Scala 2, type lambdas (permanent):** `KindlingsFunctorK.derived[AlgWithExtraTP[*[_], String]]` fails: a type lambda
-  applied inside a cross-quote is not supported by Hearth, by design (documented in Hearth's cross-quotes guide).
-  `KnownGapsSpec` keeps the case. The same lambda is what scalac infers for
-  `val f: FunctorK[AlgWithExtraTPString] = KindlingsFunctorK.derived` (no explicit type argument), which then fails with
-  `Any does not take type parameters` - only in a real compilation, so `compileErrors` cannot assert it.
+- **~~Scala 2, type lambdas~~ (works with Hearth `0.4.7-85-g8665ff29-SNAPSHOT`):**
+  `KindlingsFunctorK.derived[AlgWithExtraTP[*[_], String]]` and `val f: FunctorK[AlgWithExtraTPString] =
+  KindlingsFunctorK.derived` (no explicit type argument, scalac infers the type lambda) derive in a real compilation
+  (`src/test/scala-2/.../KindProjectorAlgebraSpec`). The former `KnownGapsSpec` asserted a compile error with
+  `compileErrors`, where the kind-projector plugin does not run - so it failed for a different reason.
 - **Scala 3:** the type lambda `[F[_]] =>> AlgWithExtraTP[F, String]` and the alias from the expected type derive as
   well (`ExtraTypeParamsSpec`).

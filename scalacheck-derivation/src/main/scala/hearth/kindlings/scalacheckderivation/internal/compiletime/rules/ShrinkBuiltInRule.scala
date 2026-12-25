@@ -20,10 +20,11 @@ trait ShrinkBuiltInRuleImpl { this: ShrinkMacrosImpl & MacroCommons & StdExtensi
       */
     lazy val structurallyReplaced: Seq[UntypedMethod] = {
       val names = Set("shrinkAny", "shrinkContainer", "shrinkContainer2", "shrinkOption", "shrinkEither")
-      Type.of[Shrink.type].unsortedMethods.collect {
-        case method if method.isImplicit && (names(method.name) || method.name.startsWith("shrinkTuple")) =>
-          method.asUntyped
-      }
+      Type
+        .of[Shrink.type]
+        .asUntyped
+        .implicitMethods
+        .filter(method => (names(method.name) || method.name.startsWith("shrinkTuple")))
     }
 
     def apply[A: ShrinkCtx]: MIO[Rule.Applicability[Expr[Shrink[A]]]] =

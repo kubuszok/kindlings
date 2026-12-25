@@ -368,7 +368,7 @@ of values (subtype ordering included), hash consistency with `eqv`, `combine`/`e
 | Sealed trait / enum algebras (`enum Tree[F[_]] { case Leaf(values: F[String]); case Branch(size: Int, left: Tree[F], right: Tree[F]) }`) for FunctorK / ContravariantK / InvariantK, recursive ones included | Scala 3 only (`cats-tagless-data`) | Yes (Scala 2 + 3) | Parity (Improvement on Scala 2) |
 | Case-class algebra fields nesting `F` in a type with several arguments (`Kleisli[F, A, B]`, `EitherT[F, E, A]`, `OptionT[F, A]`, `Tuple2K[F, Option, A]`, `EitherK[List, F, A]`, `FunctionK[F, Option]`, `Cokleisli[F, A, B]`) | Yes (`cats-tagless-data`, through the `FunctorK` & co. of `[F[_]] =>> T[F]`) | Yes | Parity (was rejected) |
 | `F` nested in trait algebra members (`EitherT[F, E, A]` results, `Cokleisli[F, A, B]` parameters, other algebras, builder-style self references), varargs element by element | Yes | Yes | Parity |
-| Algebras with extra type parameters (`AlgWithExtraTP[F, T]`) | Yes | Yes, through a named alias as the explicit type argument (`type L[F[_]] = AlgWithExtraTP[F, String]; KindlingsFunctorK.derived[L]`, Scala 2 and 3); on Scala 3 also a type lambda. Not supported: Scala 2 type lambdas (kind-projector `AlgWithExtraTP[*[_], String]`, or the one scalac infers from an expected type alone) | Parity (difference: Scala 2 type lambdas) |
+| Algebras with extra type parameters (`AlgWithExtraTP[F, T]`) | Yes | Yes, through a named alias (`type L[F[_]] = AlgWithExtraTP[F, String]; KindlingsFunctorK.derived[L]`), a type lambda (Scala 3 `[F[_]] =>> AlgWithExtraTP[F, String]`, Scala 2 kind-projector `AlgWithExtraTP[*[_], String]`) or the type inferred from the expected type (`val f: FunctorK[L] = KindlingsFunctorK.derived`), on Scala 2 and 3 | Parity |
 | Algebras with type members, refined (`AlgWithTypeMember.Aux[F, String]`, `AlgWithTypeBound.Aux[F, B.type]`, `AlgWithAbstractTypeClass.Aux[F, Show]`) and plain (`AlgWithTypeBound`, abstract members taken over from the source algebra: `type T = af.T`) | Yes | Yes (FunctorK, ContravariantK, InvariantK, SemigroupalK, ApplyK, Instrument) | Parity (was a Gap) |
 | Dependent method types (`def dependent[A](f: DepFn[A])(out: f.Out)`) | Yes | Yes | Parity (was a Gap) |
 | By-name parameter of a method type parameter (`def defer[A](x: => A): F[A]`) in SemigroupalK | Yes | Yes | Parity |
@@ -414,7 +414,7 @@ rule sets (and `SerializableTests`) on Kindlings-derived instances for cats-tagl
 `SafeInvAlg`, `CalculatorAlg`, `AutoApplyKTestAlg`, `autoContravariantKTests.TestAlgebra`). Case-class and sealed
 algebras are not compared (cats-tagless' `Derive.*` is trait-only, `cats-tagless-data` is Scala 3 only); they are
 covered by `DataAlgebrasSpec` (cats-tagless-data's suite algebras). For case-class algebras Kindlings' SemigroupalK/ApplyK
-still keep the first algebra's members without `F`. The shapes blocked by Hearth gaps are asserted by `KnownGapsSpec`.
+still keep the first algebra's members without `F`.
 
 ---
 
@@ -508,7 +508,7 @@ of the name transformations, `decodeStrict`, compile-time errors, the macro anno
 | Value classes (`AnyVal` case classes) | Scala 2 (circe-generic, generic-extras): encoded as products (`{"value":5}`); Scala 3: not derivable (no `Mirror` for value classes), instances are written by hand; unwrapping via explicit `deriveUnwrapped*` | Unwrapped by default (`5`); `withoutValueClassUnwrapping` (`unwrapValueClasses = false`) restores the upstream product format, also for value-class sum children | Difference (default) / Parity (`withoutValueClassUnwrapping`) |
 | Named-argument factories | Scala 3 core `ConfiguredCodec.derive(transformMemberNames = ..., ...)` (also `ConfiguredEncoder`/`ConfiguredDecoder`) | Scala 3: `KindlingsCodecAsObject.derive(...)`, `KindlingsEncoder.derive(...)`, `KindlingsDecoder.derive(...)`; both versions: `Configuration(...)` with named arguments | Parity |
 | Enum factories | Scala 3 core `ConfiguredEnumCodec.derive(transformConstructorNames = ...)` (also `ConfiguredEnumEncoder`/`ConfiguredEnumDecoder`) | Scala 3: `KindlingsCodecAsObject.deriveEnum(...)` (a plain `Codec`), `KindlingsEncoder.deriveEnum(...)`, `KindlingsDecoder.deriveEnum(...)`; a sum with non-singleton cases is a compile-time error | Parity |
-| Compile-time configuration | n/a (Scala 3 core: inline `Configuration` givens) | Evaluated at compile time when possible (inline expressions, named arguments, and on Scala 3 local `val`s/givens): enables compile-time checks | Improvement |
+| Compile-time configuration | n/a (Scala 3 core: inline `Configuration` givens) | Evaluated at compile time when possible (inline expressions, named arguments, local `val`s/givens): enables compile-time checks | Improvement |
 
 ### Type classes
 

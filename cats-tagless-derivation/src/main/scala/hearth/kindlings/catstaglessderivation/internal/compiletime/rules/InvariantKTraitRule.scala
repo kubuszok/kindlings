@@ -41,7 +41,7 @@ trait InvariantKTraitRuleImpl {
   @scala.annotation.nowarn("msg=is never used|unused implicit parameter")
   private def buildInvariantKTraitExpr[Alg[_[_]]](implicit
       ctx: InvariantKCtx[Alg],
-      scope: hearth.fp.DirectStyleScope[hearth.fp.effect.MIO]
+      scope: hearth.fp.effect.MIO.Scope
   ): Expr[cats.tagless.InvariantK[Alg]] = {
     implicit val AlgCtorK1: Type.CtorK1[Alg] = ctx.algCtorK1
     implicit val IKAlgType: Type[cats.tagless.InvariantK[Alg]] = ctx.invariantKAlgType

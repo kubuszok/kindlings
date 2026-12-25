@@ -278,7 +278,7 @@ trait FoldableMacrosImpl extends CatsDerivationTimeout with CatsDerivationErrorS
   @scala.annotation.nowarn("msg=is never used|unused explicit parameter|unused local definition")
   private def deriveFoldableForEnum[F[_]](
       FCtor: Type.Ctor1[F]
-  )(implicit scope: hearth.fp.DirectStyleScope[hearth.fp.effect.MIO]): MIO[Expr[cats.Foldable[F]]] = {
+  )(implicit scope: hearth.fp.effect.MIO.Scope): MIO[Expr[cats.Foldable[F]]] = {
     implicit val AnyType: Type[Any] = FoldableTypes.Any
     implicit val IntType: Type[Int] = FoldableTypes.Int
     implicit val StringType: Type[String] = FoldableTypes.String

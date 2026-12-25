@@ -54,7 +54,7 @@ trait ApplicativeMacrosImpl
       result: ApplicativeCaseClassResult[F]
   )(implicit
       FCtor: Type.Ctor1[F],
-      scope: hearth.fp.DirectStyleScope[hearth.fp.effect.MIO]
+      scope: hearth.fp.effect.MIO.Scope
   ): Expr[cats.Applicative[F]] = {
     implicit val AnyType: Type[Any] = ApplicativeTypes.Any
     implicit val FAnyType: Type[F[Any]] = FCtor.apply[Any]

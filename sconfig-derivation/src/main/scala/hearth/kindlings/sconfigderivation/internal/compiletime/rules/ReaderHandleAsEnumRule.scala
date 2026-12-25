@@ -215,7 +215,7 @@ trait ReaderHandleAsEnumRuleImpl {
           innerValueFor: Boolean => Expr[ConfigValue],
           unknownExpr: Expr[Either[ConfigDecodingError, A]]
       ): Expr[Either[ConfigDecodingError, A]] =
-        foldElse(childReaders, unknownExpr) { (child, elseExpr) =>
+        Expr.foldRightChunked(childReaders, unknownExpr) { (child, elseExpr) =>
           val innerValue = innerValueFor(child.needsDiscriminatorRemoved)
           Expr.quote {
             if (Expr.splice(child.transformedName) == Expr.splice(typeNameExpr))

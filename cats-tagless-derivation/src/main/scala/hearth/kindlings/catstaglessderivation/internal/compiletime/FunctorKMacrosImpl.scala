@@ -83,7 +83,7 @@ trait FunctorKMacrosImpl
       AlgCtorK1: Type.CtorK1[Alg]
   ): Expr[cats.tagless.FunctorK[Alg]] = {
     val FunctorKAlgType: Type[cats.tagless.FunctorK[Alg]] =
-      applyTypeClassToAlgebra(Type.of[cats.tagless.FunctorK[CatsTaglessFactories.DummyHKT]], AlgCtorK1.asUntyped)
+      FunctorKCtor[Alg]
     val macroName = "FunctorK.derived"
     enforceDerivationPolicyOrAbort(FunctorKAlgType.prettyPrint)
 
@@ -157,10 +157,6 @@ trait FunctorKMacrosImpl
         val directFields = scala.collection.mutable.Set.empty[String]
         val nestedFieldExprs = scala.collection.mutable.Map.empty[String, Expr[Any]]
 
-        val functorKAnchor = Type
-          .of[cats.tagless.FunctorK[CatsTaglessFactories.DummyHKT]]
-          .asInstanceOf[Type[Any]]
-
         val nestedFieldDerivations: MIO[Unit] =
           fieldsOption.zip(fieldsList).foldLeft(MIO.pure(())) { case (acc, ((name, pOption), (_, pList))) =>
             val tOption = pOption.tpe.Underlying
@@ -183,7 +179,7 @@ trait FunctorKMacrosImpl
               case (None, None) =>
                 if (tOption =:= tList) acc
                 else {
-                  acc >> (constructTypeClassTypeForField(tOption.asInstanceOf[Type[Any]], functorKAnchor) match {
+                  acc >> (constructTypeClassTypeForField(tOption.asInstanceOf[Type[Any]], FunctorKCtor) match {
                     case Some(info) =>
                       val nestedCtorK1 = Type.CtorK1.fromUntyped[CatsTaglessFactories.DummyHKT](info.ctorK1Untyped)
                       val nestedFKType =

@@ -67,9 +67,9 @@ trait SchemaFlattenedEnumImpl extends SchemaSubtypeFlattening {
         }
         .map { reversed =>
           val fragments = reversed.reverse
-          // balanced concatenations, not a chain nested once per subtype (see FlatNameDispatch)
+          // balanced concatenations, not a chain nested once per subtype (Hearth's `Expr.concatLists`)
           implicit val SchemaAnyT: Type[Schema[Any]] = Type.of[Schema[Any]]
-          (balancedConcat[Schema[Any]](fragments.map(_._1)), balancedConcat[String](fragments.map(_._2)))
+          (Expr.concatLists[Schema[Any]](fragments.map(_._1)), Expr.concatLists[String](fragments.map(_._2)))
         }
 
     // With string encoding, the leaves are written by name, whatever the intermediates' instances (like circe's

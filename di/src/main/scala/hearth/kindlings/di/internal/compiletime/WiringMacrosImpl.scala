@@ -530,7 +530,7 @@ private[di] trait WiringMacrosImpl
       scopes: List[List[Candidate]],
       recursive: Boolean,
       breadcrumb: List[??]
-  )(implicit scope: hearth.fp.DirectStyleScope[Either[String, *]]): Map[String, Expr_??] =
+  )(implicit scope: hearth.fp.DirectStyle.RunSafe[Either[String, *]]): Map[String, Expr_??] =
     method.totalParameters.toList.flatMap { clause =>
       // A clause is implicit (`implicit`/`using`) when all its parameters are; a parameter flagged `implicit` in an
       // ordinary clause (`class S(val a: A, implicit val b: B)`) is an implicit MEMBER, wired from scope like the

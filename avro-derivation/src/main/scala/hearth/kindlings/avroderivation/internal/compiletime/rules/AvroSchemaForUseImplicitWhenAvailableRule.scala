@@ -18,9 +18,7 @@ trait AvroSchemaForUseImplicitWhenAvailableRuleImpl {
       * excluded.
       */
     lazy val ignoredImplicits: Seq[UntypedMethod] =
-      Type.of[AvroSchemaFor.type].unsortedMethods.collect {
-        case method if method.isImplicit => method.asUntyped
-      }
+      Type.of[AvroSchemaFor.type].asUntyped.implicitMethods
 
     private lazy val ignoredCodecImplicits: Seq[UntypedMethod] =
       (Type.of[AvroEncoder.type].unsortedMethods ++ Type.of[AvroDecoder.type].unsortedMethods).collect {

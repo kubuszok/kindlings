@@ -14,6 +14,7 @@ import sttp.tapir.Schema.SName
 
 trait SchemaMacrosImpl
     extends hearth.kindlings.derivation.compiletime.DerivationTimeout
+    with hearth.kindlings.derivation.compiletime.NullableUnions
     with hearth.kindlings.derivation.compiletime.UserInstances
     with TapirSchemaDerivationPolicy
     with rules.SchemaUseCachedWhenAvailableRuleImpl
@@ -55,18 +56,15 @@ trait SchemaMacrosImpl
     lazy val IntType: Type[Int] = Type.of[Int]
   }
 
-  /** `T | Null` (a Scala 3 nullable type): `T` without the `Null` member(s). `None` on Scala 2 and for other types. */
-  protected def nullableUnionUnderlying[A: Type]: Option[??] = None
-
   // Methods to ignore during implicit search — prevents triggering expensive auto-derivation, and makes sure that
   // types which we derive structurally are handled consistently by our rules
 
   protected lazy val ignoredImplicits: Seq[UntypedMethod] =
-    Type.of[KindlingsSchema.type].unsortedMethods.collect {
-      case method if method.isImplicit => method.asUntyped
-    } ++ Type.of[Schema.type].unsortedMethods.collect {
-      case method if ignoredTapirImplicits(method.name) => method.asUntyped
-    }
+    Type.of[KindlingsSchema.type].asUntyped.implicitMethods ++ Type
+      .of[Schema.type]
+      .asUntyped
+      .unsortedMethods
+      .filter(method => ignoredTapirImplicits(method.name))
 
   /** Tapir's own implicits which derive the schema structurally (or delegate to auto-derivation). They are ignored, so
     * that our rules handle these types the same way whether or not their elements have an implicit Schema, and
@@ -458,7 +456,7 @@ trait SchemaMacrosImpl
 
     val fieldIndex = param.index
     val encodedNameExpr: Expr[String] = sctx.jsonCfg.resolveFieldName(param, fieldName)
-    val annsExpr: Expr[List[Any]] = fieldAnnotationsExpr[A](fieldName, param)
+    val annsExpr: Expr[List[Any]] = fieldAnnotationsExpr(param)
 
     // Compile-time type checks for field enrichment (C5, C6, C8)
     val isNumeric: Boolean = isNumericFieldType[Field]
@@ -973,9 +971,9 @@ trait SchemaMacrosImpl
   }
 
   /** For a value of a `scala.Enumeration` (`Obj.Value`): the type of the enumeration object (`Obj.type`), which tapir
-    * names the schema after and reads the annotations of. Platform-specific, `None` otherwise.
+    * names the schema after and reads the annotations of.
     */
-  protected def enumerationObjectOf[A: Type]: Option[??] = None
+  private def enumerationObjectOf[A: Type]: Option[??] = Type.prefixObject[A].map(_.Underlying.as_??)
 
   private def enumerationObjectName[A: Type]: Option[String] =
     if (Type[A].isEnumeration) enumerationObjectOf[A].map { obj =>
@@ -1079,11 +1077,6 @@ trait SchemaMacrosImpl
     listOf[Any](annotations.map(ann => ann.asTyped[Any]))
   }
 
-  /** The annotations as the compiler returns them in declaration order: Hearth returns the compiler's own list, in
-    * declaration order on Scala 2 and in reverse declaration order on Scala 3 (overridden there).
-    */
-  protected def annotationsInDeclarationOrder[X](annotations: List[X]): List[X] = annotations
-
   private val EncodedNameAnnotation = "sttp.tapir.Schema.annotations.encodedName"
 
   /** The class of an annotation (its type without type arguments), compared like tapir compares annotation classes. */
@@ -1127,22 +1120,14 @@ trait SchemaMacrosImpl
   private def ownTypeAnnotations[A: Type]: List[Expr_??] = {
     val source = annotationSourceOf[A]
     import source.Underlying as Source
-    annotationsInDeclarationOrder(Type[Source].annotations)
+    Type[Source].annotations
   }
 
-  /** A field's annotations: its own, then the ones of the members with the same name in the base classes (tapir's
-    * inherited annotations, e.g. a `@description` on `def name: String` of a sealed trait).
+  /** A field's annotations: its own, then the ones of the members it overrides (tapir's inherited annotations, e.g. a
+    * `@description` on `def name: String` of a sealed trait).
     */
-  private def fieldAnnotationsExpr[A: Type](fieldName: String, param: Parameter): Expr[List[Any]] = {
-    val own = annotationsInDeclarationOrder(param.annotations)
-    lazy val inherited = baseTypesOf[A].flatMap { base =>
-      import base.Underlying as B
-      Type[B].unsortedMethodsNamed(fieldName).filter(_.isDeclared).flatMap { method =>
-        annotationsInDeclarationOrder(method.annotations)
-      }
-    }
-    collectAnnotationsExpr(mergeInherited(own, inherited).map(_.asUntyped))
-  }
+  private def fieldAnnotationsExpr(param: Parameter): Expr[List[Any]] =
+    collectAnnotationsExpr(mergeInherited(param.annotations, param.inheritedAnnotations).map(_.asUntyped))
 
   /** The annotations of a sum type (or enumeration) itself, in declaration order. */
   protected def typeAnnotationsExpr[A: Type]: Expr[List[Any]] =
@@ -1154,7 +1139,7 @@ trait SchemaMacrosImpl
   protected def productTypeAnnotationsExpr[A: Type]: Expr[List[Any]] = {
     val inherited = baseTypesOf[A].flatMap { base =>
       import base.Underlying as B
-      annotationsInDeclarationOrder(Type[B].annotations)
+      Type[B].annotations
     }
     collectAnnotationsExpr(mergeInherited(ownTypeAnnotations[A], inherited).map(_.asUntyped))
   }

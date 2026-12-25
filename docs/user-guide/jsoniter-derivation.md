@@ -340,16 +340,15 @@ enumerations of case objects, and any type with an implicit `JsonKeyCodec`. Othe
 The config is evaluated at compile time when possible, and then the codec has no runtime config checks. That is the
 case for `JsoniterConfig.default`, `JsoniterConfig.jsoniterScalaDefaults`, a config passed explicitly
 (`KindlingsJsonValueCodec.derived[A](JsoniterConfig.default.withX)` on Scala 2.13, `derived[A](using ...)` on Scala 3)
-and, on Scala 3, a local `implicit val`/`given` or a `val` of an `object` (or a `final val`) initialized with such an
-expression. Configs read from a `var`, from an overridable (non-final) class/trait `val`, or computed from runtime
+and a local `implicit val`/`given` or a `val` of an `object` (or a `final val`) initialized with such an expression. Configs read from a `var`, from an overridable (non-final) class/trait `val`, or computed from runtime
 values are only known at runtime: the codec then checks the config when it runs, with the same behaviour (the keys
 its `fieldNameMapper` gives are computed once per codec instance, on first use, not on every decode). So that the
 result never depends on the incremental-compilation state, members of classes/objects of the module being compiled are
-not evaluated by reflection: on Scala 3 their `val`s are followed to their right-hand side, on Scala 2 such configs are
-always treated as runtime configs, whether their classes are compiled in the same run or by an earlier incremental run
-(a Scala 2 macro cannot see the right-hand side of a `val`). Only `withDeriveNestedClasses(false)` (and
-`withScalaTransientSupport`'s choice of fields for some types) need a config known at compile time: a runtime config
-cannot change which codecs are derived, so with one nested classes are always derived.
+not evaluated by reflection: the `val`s of its objects are followed to their right-hand side when the compiler keeps
+it - on Scala 3 with `-Yretain-trees`, on Scala 2 when the object is in a file type-checked earlier in the same
+compilation run (sbt passes the files sorted by path) - and are runtime configs otherwise. Only `withDeriveNestedClasses(false)` (and `withScalaTransientSupport`'s choice
+of fields for some types) need a config known at compile time: a runtime config cannot change which codecs are derived,
+so with one nested classes are always derived.
 
 ## Other notes
 

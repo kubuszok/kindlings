@@ -45,9 +45,7 @@ trait ReaderHandleAsMapRuleImpl {
       * types itself).
       */
     private lazy val builtInKeyReaders: Seq[UntypedMethod] =
-      Type.of[KindlingsConfigKeyReader.type].unsortedMethods.collect {
-        case method if method.isImplicit => method.asUntyped
-      }
+      Type.of[KindlingsConfigKeyReader.type].asUntyped.implicitMethods
 
     /** A user-provided `KindlingsConfigKeyReader[K]` in scope (not one of the built-in ones). */
     private def userKeyReader[K: Type]: Option[Expr[KindlingsConfigKeyReader[K]]] =

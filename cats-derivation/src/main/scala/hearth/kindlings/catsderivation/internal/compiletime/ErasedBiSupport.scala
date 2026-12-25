@@ -40,6 +40,7 @@ trait ErasedBiSupport
   private lazy val BiRegistryType: Type[hearth.kindlings.catsderivation.internal.runtime.HktGenericRuntime.Registry] =
     Type.of[hearth.kindlings.catsderivation.internal.runtime.HktGenericRuntime.Registry]
   private type BiAnyK[X] = Any
+  private type BiAnyK2[X, Y] = Any
 
   /** A type class over a binary type constructor, like `cats.Bifunctor[F[_, _]]`: kind `(* -> * -> *) -> *`, which none
     * of Hearth's own `Type.Ctor*` models.
@@ -100,16 +101,16 @@ trait ErasedBiSupport
     }
   }
 
-  // `ctor` comes from `Type.decompose2`, and on Scala 3 `BiTypeClassCtor#apply` rejects such a constructor (a bare class
-  // reference) as one that takes no type parameters, so the type class is applied to it without the kind check.
-  private def summonBi2(tc: ErasedBiTC, ctor: UntypedType): Option[Expr[Any]] = {
-    val tcType: UntypedType = tc match {
-      case ErasedBiTC.Bifunctor  => Type.of[cats.Bifunctor[Either]].asUntyped
-      case ErasedBiTC.Bifoldable => Type.of[cats.Bifoldable[Either]].asUntyped
-      case ErasedBiTC.Bitraverse => Type.of[cats.Bitraverse[Either]].asUntyped
+  private def summonBi2(tc: ErasedBiTC, ctor: Type.Ctor2[BiAnyK2]): Option[Expr[Any]] = {
+    def summon[TC[_[_, _]]](tcCtor: BiTypeClassCtor[TC]): Option[Expr[Any]] = {
+      implicit val InstanceType: Type[TC[BiAnyK2]] = tcCtor.apply[BiAnyK2](using ctor)
+      Expr.summonImplicit[TC[BiAnyK2]].toOption.map(_.asInstanceOf[Expr[Any]])
     }
-    val instanceType: Type[Any] = UntypedType.applyTypeArgs(tcType, List(ctor)).asTyped[Any]
-    Expr.summonImplicit[Any](using instanceType).toOption.map(_.asInstanceOf[Expr[Any]])
+    tc match {
+      case ErasedBiTC.Bifunctor  => summon(BifunctorCtor)
+      case ErasedBiTC.Bifoldable => summon(BifoldableCtor)
+      case ErasedBiTC.Bitraverse => summon(BitraverseCtor)
+    }
   }
 
   private def decomposeAll1(lam: Lam2): Option[(Type.Ctor1[BiAnyK], Lam2)] =
@@ -130,7 +131,7 @@ trait ErasedBiSupport
       )
     )
 
-  private def decomposeAll2(lam: Lam2): Option[(UntypedType, Lam2, Lam2)] =
+  private def decomposeAll2(lam: Lam2): Option[(Type.Ctor2[BiAnyK2], Lam2, Lam2)] =
     for {
       (cii, (xii, yii)) <- Type.decompose2(using lam.ii)
       (csi, (xsi, ysi)) <- Type.decompose2(using lam.si)
@@ -139,7 +140,7 @@ trait ErasedBiSupport
       if csi.sameTypeConstructorAs(cii.asUntyped) && cis.sameTypeConstructorAs(cii.asUntyped) &&
         cany.sameTypeConstructorAs(cii.asUntyped)
     } yield (
-      cii.asUntyped,
+      cii.asInstanceOf[Type.Ctor2[BiAnyK2]],
       Lam2(
         xii.Underlying.asInstanceOf[Type[Any]],
         xsi.Underlying.asInstanceOf[Type[Any]],
@@ -167,7 +168,7 @@ trait ErasedBiSupport
     Expr.quote(hearth.kindlings.catsderivation.internal.runtime.HktBiRuntime.const)
   }
 
-  final private class BiPlanner(tc: ErasedBiTC)(implicit scope: hearth.fp.DirectStyleScope[MIO]) {
+  final private class BiPlanner(tc: ErasedBiTC)(implicit scope: hearth.fp.effect.MIO.Scope) {
     private var nextId: Int = 0
     private var inProgress: List[(Lam2, Int)] = Nil
 

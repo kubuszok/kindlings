@@ -41,11 +41,9 @@ final class Scala2InlineConfigSpec extends MacroSuite {
     ) ==> Right(ParityAAA(2))
   }
 
-  test("a config from an object of the same module is a runtime config, also in incremental builds") {
-    // Evaluated at compile time, the contradictory flags would fail the compilation; at runtime they throw.
-    val error = intercept[IllegalArgumentException](
-      KindlingsJsonValueCodec.derived[Int](SameModuleConfigs.decodingAndEncodingOnly)
+  test("a config from an object of the same module is evaluated at compile time") {
+    compileErrors("KindlingsJsonValueCodec.derived[Int](SameModuleConfigs.decodingAndEncodingOnly)").check(
+      "'decodingOnly' and 'encodingOnly' cannot be 'true'"
     )
-    error.getMessage ==> "'decodingOnly' and 'encodingOnly' cannot be 'true' simultaneously"
   }
 }

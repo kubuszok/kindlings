@@ -443,11 +443,7 @@ trait SchemaForMacrosImpl
     */
   protected def enumerationObjectFqn[A: Type]: Option[String] =
     if (!Type[A].isEnumeration) None
-    else {
-      val fqcn = Type[A].plainPrint.takeWhile(_ != '[')
-      val lastDot = fqcn.lastIndexOf('.')
-      if (fqcn.endsWith(".type") || lastDot < 0) None else Some(fqcn.substring(0, lastDot))
-    }
+    else Type.prefixObject[A].map(obj => Type.plainPrint(using obj.Underlying).stripSuffix(".type"))
 
   /** The `@avroNamespace` of the closest sealed supertype of `A` that has one. */
   private def sealedParentNamespace[A: Type]: Option[String] = {

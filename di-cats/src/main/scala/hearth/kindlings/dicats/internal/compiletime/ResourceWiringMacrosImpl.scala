@@ -233,7 +233,7 @@ private[dicats] trait ResourceWiringMacrosImpl
     */
   trait CtorK1AndProper[HKT[_[_], _]] extends Type.Ctor {
     final def unapply[X](X: Type[X]): Option[(Type.Ctor1[AnyK1], ??)] =
-      Type.Ctor.unapplyArguments(this, X).map { args =>
+      Type.Ctor.unapplyTypeArgs(this, X).map { args =>
         (Type.Ctor1.fromUntyped[AnyK1](args(0)), UntypedType.toTyped[Any](args(1)).as_??)
       }
   }

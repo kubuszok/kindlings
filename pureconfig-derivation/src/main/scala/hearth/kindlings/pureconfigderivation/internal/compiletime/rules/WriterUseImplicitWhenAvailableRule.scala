@@ -18,11 +18,10 @@ trait WriterUseImplicitWhenAvailableRuleImpl {
       * are filtered.
       */
     lazy val ignoredImplicits: Seq[UntypedMethod] =
-      Type.of[KindlingsConfigWriter.type].unsortedMethods.collect {
-        case method if method.isImplicit => method.asUntyped
-      } ++ Type.of[KindlingsConfigConvert.type].unsortedMethods.collect {
-        case method if method.isImplicit => method.asUntyped
-      }
+      Type.of[KindlingsConfigWriter.type].asUntyped.implicitMethods ++ Type
+        .of[KindlingsConfigConvert.type]
+        .asUntyped
+        .implicitMethods
 
     def apply[A: WriterCtx]: MIO[Rule.Applicability[Expr[ConfigValue]]] =
       Log.info(s"Attempting to use implicit ConfigWriter for ${Type[A].prettyPrint}") >> {

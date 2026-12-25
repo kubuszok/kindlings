@@ -385,8 +385,8 @@ version may need to be migrated:
   direct subtypes instead of the flattened leaves.
 - **`useDefaults` and value classes over `Option`**: an absent field of such a type with a default (and a derived
   decoder) now decodes to the default instead of the wrapped `None`.
-- **Compile-time configurations**: more configurations are evaluated at compile time (named arguments, Scala 3 local
-  vals), so e.g. `enumAsStrings` on a sum with non-singleton cases can now be a compile-time error where it was a
+- **Compile-time configurations**: more configurations are evaluated at compile time (named arguments, local vals,
+  on Scala 2 also `val`s of objects in files type-checked earlier in the same compilation run), so e.g. `enumAsStrings` on a sum with non-singleton cases can now be a compile-time error where it was a
   runtime failure.
 
 ## Debugging

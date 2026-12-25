@@ -14,11 +14,10 @@ trait DecoderUseImplicitWhenAvailableRuleImpl {
   object DecoderUseImplicitWhenAvailableRule extends DecoderDerivationRule("use implicit when available") {
 
     lazy val ignoredImplicits: Seq[UntypedMethod] =
-      Type.of[KindlingsYamlDecoder.type].unsortedMethods.collect {
-        case method if method.isImplicit => method.asUntyped
-      } ++ Type.of[KindlingsYamlCodec.type].unsortedMethods.collect {
-        case method if method.isImplicit => method.asUntyped
-      }
+      Type.of[KindlingsYamlDecoder.type].asUntyped.implicitMethods ++ Type
+        .of[KindlingsYamlCodec.type]
+        .asUntyped
+        .implicitMethods
 
     /** scala-yaml's `YamlDecoder.forMap` is not used for a map: Kindlings derives maps itself, so that keys go through
       * their key codecs (`YamlKeyDecoder`) instead of scala-yaml's `YamlDecoder[K]` (a user-provided instance for the

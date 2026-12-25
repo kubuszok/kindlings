@@ -456,7 +456,7 @@ trait TraverseMacrosImpl extends CatsDerivationTimeout with CatsDerivationErrorS
   private def deriveTraverseForEnum[F[_]](
       FCtor: Type.Ctor1[F],
       enumm: Enum[F[Any]]
-  )(implicit scope: hearth.fp.DirectStyleScope[hearth.fp.effect.MIO]): MIO[Expr[cats.Traverse[F]]] = {
+  )(implicit scope: hearth.fp.effect.MIO.Scope): MIO[Expr[cats.Traverse[F]]] = {
     implicit val AnyType: Type[Any] = TraverseTypes.Any
     implicit val IntType: Type[Int] = TraverseTypes.Int
     implicit val StringType: Type[String] = TraverseTypes.String

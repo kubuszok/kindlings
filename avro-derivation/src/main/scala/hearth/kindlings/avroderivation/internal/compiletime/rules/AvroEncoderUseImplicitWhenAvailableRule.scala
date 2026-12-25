@@ -17,9 +17,7 @@ trait AvroEncoderUseImplicitWhenAvailableRuleImpl {
       * excluded.
       */
     lazy val ignoredImplicits: Seq[UntypedMethod] =
-      Type.of[AvroEncoder.type].unsortedMethods.collect {
-        case method if method.isImplicit => method.asUntyped
-      }
+      Type.of[AvroEncoder.type].asUntyped.implicitMethods
 
     def apply[A: EncoderCtx]: MIO[Rule.Applicability[Expr[Any]]] =
       Log.info(s"Attempting to use implicit AvroEncoder for ${Type[A].prettyPrint}") >> {

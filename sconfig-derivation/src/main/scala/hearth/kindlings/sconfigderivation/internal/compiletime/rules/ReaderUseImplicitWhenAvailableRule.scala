@@ -20,11 +20,11 @@ trait ReaderUseImplicitWhenAvailableRuleImpl {
       * helper or one of the built-in instances.
       */
     lazy val ignoredImplicits: Seq[UntypedMethod] =
-      Type.of[ConfigReader.type].unsortedMethods.collect {
-        case method if method.isImplicit && method.name == "derived" => method.asUntyped
-      } ++ Type.of[ConfigCodec.type].unsortedMethods.collect {
-        case method if method.isImplicit && method.name == "derived" => method.asUntyped
-      }
+      Type.of[ConfigReader.type].asUntyped.implicitMethods.filter(_.name == "derived") ++ Type
+        .of[ConfigCodec.type]
+        .asUntyped
+        .implicitMethods
+        .filter(_.name == "derived")
 
     def apply[A: ReaderCtx]: MIO[Rule.Applicability[Expr[Either[ConfigDecodingError, A]]]] =
       Log.info(s"Attempting to use implicit ConfigReader for ${Type[A].prettyPrint}") >> {

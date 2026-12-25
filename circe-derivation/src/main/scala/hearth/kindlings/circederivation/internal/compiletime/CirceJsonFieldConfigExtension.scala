@@ -25,13 +25,14 @@ final class CirceJsonFieldConfigExtension extends JsonSchemaConfigExtension {
     val KeyEncoderCtor: Type.Ctor1[io.circe.KeyEncoder] = Type.Ctor1.of[io.circe.KeyEncoder]
     // The same implicits as the encoder derivation ignores (Kindlings' and circe's own auto-derivation).
     lazy val ignoredEncoderImplicits: Seq[UntypedMethod] =
-      Type.of[KindlingsEncoder.type].unsortedMethods.collect {
-        case method if method.isImplicit => method.asUntyped
-      } ++ Type.of[KindlingsCodecAsObject.type].unsortedMethods.collect {
-        case method if method.isImplicit => method.asUntyped
-      } ++ Type.of[io.circe.Encoder.type].unsortedMethods.collect {
-        case method if method.name == "derived" || method.name.startsWith("encodeLiteral") => method.asUntyped
-      }
+      Type
+        .of[KindlingsEncoder.type]
+        .asUntyped
+        .implicitMethods ++ Type.of[KindlingsCodecAsObject.type].asUntyped.implicitMethods ++ Type
+        .of[io.circe.Encoder.type]
+        .asUntyped
+        .unsortedMethods
+        .filter(method => method.name == "derived" || method.name.startsWith("encodeLiteral"))
 
     // Hearth's Annotations.parse reads the argument by parameter name (named/default arguments included); an argument
     // that cannot be evaluated fails the derivation instead of making the annotation look absent (kindlings#437).

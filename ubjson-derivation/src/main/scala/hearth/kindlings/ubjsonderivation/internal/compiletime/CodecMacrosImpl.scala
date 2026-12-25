@@ -12,6 +12,7 @@ import hearth.kindlings.ubjsonderivation.internal.runtime.UBJsonDerivationUtils
 
 trait CodecMacrosImpl
     extends hearth.kindlings.derivation.compiletime.DerivationTimeout
+    with hearth.kindlings.derivation.compiletime.NullableUnions
     with hearth.kindlings.derivation.compiletime.UserInstances
     with hearth.kindlings.derivation.compiletime.MethodFolds
     with UbjsonDerivationPolicy
@@ -104,12 +105,6 @@ trait CodecMacrosImpl
   /** Java enums, including Scala 3 enums extending `java.lang.Enum` (which Hearth's `isJavaEnum` does not report). */
   private[compiletime] def isJavaEnumType[A: Type]: Boolean =
     Type[A].isJavaEnum || Type[A] <:< Type.of[java.lang.Enum[?]]
-
-  /** For a Scala 3 union type with `Null` (`T | Null`, jsoniter-scala's "nullable" types): `T`. Always `None` on Scala 2.
-    * Such values are `null` or a `T`; as case class fields they are optional (absent is `null`) and `transientNull`
-    * skips them when `null`.
-    */
-  protected def nullableUnionUnderlying[A: Type]: Option[??] = None
 
   /** The default value of a constructor parameter. A default of a non-first parameter list may depend on the preceding
     * parameters: it is only available when `argumentValues` provides all of them (as in jsoniter-scala, which computes

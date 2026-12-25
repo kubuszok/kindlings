@@ -44,22 +44,20 @@ trait TraitAlgebraBodies { this: InvariantKMacrosImpl & MacroCommons & StdExtens
 
   /** The type classes looked up for nested occurrences. */
   sealed abstract class NestedTc(val name: String) extends Product with Serializable {
-    def anchor: Type[Any]
+    def applyTo(algCtor: UntypedType): Type[Any]
   }
   object NestedTc {
     case object FunctorKTc extends NestedTc("FunctorK") {
-      def anchor: Type[Any] = Type.of[cats.tagless.FunctorK[CatsTaglessFactories.DummyHKT]].asInstanceOf[Type[Any]]
+      def applyTo(algCtor: UntypedType): Type[Any] = applyTypeClassToAlgebra(FunctorKCtor, algCtor)
     }
     case object ContravariantKTc extends NestedTc("ContravariantK") {
-      def anchor: Type[Any] =
-        Type.of[cats.tagless.ContravariantK[CatsTaglessFactories.DummyHKT]].asInstanceOf[Type[Any]]
+      def applyTo(algCtor: UntypedType): Type[Any] = applyTypeClassToAlgebra(ContravariantKCtor, algCtor)
     }
     case object InvariantKTc extends NestedTc("InvariantK") {
-      def anchor: Type[Any] = Type.of[cats.tagless.InvariantK[CatsTaglessFactories.DummyHKT]].asInstanceOf[Type[Any]]
+      def applyTo(algCtor: UntypedType): Type[Any] = applyTypeClassToAlgebra(InvariantKCtor, algCtor)
     }
     case object SemigroupalKTc extends NestedTc("SemigroupalK") {
-      def anchor: Type[Any] =
-        Type.of[cats.tagless.SemigroupalK[CatsTaglessFactories.DummyHKT]].asInstanceOf[Type[Any]]
+      def applyTo(algCtor: UntypedType): Type[Any] = applyTypeClassToAlgebra(SemigroupalKCtor, algCtor)
     }
   }
 
@@ -309,7 +307,7 @@ trait TraitAlgebraBodies { this: InvariantKMacrosImpl & MacroCommons & StdExtens
       case None          =>
         val lambda = eta.map(Right(_)).getOrElse(lambdaOverProbe(nested.probeType))
         lambda.flatMap { l =>
-          applyTypeClassToAlgebra[Any, Any](tc.anchor, l).summonExprIgnoring().toEither.left.map(_.toString)
+          tc.applyTo(l).summonExprIgnoring().toEither.left.map(_.toString)
         } match {
           case Right(instance) =>
             val expr = instance.asInstanceOf[Expr[Any]]

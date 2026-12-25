@@ -1,6 +1,7 @@
 # Hearth bug: on Scala 3, `Type.Ctor.applyArguments` rejects a type constructor read by `Type.decompose2`
 
-**Status:** OPEN. Found on 2026-12-24 with Hearth `0.4.7-41-gf5ae3e2a-SNAPSHOT` (the 0.4.8 candidate with user-defined
+**Status:** FIXED in Hearth `0.4.7-85-g8665ff29-SNAPSHOT` (57bdc61b, "Type.Ctor.applyArguments accepts an unapplied
+class as a type constructor argument"); `summonBi2` now uses `BiTypeClassCtor` too. Found on 2026-12-24 with Hearth `0.4.7-41-gf5ae3e2a-SNAPSHOT` (the 0.4.8 candidate with user-defined
 type constructors), Scala 3.8.4. Scala 2.13 is not affected.
 
 ## Symptom

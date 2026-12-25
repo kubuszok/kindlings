@@ -29,10 +29,11 @@ trait ArbitraryBuiltInRuleImpl { this: ArbitraryMacrosImpl & MacroCommons & StdE
         "arbFuture",
         "arbGen"
       )
-      Type.of[Arbitrary.type].unsortedMethods.collect {
-        case method if method.isImplicit && (names(method.name) || method.name.matches("arb(Tuple|Function)\\d+")) =>
-          method.asUntyped
-      }
+      Type
+        .of[Arbitrary.type]
+        .asUntyped
+        .implicitMethods
+        .filter(method => (names(method.name) || method.name.matches("arb(Tuple|Function)\\d+")))
     }
 
     def apply[A: ArbitraryCtx]: MIO[Rule.Applicability[Expr[Gen[A]]]] = {

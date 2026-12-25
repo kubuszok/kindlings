@@ -20,37 +20,6 @@ final private[jsoniterderivation] class CodecMacros(val c: blackbox.Context)
     }
   }
 
-  override protected def enumerationObjectOf[A: Type]: Option[Expr[Enumeration]] = {
-    import c.universe.*
-    // `Obj.Value`, or `Obj.this.Value` when it is referred to through a type alias defined in the object itself.
-    Type[A].tpe.dealias match {
-      case TypeRef(ThisType(module), _, _) if module.isModuleClass && module.asClass.toType <:< typeOf[Enumeration] =>
-        Some(c.Expr[Enumeration](c.internal.gen.mkAttributedRef(module.asClass.module)))
-      case TypeRef(prefix, _, _) if prefix <:< typeOf[Enumeration] =>
-        val qualifier = c.internal.gen.mkAttributedQualifier(prefix)
-        if (qualifier.isEmpty) None else Some(c.Expr[Enumeration](qualifier))
-      case _ => None
-    }
-  }
-
-  override protected def enumerationStableValuesOf[A: Type]: List[(String, Expr[A])] = {
-    import c.universe.*
-    // as jsoniter-scala: public, stable, non-lazy getters of the enumeration object returning `A`
-    val tpe = Type[A].tpe.dealias
-    enumerationObjectOf[A].toList.flatMap { obj =>
-      val module = obj.tree.symbol
-      if (module == null || module == NoSymbol) Nil
-      else
-        module.typeSignature.decls.toList.flatMap {
-          case t: TermSymbol
-              if t.isMethod && t.asMethod.isGetter && t.asMethod.returnType <:< tpe && !t.isLazy && t.isStable &&
-                t.isPublic =>
-            List(t.name.decodedName.toString -> c.Expr[A](q"${obj.tree}.${t.name}"))
-          case _ => Nil
-        }
-    }
-  }
-
   /** A config bound by [[withConfigBound]] is evaluated from its original expression. (`semiEval` refuses `var`s and
     * members of the module being compiled itself.)
     */

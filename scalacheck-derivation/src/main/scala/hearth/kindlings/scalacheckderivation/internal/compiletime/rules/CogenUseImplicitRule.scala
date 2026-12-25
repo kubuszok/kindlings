@@ -18,9 +18,7 @@ trait CogenUseImplicitRuleImpl { this: CogenMacrosImpl & MacroCommons & StdExten
       * replaces with structural rules, which recurse through derivation for the nested types.
       */
     lazy val ignoredImplicits: Seq[UntypedMethod] =
-      Type.of[Cogen.type].unsortedMethods.collect {
-        case method if method.isImplicit => method.asUntyped
-      }
+      Type.of[Cogen.type].asUntyped.implicitMethods
 
     def apply[A: CogenCtx]: MIO[Rule.Applicability[Expr[Cogen[A]]]] = {
       implicit val CogenA: Type[Cogen[A]] = CogenTypes.Cogen[A]

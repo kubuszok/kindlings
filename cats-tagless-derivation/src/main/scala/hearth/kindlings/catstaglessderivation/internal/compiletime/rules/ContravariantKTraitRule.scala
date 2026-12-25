@@ -41,7 +41,7 @@ trait ContravariantKTraitRuleImpl {
   @scala.annotation.nowarn("msg=is never used|unused implicit parameter")
   private def buildContravariantKTraitExpr[Alg[_[_]]](implicit
       ctx: ContravariantKCtx[Alg],
-      scope: hearth.fp.DirectStyleScope[hearth.fp.effect.MIO]
+      scope: hearth.fp.effect.MIO.Scope
   ): Expr[cats.tagless.ContravariantK[Alg]] = {
     implicit val AlgCtorK1: Type.CtorK1[Alg] = ctx.algCtorK1
     implicit val CKAlgType: Type[cats.tagless.ContravariantK[Alg]] = ctx.contravariantKAlgType

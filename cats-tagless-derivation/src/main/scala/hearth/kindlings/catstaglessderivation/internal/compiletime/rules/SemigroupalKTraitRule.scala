@@ -41,7 +41,7 @@ trait SemigroupalKTraitRuleImpl {
   @scala.annotation.nowarn("msg=is never used|unused implicit parameter")
   private def buildSemigroupalKTraitExpr[Alg[_[_]]](implicit
       ctx: SemigroupalKCtx[Alg],
-      scope: hearth.fp.DirectStyleScope[hearth.fp.effect.MIO]
+      scope: hearth.fp.effect.MIO.Scope
   ): Expr[cats.tagless.SemigroupalK[Alg]] = {
     implicit val AlgCtorK1: Type.CtorK1[Alg] = ctx.algCtorK1
     implicit val SKAlgType: Type[cats.tagless.SemigroupalK[Alg]] = ctx.semigroupalKAlgType

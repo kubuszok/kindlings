@@ -17,14 +17,14 @@ trait EncoderUseImplicitWhenAvailableRuleImpl {
     // For circe's own companions, only ignore specific auto-derivation methods (not built-in
     // instances like encodeInt, encodeString, etc.).
     lazy val ignoredImplicits: Seq[UntypedMethod] =
-      Type.of[KindlingsEncoder.type].unsortedMethods.collect {
-        case method if method.isImplicit => method.asUntyped
-      } ++ Type.of[KindlingsCodecAsObject.type].unsortedMethods.collect {
-        case method if method.isImplicit => method.asUntyped
-      } ++ Type.of[Encoder.type].unsortedMethods.collect {
-        case method if method.name == "derived" || method.name.startsWith("encodeLiteral") =>
-          method.asUntyped
-      }
+      Type
+        .of[KindlingsEncoder.type]
+        .asUntyped
+        .implicitMethods ++ Type.of[KindlingsCodecAsObject.type].asUntyped.implicitMethods ++ Type
+        .of[Encoder.type]
+        .asUntyped
+        .unsortedMethods
+        .filter(method => method.name == "derived" || method.name.startsWith("encodeLiteral"))
 
     def apply[A: EncoderCtx]: MIO[Rule.Applicability[Expr[Json]]] =
       Log.info(s"Attempting to use implicit Encoder for ${Type[A].prettyPrint}") >> {

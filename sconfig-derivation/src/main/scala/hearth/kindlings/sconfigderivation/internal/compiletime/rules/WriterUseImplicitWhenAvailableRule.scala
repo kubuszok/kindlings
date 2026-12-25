@@ -15,11 +15,10 @@ trait WriterUseImplicitWhenAvailableRuleImpl {
 
     /** See [[ReaderUseImplicitWhenAvailableRule.ignoredImplicits]] for the rationale. */
     lazy val ignoredImplicits: Seq[UntypedMethod] =
-      Type.of[ConfigWriter.type].unsortedMethods.collect {
-        case method if method.name == "derived" => method.asUntyped
-      } ++ Type.of[ConfigCodec.type].unsortedMethods.collect {
-        case method if method.name == "derived" => method.asUntyped
-      }
+      Type.of[ConfigWriter.type].asUntyped.unsortedMethodsNamed("derived") ++ Type
+        .of[ConfigCodec.type]
+        .asUntyped
+        .unsortedMethodsNamed("derived")
 
     def apply[A: WriterCtx]: MIO[Rule.Applicability[Expr[ConfigValue]]] =
       Log.info(s"Attempting to use implicit ConfigWriter for ${Type[A].prettyPrint}") >> {

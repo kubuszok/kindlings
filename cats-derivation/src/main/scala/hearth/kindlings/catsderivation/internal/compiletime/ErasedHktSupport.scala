@@ -552,7 +552,7 @@ trait ErasedHktSupport
   }
 
   /** Builds the [[Plan]]s of one expansion. */
-  final private class Planner(implicit scope: hearth.fp.DirectStyleScope[MIO]) {
+  final private class Planner(implicit scope: hearth.fp.effect.MIO.Scope) {
 
     private var nextId: Int = 0
     private var inProgress: List[(ErasedTC, Lam, Int)] = Nil

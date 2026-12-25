@@ -7,9 +7,9 @@ import hearth.MacroSuite
 import scala.util.Try
 
 /** cats-tagless' `autoFunctorKTests` / `autoInvariantKTests` "Alg with extra type parameters", the Scala 3 forms: a
-  * type lambda over the effect, and a named alias from the expected type (Scala 3 infers its dealiased lambda; Scala 2
-  * infers a type lambda it cannot apply in a cross-quote, see `KnownGapsSpec`). The alias as the explicit type argument
-  * works on both versions (`UpstreamParitySpec`).
+  * type lambda over the effect, and a named alias from the expected type (Scala 3 infers its dealiased lambda; the
+  * Scala 2 forms are in `KindProjectorAlgebraSpec`). The alias as the explicit type argument works on both versions
+  * (`UpstreamParitySpec`).
   */
 final class ExtraTypeParamsSpec extends MacroSuite {
   import UpstreamAlgebras.*

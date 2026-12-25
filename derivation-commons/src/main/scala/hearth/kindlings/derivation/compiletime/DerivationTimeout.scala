@@ -1,6 +1,6 @@
 package hearth.kindlings.derivation.compiletime
 
-trait DerivationTimeout extends FlatNameDispatch {
+trait DerivationTimeout extends FlatLists {
   this: hearth.MacroCommons =>
 
   protected def derivationSettingsNamespace: String

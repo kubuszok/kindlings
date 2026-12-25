@@ -14,14 +14,14 @@ trait DecoderUseImplicitWhenAvailableRuleImpl {
   object DecoderUseImplicitWhenAvailableRule extends DecoderDerivationRule("use implicit when available") {
 
     lazy val ignoredImplicits: Seq[UntypedMethod] =
-      Type.of[KindlingsDecoder.type].unsortedMethods.collect {
-        case method if method.isImplicit => method.asUntyped
-      } ++ Type.of[KindlingsCodecAsObject.type].unsortedMethods.collect {
-        case method if method.isImplicit => method.asUntyped
-      } ++ Type.of[Decoder.type].unsortedMethods.collect {
-        case method if method.name == "derived" || method.name.startsWith("decodeLiteral") =>
-          method.asUntyped
-      }
+      Type
+        .of[KindlingsDecoder.type]
+        .asUntyped
+        .implicitMethods ++ Type.of[KindlingsCodecAsObject.type].asUntyped.implicitMethods ++ Type
+        .of[Decoder.type]
+        .asUntyped
+        .unsortedMethods
+        .filter(method => method.name == "derived" || method.name.startsWith("decodeLiteral"))
 
     def apply[A: DecoderCtx]: MIO[Rule.Applicability[Expr[Either[DecodingFailure, A]]]] =
       Log.info(s"Attempting to use implicit Decoder for ${Type[A].prettyPrint}") >> {

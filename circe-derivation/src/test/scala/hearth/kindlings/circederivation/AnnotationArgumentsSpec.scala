@@ -6,8 +6,12 @@ import io.circe.Json
 
 /** Constants compiled in the same run as the derivations which read them (kubuszok/kindlings#437). */
 object CirceAnnotationConstants {
-  val Plain = "order_id"
   final val Final = "order_id"
+}
+
+/** A member of a class instance, which compile-time evaluation never follows. */
+class CirceAnnotationConstantsHolder {
+  val name = "order_id"
 }
 
 case class CirceRenamedByFinalVal(@fieldName(CirceAnnotationConstants.Final) id: Int)
@@ -24,10 +28,10 @@ final class AnnotationArgumentsSpec extends MacroSuite {
     test("an argument which cannot be evaluated fails the derivation instead of being ignored") {
       compileErrors(
         """
-        case class CirceRenamedByPlainVal(
-          @hearth.kindlings.circederivation.annotations.fieldName(hearth.kindlings.circederivation.CirceAnnotationConstants.Plain) id: Int
+        case class CirceRenamedByInstanceMember(
+          @hearth.kindlings.circederivation.annotations.fieldName(new hearth.kindlings.circederivation.CirceAnnotationConstantsHolder().name) id: Int
         )
-        hearth.kindlings.circederivation.KindlingsEncoder.derived[CirceRenamedByPlainVal]
+        hearth.kindlings.circederivation.KindlingsEncoder.derived[CirceRenamedByInstanceMember]
         """
       ).check(
         "could not be evaluated at compile time",

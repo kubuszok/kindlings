@@ -40,29 +40,47 @@ trait InvariantKMacrosImpl
     case other => other.knownReturning
   }
 
-  /** Applies a type class of kind `((* -> *) -> *) -> *` (given as an anchor, e.g. `Type[InvariantK[DummyHKT]]`) to an
-    * algebra constructor of kind `(* -> *) -> *` (e.g. `InnerAlg`), building e.g. `Type[InvariantK[InnerAlg]]`.
-    *
-    * Uses Hearth's `UntypedType.applyTypeArgs`, which re-applies the anchor's (dealiased) type CONSTRUCTOR to the new
-    * arguments on both Scala 2 and Scala 3 - no `c.universe.appliedType` / `TypeRepr.appliedTo` needed.
+  /** A type class over an algebra, like `cats.tagless.FunctorK[Alg[_[_]]]`: kind `((* -> *) -> *) -> *`, which none of
+    * Hearth's own `Type.Ctor*` models.
     */
-  final protected def applyTypeClassToAlgebra[Anchor, Out](
-      typeClassAnchorType: Type[Anchor],
+  @hearth.GenerateCtor
+  trait TaglessTypeClassCtor[TC[_[_[_]]]] extends Type.Ctor {
+    def apply[Alg[_[_]]](implicit Alg: Type.CtorK1[Alg]): Type[TC[Alg]]
+  }
+
+  protected lazy val FunctorKCtor: TaglessTypeClassCtor[cats.tagless.FunctorK] =
+    TaglessTypeClassCtor.of[cats.tagless.FunctorK]
+  protected lazy val ContravariantKCtor: TaglessTypeClassCtor[cats.tagless.ContravariantK] =
+    TaglessTypeClassCtor.of[cats.tagless.ContravariantK]
+  protected lazy val InvariantKCtor: TaglessTypeClassCtor[cats.tagless.InvariantK] =
+    TaglessTypeClassCtor.of[cats.tagless.InvariantK]
+  protected lazy val SemigroupalKCtor: TaglessTypeClassCtor[cats.tagless.SemigroupalK] =
+    TaglessTypeClassCtor.of[cats.tagless.SemigroupalK]
+  protected lazy val ApplyKCtor: TaglessTypeClassCtor[cats.tagless.ApplyK] =
+    TaglessTypeClassCtor.of[cats.tagless.ApplyK]
+  protected lazy val InstrumentCtor: TaglessTypeClassCtor[cats.tagless.aop.Instrument] =
+    TaglessTypeClassCtor.of[cats.tagless.aop.Instrument]
+
+  /** `typeClass` applied to an algebra constructor of kind `(* -> *) -> *` known only as an untyped type (e.g.
+    * `InnerAlg` read from a field type `InnerAlg[Option]`).
+    */
+  final protected def applyTypeClassToAlgebra[TC[_[_[_]]], Out](
+      typeClass: TaglessTypeClassCtor[TC],
       algCtor: UntypedType
   ): Type[Out] =
-    UntypedType.applyTypeArgs(typeClassAnchorType.asUntyped, List(algCtor)).asTyped[Out]
+    typeClass[CatsTaglessFactories.DummyHKT](using Type.CtorK1.fromUntyped[CatsTaglessFactories.DummyHKT](algCtor))
+      .asInstanceOf[Type[Out]]
 
   /** Extract the HKT constructor from a nested field type (e.g. InnerAlg from InnerAlg[Option]) and construct an
-    * applied type class type (e.g. Type[InvariantK[InnerAlg]]). The anchor type provides the type class constructor
-    * (e.g. Type[InvariantK[DummyHKT]]). Returns None if the field type is not a (dealiased) type applied to exactly one
-    * argument.
+    * applied type class type (e.g. Type[InvariantK[InnerAlg]]). The anchor type provides the type class constructor .
+    * Returns None if the field type is not a (dealiased) type applied to exactly one argument.
     *
     * Cross-platform via Hearth's `UntypedType.dealias` / `typeArguments` / `typeConstructor` / `applyTypeArgs` (this
     * used to be the per-platform `TaglessKBridgeScala2` / `TaglessKBridgeScala3`).
     */
-  final protected def constructTypeClassTypeForField(
+  final protected def constructTypeClassTypeForField[TC[_[_[_]]]](
       fieldType: Type[Any],
-      typeClassAnchorType: Type[Any]
+      typeClass: TaglessTypeClassCtor[TC]
   ): Option[NestedFieldInfo] = {
     val dealiased = UntypedType.dealias(fieldType.asUntyped)
     UntypedType.typeArguments(dealiased) match {
@@ -70,7 +88,7 @@ trait InvariantKMacrosImpl
         val fieldHKTCtor = UntypedType.typeConstructor(dealiased)
         Some(
           NestedFieldInfo(
-            typeClassType = applyTypeClassToAlgebra[Any, Any](typeClassAnchorType, fieldHKTCtor),
+            typeClassType = applyTypeClassToAlgebra[TC, Any](typeClass, fieldHKTCtor),
             ctorK1Untyped = fieldHKTCtor
           )
         )
@@ -111,7 +129,7 @@ trait InvariantKMacrosImpl
   ): (Type.CtorK1[CatsTaglessFactories.DummyHKT], Type[Any]) =
     (
       Type.CtorK1.fromUntyped[CatsTaglessFactories.DummyHKT](ctor),
-      applyTypeClassToAlgebra[Any, Any](tc.anchor, ctor)
+      tc.applyTo(ctor)
     )
 
   /** Derives `InvariantK` for algebras nested in a trait algebra's methods. */
@@ -181,7 +199,7 @@ trait InvariantKMacrosImpl
       AlgCtorK1: Type.CtorK1[Alg]
   ): Expr[cats.tagless.InvariantK[Alg]] = {
     val InvariantKAlgType: Type[cats.tagless.InvariantK[Alg]] =
-      applyTypeClassToAlgebra(Type.of[cats.tagless.InvariantK[CatsTaglessFactories.DummyHKT]], AlgCtorK1.asUntyped)
+      InvariantKCtor[Alg]
     val macroName = "InvariantK.derived"
     enforceDerivationPolicyOrAbort(InvariantKAlgType.prettyPrint)
 
@@ -293,10 +311,7 @@ trait InvariantKMacrosImpl
                 if (tOption =:= tList) {
                   acc // invariant
                 } else {
-                  val invariantKAnchor = Type
-                    .of[cats.tagless.InvariantK[CatsTaglessFactories.DummyHKT]]
-                    .asInstanceOf[Type[Any]]
-                  acc >> (constructTypeClassTypeForField(tOption.asInstanceOf[Type[Any]], invariantKAnchor) match {
+                  acc >> (constructTypeClassTypeForField(tOption.asInstanceOf[Type[Any]], InvariantKCtor) match {
                     case Some(info) =>
                       val nestedCtorK1 =
                         Type.CtorK1.fromUntyped[CatsTaglessFactories.DummyHKT](info.ctorK1Untyped)

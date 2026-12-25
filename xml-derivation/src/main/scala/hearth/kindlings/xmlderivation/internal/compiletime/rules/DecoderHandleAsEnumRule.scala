@@ -293,8 +293,14 @@ trait DecoderHandleAsEnumRuleImpl {
                     }
                   }
               }
-              // one flat `match`, not an `if` nested once per subtype (see FlatNameDispatch)
-              .map(cases => matchOnName[Either[XmlDecodingError, A]](name, cases.reverse, unknown))
+              // one flat `match`, not an `if` nested once per subtype (Hearth's `MatchCase.matchOnValues`)
+              .map(cases =>
+                MatchCase.matchOnValues[String, Either[XmlDecodingError, A]](name, cases.reverse, unknown)(using
+                  Type.of[String],
+                  Expr.StringExprCodec,
+                  Type.of[Either[XmlDecodingError, A]]
+                )
+              )
           } >> dctx.getEnumFromNameHelper[A].flatMap {
             case Some(helper) => MIO.pure(helper)
             case None         => MIO.fail(new RuntimeException(s"No enum name helper for ${Type[A].prettyPrint}"))

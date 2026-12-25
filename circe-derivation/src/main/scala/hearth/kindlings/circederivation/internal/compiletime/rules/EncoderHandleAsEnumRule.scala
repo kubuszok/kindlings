@@ -123,8 +123,11 @@ trait EncoderHandleAsEnumRuleImpl {
         parMatchOnSubtypes[A, Json](enumm, ectx.value, flattenedCases[A](enumm)(hasUserEncoder)) { (subtype, matched) =>
           import matched.{value as enumCaseValue, Underlying as EnumCase}
           Log.namedScope(s"Encoding enum case ${EnumCase.prettyPrint}") {
+            // With enumAsStrings known at compile time a case object is only its name: deriving its encoder would leave
+            // an unused helper in the generated code.
+            val onlyAsString = allCaseObjects && ectx.evaluatedConfig.exists(_.enumAsStrings)
             val userProvided = !isEnumerationOrJavaEnum && hasUserEncoder(Type[EnumCase].as_??)
-            val kindlingsSumPossible = userProvided && subtype.canBeExpanded
+            val kindlingsSumPossible = userProvided && subtype.canBeExpanded && !onlyAsString
             // A user-provided instance of an intermediate sum: when it was derived by Kindlings for that sum
             // (`KindlingsSumEncoder`), its output is used as it is (circe's `ConfiguredEncoder.encodeSum`).
             // (the summoned instance is a lazy val of the derived instance, shared with its use for encoding)
@@ -143,7 +146,7 @@ trait EncoderHandleAsEnumRuleImpl {
                   }
               else MIO.pure(Expr(false))
             val caseJsonMIO: MIO[Expr[Json]] =
-              if (isEnumerationOrJavaEnum) MIO.pure(Expr.quote(Json.obj()))
+              if (isEnumerationOrJavaEnum || onlyAsString) MIO.pure(Expr.quote(Json.obj()))
               else if (subtype.isRemainder) deriveEncoderOfClass[EnumCase](using ectx.nest(enumCaseValue))
               else deriveEncoderRecursively[EnumCase](using ectx.nest(enumCaseValue))
             caseJsonMIO

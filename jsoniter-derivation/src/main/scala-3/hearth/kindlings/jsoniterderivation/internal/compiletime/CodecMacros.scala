@@ -8,57 +8,7 @@ import scala.quoted.*
 final private[jsoniterderivation] class CodecMacros(q: Quotes)
     extends MacroCommonsScala3(using q),
       AnnotationSupport,
-      CodecMacrosImpl {
-
-  override protected def enumerationObjectOf[A: Type]: Option[Expr[Enumeration]] = {
-    import q.reflect.*
-    // `Obj.Value`, or `Obj.this.Value` when it is referred to through a type alias defined in the object itself.
-    TypeRepr.of[A].dealias match {
-      case TypeRef(prefix: TermRef, _) if prefix <:< TypeRepr.of[Enumeration] =>
-        Some(Ref.term(prefix).asExprOf[Enumeration])
-      case TypeRef(ThisType(module), _)
-          if module.typeSymbol.flags.is(Flags.Module) && module <:< TypeRepr.of[Enumeration] =>
-        Some(Ref(module.typeSymbol.companionModule).asExprOf[Enumeration])
-      case _ => None
-    }
-  }
-
-  override protected def enumerationStableValuesOf[A: Type]: List[(String, Expr[A])] = {
-    import q.reflect.*
-    // as jsoniter-scala: public, non-lazy, immutable fields of the enumeration object of type `A`
-    val tpe = TypeRepr.of[A]
-    enumerationObjectOf[A].toList.flatMap { obj =>
-      val term = obj.asTerm
-      val eTpe = term.tpe
-      val eSym = eTpe.termSymbol
-      if !eSym.exists || !eSym.moduleClass.exists then Nil
-      else
-        eSym.moduleClass.declaredFields.flatMap { f =>
-          val flags = f.flags
-          if eTpe.memberType(f) <:< tpe && !flags.is(Flags.Lazy) && !flags.is(Flags.Mutable) &&
-          !flags.is(Flags.Private) && !flags.is(Flags.Protected) && f.privateWithin.isEmpty
-          then List(f.name -> Select(term, f).asExprOf[A])
-          else Nil
-        }
-    }
-  }
-
-  /** `T | Null` (jsoniter-scala's "nullable" types): `T` without the `Null` member(s). */
-  override protected def nullableUnionUnderlying[A: Type]: Option[??] = {
-    import q.reflect.*
-    def members(t: TypeRepr): List[TypeRepr] = t.dealias match {
-      case OrType(l, r) => members(l) ++ members(r)
-      case other        => List(other)
-    }
-    val all = members(TypeRepr.of[A])
-    val (nulls, others) = all.partition(_ =:= TypeRepr.of[Null])
-    if nulls.isEmpty || others.isEmpty || all.size < 2 then None
-    else {
-      val underlying = others.reduceLeft((l, r) => OrType(l, r))
-      Some(UntypedType.as_??(underlying.asInstanceOf[UntypedType]))
-    }
-  }
-}
+      CodecMacrosImpl {}
 private[jsoniterderivation] object CodecMacros {
 
   def deriveCodecImpl[A: Type](

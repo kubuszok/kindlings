@@ -182,7 +182,7 @@ trait BifoldableMacrosImpl extends CatsDerivationTimeout with CatsDerivationErro
   )
   private def deriveBifoldableForEnum[F[_, _]](
       FCtor: Type.Ctor2[F]
-  )(implicit scope: hearth.fp.DirectStyleScope[hearth.fp.effect.MIO]): MIO[Expr[cats.Bifoldable[F]]] = {
+  )(implicit scope: hearth.fp.effect.MIO.Scope): MIO[Expr[cats.Bifoldable[F]]] = {
     implicit val AnyType: Type[Any] = BifoldableTypes.Any
     implicit val IntType: Type[Int] = BifoldableTypes.Int
     implicit val StringType: Type[String] = BifoldableTypes.String

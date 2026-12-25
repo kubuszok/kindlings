@@ -35,9 +35,7 @@ trait EncoderHandleAsMapRuleImpl {
       * itself).
       */
     private lazy val builtInKeyEncoders: Seq[UntypedMethod] =
-      Type.of[YamlKeyEncoder.type].unsortedMethods.collect {
-        case method if method.isImplicit => method.asUntyped
-      }
+      Type.of[YamlKeyEncoder.type].asUntyped.implicitMethods
 
     /** A user-provided `YamlKeyEncoder[K]` in scope (not one of the built-in ones). */
     private def userKeyEncoder[K: Type]: Option[Expr[YamlKeyEncoder[K]]] =

@@ -5,9 +5,13 @@ import hearth.kindlings.avroderivation.annotations.{avroName, avroNamespace, avr
 
 /** Constants compiled in the same run as the derivations which read them (kubuszok/kindlings#437). */
 object AvroAnnotationConstants {
-  val Plain = "com.example.plain"
   final val Final = "com.example.final"
   final val RecordName = "Event"
+}
+
+/** A member of a class instance, which compile-time evaluation never follows. */
+class AvroAnnotationConstantsHolder {
+  val namespace = "com.example.instance"
 }
 
 @avroNamespace(AvroAnnotationConstants.Final) case class AvroNsFromFinalVal(x: Int)
@@ -42,9 +46,9 @@ final class AnnotationArgumentsSpec extends MacroSuite {
     test("an argument which cannot be evaluated fails the derivation instead of being ignored") {
       compileErrors(
         """
-        @hearth.kindlings.avroderivation.annotations.avroNamespace(hearth.kindlings.avroderivation.AvroAnnotationConstants.Plain)
-        case class AvroNsFromPlainVal(x: Int)
-        hearth.kindlings.avroderivation.AvroSchemaFor.schemaOf[AvroNsFromPlainVal]
+        @hearth.kindlings.avroderivation.annotations.avroNamespace(new hearth.kindlings.avroderivation.AvroAnnotationConstantsHolder().namespace)
+        case class AvroNsFromInstanceMember(x: Int)
+        hearth.kindlings.avroderivation.AvroSchemaFor.schemaOf[AvroNsFromInstanceMember]
         """
       ).check(
         "could not be evaluated at compile time",

@@ -135,8 +135,14 @@ trait WriterHandleAsEnumRuleImpl {
         parMatchOnSubtypes[A, ConfigValue](enumm, wctx.value, directCasesOf(enumm)) { (subtype, matched) =>
           import matched.{value as enumCaseValue, Underlying as EnumCase}
           Log.namedScope(s"Writing enum case ${EnumCase.prettyPrint}") {
+            // A case object written as its name alone (no discriminator, known at compile time) has no other value:
+            // deriving its writer would leave an unused helper in the generated code.
+            val onlyName = allCaseObjects && !isFirstSuccess && (discriminatorMode match {
+              case Right(None) => true
+              case _           => false
+            })
             val caseValueMIO: MIO[Expr[ConfigValue]] =
-              if (isEnumerationOrJavaEnum)
+              if (isEnumerationOrJavaEnum || onlyName)
                 MIO.pure(Expr.quote(SConfigDerivationUtils.emptyConfigObject))
               else deriveWriterRecursively[EnumCase](using wctx.nest(enumCaseValue))
             caseValueMIO.map { caseValue =>

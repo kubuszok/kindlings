@@ -90,29 +90,23 @@ trait FunctorKEnumRuleImpl { this: FunctorKMacrosImpl & MacroCommons & StdExtens
     /** Derives a subtype's body (a method, not a lambda inside the quote: Scala 2 cross-quotes type its parameters). */
     private def childBodyFor[Alg[_[_]]](fk: Expr[Any])(implicit
         ctx: FunctorKCtx[Alg]
-    ): (Type.CtorK1[CatsTaglessFactories.DummyHKT], Expr[Any]) => MIO[Expr[Any]] = {
-      val anchor = Type.of[cats.tagless.FunctorK[CatsTaglessFactories.DummyHKT]].asInstanceOf[Type[Any]]
-      (childCtor, child) => {
-        val childCtx = FunctorKCtx[CatsTaglessFactories.DummyHKT](
-          childCtor,
-          applyTypeClassToAlgebra[Any, cats.tagless.FunctorK[CatsTaglessFactories.DummyHKT]](
-            anchor,
-            childCtor.asUntyped
-          ),
-          ctx.cache,
-          ctx.derivedType
-        )
-        deriveFunctorKCaseClassBody[CatsTaglessFactories.DummyHKT](
-          child.asInstanceOf[Expr[CatsTaglessFactories.DummyHKT[CatsTaglessFactories.WCtor1]]],
-          fk
-        )(childCtx).map(_.asInstanceOf[Expr[Any]])
-      }
+    ): (Type.CtorK1[CatsTaglessFactories.DummyHKT], Expr[Any]) => MIO[Expr[Any]] = { (childCtor, child) =>
+      val childCtx = FunctorKCtx[CatsTaglessFactories.DummyHKT](
+        childCtor,
+        FunctorKCtor[CatsTaglessFactories.DummyHKT](using childCtor),
+        ctx.cache,
+        ctx.derivedType
+      )
+      deriveFunctorKCaseClassBody[CatsTaglessFactories.DummyHKT](
+        child.asInstanceOf[Expr[CatsTaglessFactories.DummyHKT[CatsTaglessFactories.WCtor1]]],
+        fk
+      )(childCtx).map(_.asInstanceOf[Expr[Any]])
     }
 
     @scala.annotation.nowarn("msg=is never used|unused implicit parameter")
     private def buildFactory[Alg[_[_]]](implicit
         ctx: FunctorKCtx[Alg],
-        scope: hearth.fp.DirectStyleScope[hearth.fp.effect.MIO]
+        scope: hearth.fp.effect.MIO.Scope
     ): Expr[cats.tagless.FunctorK[Alg]] = {
       implicit val AlgCtorK1: Type.CtorK1[Alg] = ctx.algCtorK1
       implicit val FKAlgType: Type[cats.tagless.FunctorK[Alg]] = ctx.functorKAlgType
@@ -163,29 +157,23 @@ trait ContravariantKEnumRuleImpl { this: ContravariantKMacrosImpl & MacroCommons
     /** Derives a subtype's body (a method, not a lambda inside the quote: Scala 2 cross-quotes type its parameters). */
     private def childBodyFor[Alg[_[_]]](fk: Expr[Any])(implicit
         ctx: ContravariantKCtx[Alg]
-    ): (Type.CtorK1[CatsTaglessFactories.DummyHKT], Expr[Any]) => MIO[Expr[Any]] = {
-      val anchor = Type.of[cats.tagless.ContravariantK[CatsTaglessFactories.DummyHKT]].asInstanceOf[Type[Any]]
-      (childCtor, child) => {
-        val childCtx = ContravariantKCtx[CatsTaglessFactories.DummyHKT](
-          childCtor,
-          applyTypeClassToAlgebra[Any, cats.tagless.ContravariantK[CatsTaglessFactories.DummyHKT]](
-            anchor,
-            childCtor.asUntyped
-          ),
-          ctx.cache,
-          ctx.derivedType
-        )
-        deriveContravariantKCaseClassBody[CatsTaglessFactories.DummyHKT](
-          child.asInstanceOf[Expr[CatsTaglessFactories.DummyHKT[CatsTaglessFactories.WCtor1]]],
-          fk
-        )(childCtx).map(_.asInstanceOf[Expr[Any]])
-      }
+    ): (Type.CtorK1[CatsTaglessFactories.DummyHKT], Expr[Any]) => MIO[Expr[Any]] = { (childCtor, child) =>
+      val childCtx = ContravariantKCtx[CatsTaglessFactories.DummyHKT](
+        childCtor,
+        ContravariantKCtor[CatsTaglessFactories.DummyHKT](using childCtor),
+        ctx.cache,
+        ctx.derivedType
+      )
+      deriveContravariantKCaseClassBody[CatsTaglessFactories.DummyHKT](
+        child.asInstanceOf[Expr[CatsTaglessFactories.DummyHKT[CatsTaglessFactories.WCtor1]]],
+        fk
+      )(childCtx).map(_.asInstanceOf[Expr[Any]])
     }
 
     @scala.annotation.nowarn("msg=is never used|unused implicit parameter")
     private def buildFactory[Alg[_[_]]](implicit
         ctx: ContravariantKCtx[Alg],
-        scope: hearth.fp.DirectStyleScope[hearth.fp.effect.MIO]
+        scope: hearth.fp.effect.MIO.Scope
     ): Expr[cats.tagless.ContravariantK[Alg]] = {
       implicit val AlgCtorK1: Type.CtorK1[Alg] = ctx.algCtorK1
       implicit val CKAlgType: Type[cats.tagless.ContravariantK[Alg]] = ctx.contravariantKAlgType
@@ -234,30 +222,24 @@ trait InvariantKEnumRuleImpl { this: InvariantKMacrosImpl & MacroCommons & StdEx
     /** Derives a subtype's body (a method, not a lambda inside the quote: Scala 2 cross-quotes type its parameters). */
     private def childBodyFor[Alg[_[_]]](fk: Expr[Any], gk: Expr[Any])(implicit
         ctx: InvariantKCtx[Alg]
-    ): (Type.CtorK1[CatsTaglessFactories.DummyHKT], Expr[Any]) => MIO[Expr[Any]] = {
-      val anchor = Type.of[cats.tagless.InvariantK[CatsTaglessFactories.DummyHKT]].asInstanceOf[Type[Any]]
-      (childCtor, child) => {
-        val childCtx = InvariantKCtx[CatsTaglessFactories.DummyHKT](
-          childCtor,
-          applyTypeClassToAlgebra[Any, cats.tagless.InvariantK[CatsTaglessFactories.DummyHKT]](
-            anchor,
-            childCtor.asUntyped
-          ),
-          ctx.cache,
-          ctx.derivedType
-        )
-        deriveInvariantKCaseClassBody[CatsTaglessFactories.DummyHKT](
-          child.asInstanceOf[Expr[CatsTaglessFactories.DummyHKT[CatsTaglessFactories.WCtor1]]],
-          fk,
-          gk
-        )(childCtx).map(_.asInstanceOf[Expr[Any]])
-      }
+    ): (Type.CtorK1[CatsTaglessFactories.DummyHKT], Expr[Any]) => MIO[Expr[Any]] = { (childCtor, child) =>
+      val childCtx = InvariantKCtx[CatsTaglessFactories.DummyHKT](
+        childCtor,
+        InvariantKCtor[CatsTaglessFactories.DummyHKT](using childCtor),
+        ctx.cache,
+        ctx.derivedType
+      )
+      deriveInvariantKCaseClassBody[CatsTaglessFactories.DummyHKT](
+        child.asInstanceOf[Expr[CatsTaglessFactories.DummyHKT[CatsTaglessFactories.WCtor1]]],
+        fk,
+        gk
+      )(childCtx).map(_.asInstanceOf[Expr[Any]])
     }
 
     @scala.annotation.nowarn("msg=is never used|unused implicit parameter")
     private def buildFactory[Alg[_[_]]](implicit
         ctx: InvariantKCtx[Alg],
-        scope: hearth.fp.DirectStyleScope[hearth.fp.effect.MIO]
+        scope: hearth.fp.effect.MIO.Scope
     ): Expr[cats.tagless.InvariantK[Alg]] = {
       implicit val AlgCtorK1: Type.CtorK1[Alg] = ctx.algCtorK1
       implicit val IKAlgType: Type[cats.tagless.InvariantK[Alg]] = ctx.invariantKAlgType

@@ -19,7 +19,7 @@
 #     `caseFieldValuesAt(..., Anywhere)`, and `productElement` in compile-time code only for tuples / named tuples, or
 #     in a rule which first refuses inaccessible fields with `inaccessibleCaseFieldsReason`.
 #  5. A collection of expressions is built with one call taking all of them (derivation-commons
-#     `FlatNameDispatch.listOf`, or `List(Expr.splice(VarArgs.from(exprs))*)`), never by prepending/appending them one by
+#     `FlatLists.listOf`, or `List(Expr.splice(VarArgs.from(exprs))*)`), never by prepending/appending them one by
 #     one to a spliced collection: that nests the generated code once per element, and types with ~100 fields exceed the
 #     recursion limit of Scala 3.10.
 #
@@ -95,7 +95,7 @@ violations=$(grep -rl --include='*.scala' 'Expr\.quote' -- */src/main 2>/dev/nul
   }')
 if [ -n "$violations" ]; then
   echo "A collection built by adding expressions one by one, which nests the generated code once per element: use"
-  echo "listOf(exprs) (derivation-commons FlatNameDispatch) or List(Expr.splice(VarArgs.from(exprs))*):"
+  echo "listOf(exprs) (derivation-commons FlatLists) or List(Expr.splice(VarArgs.from(exprs))*):"
   echo "$violations"
   echo
   failed=1

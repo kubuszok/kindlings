@@ -358,7 +358,7 @@ trait BitraverseMacrosImpl extends CatsDerivationTimeout with CatsDerivationErro
   private def deriveBitraverseForEnum[F[_, _]](
       FCtor: Type.Ctor2[F],
       enumm: Enum[F[Any, Any]]
-  )(implicit scope: hearth.fp.DirectStyleScope[hearth.fp.effect.MIO]): MIO[Expr[cats.Bitraverse[F]]] = {
+  )(implicit scope: hearth.fp.effect.MIO.Scope): MIO[Expr[cats.Bitraverse[F]]] = {
     implicit val AnyType: Type[Any] = BitraverseTypes.Any
     implicit val IntType: Type[Int] = BitraverseTypes.Int
     implicit val StringType: Type[String] = BitraverseTypes.String

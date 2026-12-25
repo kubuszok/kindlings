@@ -196,9 +196,9 @@ trait DecoderHandleAsEnumRuleImpl {
                           else Expr.splice(unknownExpr)
                         }
 
-                    // not a chain of `else`s as deep as the number of subtypes (see FlatNameDispatch.foldElse)
+                    // not a chain of `else`s as deep as the number of subtypes (see Hearth's `Expr.foldRightChunked`)
                     MIO.pure(
-                      foldElse[(Expr[String], Expr[HCursor], Expr[Any]) => Expr[Any], Any](
+                      Expr.foldRightChunked[(Expr[String], Expr[HCursor], Expr[Any]) => Expr[Any], Any](
                         childDispatchers.toList,
                         errorExpr
                       ) { (dispatcher, elseExpr) =>

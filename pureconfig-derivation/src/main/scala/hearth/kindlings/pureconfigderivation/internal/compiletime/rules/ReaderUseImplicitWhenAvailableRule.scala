@@ -28,11 +28,10 @@ trait ReaderUseImplicitWhenAvailableRuleImpl {
       * annotations / config knobs.
       */
     lazy val ignoredImplicits: Seq[UntypedMethod] =
-      Type.of[KindlingsConfigReader.type].unsortedMethods.collect {
-        case method if method.isImplicit => method.asUntyped
-      } ++ Type.of[KindlingsConfigConvert.type].unsortedMethods.collect {
-        case method if method.isImplicit => method.asUntyped
-      }
+      Type.of[KindlingsConfigReader.type].asUntyped.implicitMethods ++ Type
+        .of[KindlingsConfigConvert.type]
+        .asUntyped
+        .implicitMethods
 
     def apply[A: ReaderCtx]: MIO[Rule.Applicability[Expr[Either[ConfigReaderFailures, A]]]] =
       Log.info(s"Attempting to use implicit ConfigReader for ${Type[A].prettyPrint}") >> {

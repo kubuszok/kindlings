@@ -28,12 +28,9 @@ trait InstrumentMacrosImpl extends FunctorKMacrosImpl { this: MacroCommons & Std
   def deriveInstrument[Alg[_[_]]](implicit
       AlgCtorK1: Type.CtorK1[Alg]
   ): Expr[cats.tagless.aop.Instrument[Alg]] = {
-    val InstrumentAlgType: Type[cats.tagless.aop.Instrument[Alg]] = applyTypeClassToAlgebra(
-      Type.of[cats.tagless.aop.Instrument[CatsTaglessFactories.DummyHKT]],
-      AlgCtorK1.asUntyped
-    )
+    val InstrumentAlgType: Type[cats.tagless.aop.Instrument[Alg]] = InstrumentCtor[Alg]
     val FunctorKAlgType: Type[cats.tagless.FunctorK[Alg]] =
-      applyTypeClassToAlgebra(Type.of[cats.tagless.FunctorK[CatsTaglessFactories.DummyHKT]], AlgCtorK1.asUntyped)
+      FunctorKCtor[Alg]
     // Name of the algebra itself (e.g. `MyAlg` from `MyAlg[Option]`) via Hearth's cross-platform `Type#shortName`.
     val algebraName: String = AlgCtorK1.apply[Option](using Type.Ctor1.of[Option]).shortName
     val macroName = "Instrument.derived"
@@ -84,7 +81,7 @@ trait InstrumentMacrosImpl extends FunctorKMacrosImpl { this: MacroCommons & Std
   @scala.annotation.nowarn("msg=is never used|unused implicit parameter|unused local definition")
   private def deriveInstrumentImpl[Alg[_[_]]](implicit
       ctx: InstrumentCtx[Alg],
-      scope: hearth.fp.DirectStyleScope[hearth.fp.effect.MIO]
+      scope: hearth.fp.effect.MIO.Scope
   ): MIO[Expr[cats.tagless.aop.Instrument[Alg]]] = {
     implicit val AlgCtorK1: Type.CtorK1[Alg] = ctx.algCtorK1
     implicit val InstAlgType: Type[cats.tagless.aop.Instrument[Alg]] = ctx.instrumentAlgType
@@ -111,7 +108,7 @@ trait InstrumentMacrosImpl extends FunctorKMacrosImpl { this: MacroCommons & Std
   @scala.annotation.nowarn("msg=is never used|unused implicit parameter")
   private def buildInstrumentCaseClassExpr[Alg[_[_]]](implicit
       ctx: InstrumentCtx[Alg],
-      scope: hearth.fp.DirectStyleScope[hearth.fp.effect.MIO]
+      scope: hearth.fp.effect.MIO.Scope
   ): MIO[Expr[cats.tagless.aop.Instrument[Alg]]] = {
     implicit val AlgCtorK1: Type.CtorK1[Alg] = ctx.algCtorK1
     implicit val InstAlgType: Type[cats.tagless.aop.Instrument[Alg]] = ctx.instrumentAlgType
@@ -235,7 +232,7 @@ trait InstrumentMacrosImpl extends FunctorKMacrosImpl { this: MacroCommons & Std
   @scala.annotation.nowarn("msg=is never used|unused implicit parameter")
   private def buildInstrumentTraitExpr[Alg[_[_]]](implicit
       ctx: InstrumentCtx[Alg],
-      scope: hearth.fp.DirectStyleScope[hearth.fp.effect.MIO]
+      scope: hearth.fp.effect.MIO.Scope
   ): MIO[Expr[cats.tagless.aop.Instrument[Alg]]] = {
     implicit val AlgCtorK1: Type.CtorK1[Alg] = ctx.algCtorK1
     implicit val InstAlgType: Type[cats.tagless.aop.Instrument[Alg]] = ctx.instrumentAlgType

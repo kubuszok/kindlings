@@ -273,8 +273,8 @@ final class UpstreamParitySpec extends MacroSuite {
     }
 
     test("AlgWithExtraTP through a named alias fixing the extra type parameter (AlgWithExtraTPString)") {
-      // The alias is the explicit type argument: from the expected type alone, Scala 2 infers a type lambda instead
-      // (see KnownGapsSpec, gap 5; the Scala 3 forms without it are in ExtraTypeParamsSpec).
+      // The alias as the explicit type argument; the type lambdas and the type inferred from the expected type are in
+      // KindProjectorAlgebraSpec (Scala 2) and ExtraTypeParamsSpec (Scala 3).
       val functorK: FunctorK[AlgWithExtraTPString] = KindlingsFunctorK.derived[AlgWithExtraTPString]
       val tryAlg: AlgWithExtraTPString[Try] = new AlgWithExtraTP[Try, String] { def a(i: Int) = Try(i.toString) }
       functorK.mapK(tryAlg)(fk).a(12) ==> Some("12")
