@@ -98,7 +98,10 @@ trait EncoderHandleAsEnumRuleImpl {
           // As in jsoniter-scala, a user-provided codec of a leaf encodes it whole, also with a
           // discriminator (the codec is responsible for writing one, if wanted).
           val userCodec: Option[Expr[com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec[EnumCase]]] =
-            if (isEnumerationOrJavaEnum || SingletonValue.unapply(Type[EnumCase]).isDefined) None
+            if (
+              isEnumerationOrJavaEnum || SingletonValue.unapply(Type[EnumCase]).isDefined ||
+              ignoresLeafCodecs(ectx.evaluatedConfig)
+            ) None
             else summonJsonValueCodecCached[EnumCase].toOption
           // For discriminator mode, we need fields-only encoding to avoid double wrapping.
           // Parse child as case class to get field-level access.

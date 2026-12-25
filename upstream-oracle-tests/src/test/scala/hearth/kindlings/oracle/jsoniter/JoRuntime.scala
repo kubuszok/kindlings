@@ -58,6 +58,24 @@ object JoRuntimeConfigs {
   @volatile var scalaTransientSupport: JsoniterConfig = JsoniterConfig.jsoniterScalaDefaults.withScalaTransientSupport
   @volatile var decodingOnly: JsoniterConfig = JsoniterConfig.jsoniterScalaDefaults.withDecodingOnly
   @volatile var encodingOnly: JsoniterConfig = JsoniterConfig.jsoniterScalaDefaults.withEncodingOnly
+  @volatile var allowStringifiedNumbers: JsoniterConfig =
+    JsoniterConfig.jsoniterScalaDefaults.withAllowStringifiedNumbers
+  @volatile var allowDecimalNotationForIntegers: JsoniterConfig =
+    JsoniterConfig.jsoniterScalaDefaults.withAllowDecimalNotationForIntegers
+  @volatile var numberOptions: JsoniterConfig =
+    JsoniterConfig.jsoniterScalaDefaults.withAllowStringifiedNumbers.withAllowDecimalNotationForIntegers
+  @volatile var stringifiedNumberOptions: JsoniterConfig =
+    JsoniterConfig.jsoniterScalaDefaults.withStringified.withAllowDecimalNotationForIntegers
+  @volatile var noDefaultForNullOrEmpty: JsoniterConfig =
+    JsoniterConfig.jsoniterScalaDefaults.withUseDefaultForNullOrEmpty(false)
+  @volatile var noNullForCollections: JsoniterConfig =
+    JsoniterConfig.jsoniterScalaDefaults.withAllowNullForCollections(false)
+  @volatile var noNullForCollectionsMapAsArray: JsoniterConfig =
+    JsoniterConfig.jsoniterScalaDefaults.withAllowNullForCollections(false).withMapAsArray
+  @volatile var strictNullOrEmpty: JsoniterConfig =
+    JsoniterConfig.jsoniterScalaDefaults.withUseDefaultForNullOrEmpty(false).withAllowNullForCollections(false)
+  @volatile var nestedOptionsAsNone: JsoniterConfig =
+    JsoniterConfig.jsoniterScalaDefaults.withSkipNestedOptionValues.withDistinguishNullAndMissingNestedOptions(false)
   @volatile var makeWithoutDiscriminator: JsoniterConfig = JsoniterConfig.makeWithoutDiscriminator
   @volatile var makeWithRequiredCollectionFields: JsoniterConfig = JsoniterConfig.makeWithRequiredCollectionFields
   @volatile var makeWithRequiredDefaultFields: JsoniterConfig = JsoniterConfig.makeWithRequiredDefaultFields
@@ -102,6 +120,8 @@ object JoRuntime {
     lazy val optionInt: JsonValueCodec[Option[Int]] = KindlingsJsonValueCodec.derived[Option[Int]]
     lazy val tupleTop: JsonValueCodec[(Int, Boolean)] = KindlingsJsonValueCodec.derived[(Int, Boolean)]
     lazy val literal: JsonValueCodec[JOLiteral] = KindlingsJsonValueCodec.derived[JOLiteral]
+    lazy val numbers: JsonValueCodec[JONumbers] = KindlingsJsonValueCodec.derived[JONumbers]
+    lazy val dependent: JsonValueCodec[JODependent] = KindlingsJsonValueCodec.derived[JODependent]
   }
   object upstreamDefaultsRecursive {
     implicit def config: JsoniterConfig = JoRuntimeConfigs.upstreamDefaultsRecursive
@@ -278,6 +298,58 @@ object JoRuntime {
     implicit def config: JsoniterConfig = JoRuntimeConfigs.encodingOnly
     lazy val person: JsonValueCodec[JOPerson] = KindlingsJsonValueCodec.derived[JOPerson]
   }
+  object allowStringifiedNumbers {
+    implicit def config: JsoniterConfig = JoRuntimeConfigs.allowStringifiedNumbers
+    lazy val numbers: JsonValueCodec[JONumbers] = KindlingsJsonValueCodec.derived[JONumbers]
+    lazy val primitives: JsonValueCodec[JOPrimitives] = KindlingsJsonValueCodec.derived[JOPrimitives]
+    lazy val literal: JsonValueCodec[JOLiteral] = KindlingsJsonValueCodec.derived[JOLiteral]
+  }
+  object allowDecimalNotationForIntegers {
+    implicit def config: JsoniterConfig = JoRuntimeConfigs.allowDecimalNotationForIntegers
+    lazy val numbers: JsonValueCodec[JONumbers] = KindlingsJsonValueCodec.derived[JONumbers]
+    lazy val primitives: JsonValueCodec[JOPrimitives] = KindlingsJsonValueCodec.derived[JOPrimitives]
+    lazy val big: JsonValueCodec[JOBig] = KindlingsJsonValueCodec.derived[JOBig]
+  }
+  object numberOptions {
+    implicit def config: JsoniterConfig = JoRuntimeConfigs.numberOptions
+    lazy val numbers: JsonValueCodec[JONumbers] = KindlingsJsonValueCodec.derived[JONumbers]
+    lazy val big: JsonValueCodec[JOBig] = KindlingsJsonValueCodec.derived[JOBig]
+  }
+  object stringifiedNumberOptions {
+    implicit def config: JsoniterConfig = JoRuntimeConfigs.stringifiedNumberOptions
+    lazy val listInt: JsonValueCodec[List[Int]] = KindlingsJsonValueCodec.derived[List[Int]]
+    lazy val tupleTop: JsonValueCodec[(Int, Boolean)] = KindlingsJsonValueCodec.derived[(Int, Boolean)]
+  }
+  object noDefaultForNullOrEmpty {
+    implicit def config: JsoniterConfig = JoRuntimeConfigs.noDefaultForNullOrEmpty
+    lazy val defaults: JsonValueCodec[JODefaults] = KindlingsJsonValueCodec.derived[JODefaults]
+    lazy val emptyable: JsonValueCodec[JOEmptyable] = KindlingsJsonValueCodec.derived[JOEmptyable]
+    lazy val nonEmpty: JsonValueCodec[JONonEmpty] = KindlingsJsonValueCodec.derived[JONonEmpty]
+    lazy val dependent: JsonValueCodec[JODependent] = KindlingsJsonValueCodec.derived[JODependent]
+  }
+  object noNullForCollections {
+    implicit def config: JsoniterConfig = JoRuntimeConfigs.noNullForCollections
+    lazy val defaults: JsonValueCodec[JODefaults] = KindlingsJsonValueCodec.derived[JODefaults]
+    lazy val emptyable: JsonValueCodec[JOEmptyable] = KindlingsJsonValueCodec.derived[JOEmptyable]
+    lazy val collections: JsonValueCodec[JOCollections] = KindlingsJsonValueCodec.derived[JOCollections]
+    lazy val maps: JsonValueCodec[JOMaps] = KindlingsJsonValueCodec.derived[JOMaps]
+    lazy val nonEmpty: JsonValueCodec[JONonEmpty] = KindlingsJsonValueCodec.derived[JONonEmpty]
+    lazy val dependent: JsonValueCodec[JODependent] = KindlingsJsonValueCodec.derived[JODependent]
+  }
+  object noNullForCollectionsMapAsArray {
+    implicit def config: JsoniterConfig = JoRuntimeConfigs.noNullForCollectionsMapAsArray
+    lazy val maps: JsonValueCodec[JOMaps] = KindlingsJsonValueCodec.derived[JOMaps]
+  }
+  object strictNullOrEmpty {
+    implicit def config: JsoniterConfig = JoRuntimeConfigs.strictNullOrEmpty
+    lazy val defaults: JsonValueCodec[JODefaults] = KindlingsJsonValueCodec.derived[JODefaults]
+    lazy val emptyable: JsonValueCodec[JOEmptyable] = KindlingsJsonValueCodec.derived[JOEmptyable]
+    lazy val dependent: JsonValueCodec[JODependent] = KindlingsJsonValueCodec.derived[JODependent]
+  }
+  object nestedOptionsAsNone {
+    implicit def config: JsoniterConfig = JoRuntimeConfigs.nestedOptionsAsNone
+    lazy val nestedOption: JsonValueCodec[JONestedOption] = KindlingsJsonValueCodec.derived[JONestedOption]
+  }
   object makeWithoutDiscriminator {
     implicit def config: JsoniterConfig = JoRuntimeConfigs.makeWithoutDiscriminator
     lazy val shape: JsonValueCodec[JOShape] = KindlingsJsonValueCodec.derived[JOShape]
@@ -299,6 +371,10 @@ object JoRuntime {
     lazy val shape: JsonValueCodec[JOShape] = KindlingsJsonValueCodec.derived[JOShape]
     lazy val colour: JsonValueCodec[JOColour] = KindlingsJsonValueCodec.derived[JOColour]
     lazy val emptyable: JsonValueCodec[JOEmptyable] = KindlingsJsonValueCodec.derived[JOEmptyable]
+    lazy val defaults: JsonValueCodec[JODefaults] = KindlingsJsonValueCodec.derived[JODefaults]
+    lazy val nestedOption: JsonValueCodec[JONestedOption] = KindlingsJsonValueCodec.derived[JONestedOption]
+    lazy val numbers: JsonValueCodec[JONumbers] = KindlingsJsonValueCodec.derived[JONumbers]
+    lazy val dependent: JsonValueCodec[JODependent] = KindlingsJsonValueCodec.derived[JODependent]
   }
   object makeCirceLikeSnakeCased {
     implicit def config: JsoniterConfig = JoRuntimeConfigs.makeCirceLikeSnakeCased

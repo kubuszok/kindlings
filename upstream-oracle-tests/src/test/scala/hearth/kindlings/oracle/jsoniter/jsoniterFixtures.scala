@@ -133,3 +133,29 @@ final case class JOScalaTransient(name: String, @transient cache: Int = 7)
 final case class JOStringy(i: Int, l: List[Long])
 
 final case class JOLiteral(s: "VVV", i: 2, b: true)
+
+// Numbers in every shape the number options (`allowStringifiedNumbers`, `allowDecimalNotationForIntegers`) apply to.
+final case class JONumbers(
+    b: Byte,
+    s: Short,
+    i: Int,
+    l: Long,
+    f: Float,
+    d: Double,
+    bd: BigDecimal,
+    bi: BigInt,
+    boxed: java.lang.Integer,
+    list: List[Int],
+    bits: BitSet,
+    lit: 2
+)
+
+// Default values depending on preceding parameters, for `null`, empty and missing fields (`toString` shows the second
+// parameter list too).
+final case class JODependent(a: Int, l: List[Int] = Nil)(
+    val o: Option[Int] = Some(a),
+    val ll: List[Int] = List(a),
+    val s: String = a.toString
+) {
+  override def toString: String = s"JODependent($a,$l)($o,$ll,$s)"
+}

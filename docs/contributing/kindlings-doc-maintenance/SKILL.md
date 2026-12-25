@@ -86,7 +86,7 @@ Snippets use Jinja2-style template variables interpolated from `docs/zensical.to
 | `{{ scala.2_13 }}` | `2.13.18` | Scala 2.13 version |
 | `{{ scala.3 }}` | `3.8.4` | Scala 3 version |
 | `{{ libraries.circe }}` | `0.14.17` | Circe version |
-| `{{ libraries.jsoniterScala }}` | `2.42.3` | Jsoniter Scala version |
+| `{{ libraries.jsoniterScala }}` | `2.45.0` | Jsoniter Scala version |
 | `{{ libraries.cats }}` | `2.13.0` | Cats version |
 
 Full list is in `docs/zensical.toml` under `[project.extra]`. Keep the `libraries` pins there in sync with `project/Versions.scala`

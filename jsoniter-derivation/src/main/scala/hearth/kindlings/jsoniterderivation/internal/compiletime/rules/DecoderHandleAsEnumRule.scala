@@ -102,7 +102,7 @@ trait DecoderHandleAsEnumRuleImpl {
               // Leaves with user-provided codecs re-read the whole object (see deriveChildDecoderInline).
               val markLeaves: Expr[Boolean] = Expr(childrenList.exists { case (_, child) =>
                 import child.Underlying as ChildType
-                hasUserCodecAsLeaf[ChildType]
+                hasUserCodecAsLeaf[ChildType] && !ignoresLeafCodecs(dctx.evaluatedConfig)
               })
               val inlineLeaves = allDispatchers.toList.flatMap(_._2)
               val inlineDispatchers: List[(Expr[String], Expr[JsonReader], Expr[Boolean], Expr[A]) => Expr[A]] =
@@ -260,7 +260,7 @@ trait DecoderHandleAsEnumRuleImpl {
                     val readObject: Expr[A] = c.discriminatorFieldName match {
                       case Some(field) if c.requireDiscriminatorFirst && !childrenList.exists { case (_, child) =>
                             import child.Underlying as ChildType
-                            hasUserCodecAsLeaf[ChildType]
+                            hasUserCodecAsLeaf[ChildType] && !ignoresLeafCodecs(dctx.evaluatedConfig)
                           } =>
                         // As `JsonCodecMaker`: the discriminator's key and value are read into the reader's char buffer
                         // and compared in place - no `String` allocated, no dispatch function. (A leaf with a
@@ -505,7 +505,7 @@ trait DecoderHandleAsEnumRuleImpl {
       implicit val BooleanT: Type[Boolean] = CTypes.Boolean
       val leafName = enumLeafNameExpr[A, ChildType](childName, dctx.config, dctx.evaluatedConfig)
 
-      if (hasUserCodecAsLeaf[ChildType]) {
+      if (hasUserCodecAsLeaf[ChildType] && !ignoresLeafCodecs(dctx.evaluatedConfig)) {
         // As in jsoniter-scala: a user-provided codec of a leaf reads the whole object (discriminator included).
         val codecExpr = summonJsonValueCodecCached[ChildType].toOption.get
         MIO.pure {

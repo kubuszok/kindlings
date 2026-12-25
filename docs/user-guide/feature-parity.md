@@ -604,16 +604,20 @@ option with an upstream counterpart (field/leaf/Java-enum name mappers, discrimi
 `transient*`, `require*`, `checkFieldDuplication`, `isStringified`, `mapAsArray`, number and insert limits,
 `useScalaEnumValueId`, `alwaysEmitDiscriminator`, `skipNestedOptionValues`, `inlineOneValueClasses`,
 `circeLikeObjectEncoding`, `requireDiscriminatorFirst`, `scalaTransientSupport`, `transientNull`, `decodingOnly` /
-`encodingOnly`, all `makeXxx` presets), on case classes, defaults, nested options, collections and maps (non-`String`
+`encodingOnly`, `allowStringifiedNumbers`, `allowDecimalNotationForIntegers`, `useDefaultForNullOrEmpty`,
+`allowNullForCollections`, `distinguishNullAndMissingNestedOptions`, all `makeXxx` presets), on case classes, defaults, nested options, collections and maps (non-`String`
 keys), `::`, ADTs, Scala 3 enums, Java enums, `Enumeration`s, value classes, tuples (generic, named, recursive),
-recursive types, annotations, `BigDecimal`/`BigInt`, `java.time`, `UUID` and `Either`.
+recursive types, annotations, `BigDecimal`/`BigInt` (and numbers in every notation), defaults depending on preceding
+parameter lists, `java.time`, `UUID` and `Either`. `deriveNestedClasses` changes what compiles, not what codecs do: it
+is tested in jsoniter-derivation (`CompileTimeValidationSpec`).
 
 `JsoniterUpstreamSpecOracleSpec` does the same with jsoniter-scala's **own test suite**: the fixtures, values and inputs
 of its `JsonCodecMakerSpec` (v2.42.3; about 330 cases: primitives and their boxes at the top level, stringified and as
 map keys, `Enumeration`s with private/lazy/later-added values, arrays, iterators, mutable/immutable/sorted
 collections and maps, `IntMap`/`LongMap`/bit sets, all `java.time` types as values and keys, value classes and
 one-value classes, defaults, transient fields, name mappers, required fields, ADT shapes and generic/higher-kinded
-types).
+types), and of its `JsonCodecMakerCirceLikeSpec` (v2.45.0: `makeCirceLike` decoding and encoding numbers, options,
+collections, defaults and ADTs like circe).
 
 ### Configuration
 
@@ -649,6 +653,12 @@ types).
 | `bitSetValueLimit` (DoS protection) | Yes | Yes | Parity |
 | `skipNestedOptionValues` | Yes (without it, inner `Option`s are the ADT `Option`: `{"type":"Some","value":...}`) | Yes (same) | Parity |
 | `alwaysEmitDiscriminator` | Yes | Yes (`withAlwaysEmitDiscriminator`) | Parity |
+| `useDefaultForNullOrEmpty` | Yes (default `true`) | Yes (`withUseDefaultForNullOrEmpty`; covers the Kindlings-only `withEmptyCollectionsAsEmpty`) | Parity |
+| `allowNullForCollections` | Yes (default `true`) | Yes (`withAllowNullForCollections`) | Parity |
+| `allowStringifiedNumbers` | Yes | Yes (`withAllowStringifiedNumbers`) | Parity |
+| `allowDecimalNotationForIntegers` | Yes | Yes (`withAllowDecimalNotationForIntegers`) | Parity |
+| `distinguishNullAndMissingNestedOptions` | Yes (default `true`) | Yes (`withDistinguishNullAndMissingNestedOptions`) | Parity |
+| `deriveNestedClasses` | Yes (default `true`) | Yes (`withDeriveNestedClasses`, with a config known at compile time; a runtime config always derives nested classes; as upstream, implicit codecs of the cases of a derived sealed type are not used with a discriminator) | Parity |
 | Convenience factories (`JsonCodecMaker.makeCirceLike`, `makeWithoutDiscriminator`, etc.) | Yes (`makeXxx[A]` entry points) | Yes, as config presets: `KindlingsJsonValueCodec.derived[A](JsoniterConfig.makeCirceLike)` etc. (all `makeXxx` variants, built on upstream's defaults) | Parity |
 
 ### Type classes
@@ -695,7 +705,8 @@ types).
 | Field names and ADT leaf names with operators and spaces (`kebab-case`, `US/Alaska`, `` ` x ` ``) | Yes | Yes | Parity |
 | Case classes nested in a trait, with default values (`trait T { case class U(a: Int = 1) }; object T extends T`) | Yes | Yes | Parity |
 | Java enums nested in a Java class (`Thread.State`) | Yes | Yes | Parity |
-| `nullValue` / `default` semantics (`None`, empty collections, `null` and `[]`/`{}` of a collection field → field default, user-provided field codecs receive the field default) | Yes | Yes (except: with `checkFieldDuplication = false`, a repeated key's decoder gets the field default, not the value read for the earlier occurrence) | Parity |
+| `nullValue` / `default` semantics (`None`, empty collections, `null` and `[]`/`{}` of a collection field → field default, user-provided field codecs receive the field default, the last value of a repeated key wins without `checkFieldDuplication`) | Yes | Yes | Parity |
+| Defaults depending on preceding parameter lists for `null` and `[]` (jsoniter-scala 2.44+) | Yes | Yes | Parity |
 
 ### Cross-compilation
 
@@ -710,8 +721,6 @@ types).
   upstream expects a string of an ADT of case objects only are Kindlings' then).
 - A Scala 3 `T | Null` field holding `null` is written as `null` without `transientNull` (upstream throws a
   `NullPointerException`).
-- With `checkFieldDuplication = false`, a repeated key's decoder gets the field's default (upstream: the value read for
-  the earlier occurrence).
 - Error messages for a value of another JSON type in a field with a default value do not say `or null`
   (`expected '{'`; upstream: `expected '{' or null`).
 - A field typed as an abstract collection type whose *element* type is a collection which is a subtype of it

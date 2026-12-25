@@ -43,4 +43,11 @@ private[compiletime] object CodecDerivationError {
       s"Map key type $keyTypeName cannot be used as a JSON object key$hint: provide an implicit JsonKeyCodec[$keyTypeName] " +
         "or enable mapAsArray"
   }
+
+  /** jsoniter-scala's wording, with Kindlings' option name. */
+  final case class NestedDerivationDisabled(tpeName: String) extends CodecDerivationError {
+    override def message: String =
+      s"No implicit 'JsonValueCodec' defined for '$tpeName'. Please provide an implicitly accessible codec for it or " +
+        "turn on the 'JsoniterConfig.deriveNestedClasses' option."
+  }
 }

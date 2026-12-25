@@ -135,6 +135,16 @@ object JoCases {
       JoRuntime.upstreamDefaults.literal,
       JoUpstream.upstreamDefaults.literal
     )
+    def numbers: JoCodecs[JONumbers] = JoCodecs(
+      JoOptimized.upstreamDefaultsNumbers,
+      JoRuntime.upstreamDefaults.numbers,
+      JoUpstream.upstreamDefaults.numbers
+    )
+    def dependent: JoCodecs[JODependent] = JoCodecs(
+      JoOptimized.upstreamDefaultsDependent,
+      JoRuntime.upstreamDefaults.dependent,
+      JoUpstream.upstreamDefaults.dependent
+    )
   }
   object upstreamDefaultsRecursive {
     def tree: JoCodecs[JOTree] = JoCodecs(
@@ -461,6 +471,143 @@ object JoCases {
     def person: JoCodecs[JOPerson] =
       JoCodecs(JoOptimized.encodingOnlyPerson, JoRuntime.encodingOnly.person, JoUpstream.encodingOnly.person)
   }
+  object allowStringifiedNumbers {
+    def numbers: JoCodecs[JONumbers] = JoCodecs(
+      JoOptimized.allowStringifiedNumbersNumbers,
+      JoRuntime.allowStringifiedNumbers.numbers,
+      JoUpstream.allowStringifiedNumbers.numbers
+    )
+    def primitives: JoCodecs[JOPrimitives] = JoCodecs(
+      JoOptimized.allowStringifiedNumbersPrimitives,
+      JoRuntime.allowStringifiedNumbers.primitives,
+      JoUpstream.allowStringifiedNumbers.primitives
+    )
+    def literal: JoCodecs[JOLiteral] = JoCodecs(
+      JoOptimized.allowStringifiedNumbersLiteral,
+      JoRuntime.allowStringifiedNumbers.literal,
+      JoUpstream.allowStringifiedNumbers.literal
+    )
+  }
+  object allowDecimalNotationForIntegers {
+    def numbers: JoCodecs[JONumbers] = JoCodecs(
+      JoOptimized.allowDecimalNotationForIntegersNumbers,
+      JoRuntime.allowDecimalNotationForIntegers.numbers,
+      JoUpstream.allowDecimalNotationForIntegers.numbers
+    )
+    def primitives: JoCodecs[JOPrimitives] = JoCodecs(
+      JoOptimized.allowDecimalNotationForIntegersPrimitives,
+      JoRuntime.allowDecimalNotationForIntegers.primitives,
+      JoUpstream.allowDecimalNotationForIntegers.primitives
+    )
+    def big: JoCodecs[JOBig] = JoCodecs(
+      JoOptimized.allowDecimalNotationForIntegersBig,
+      JoRuntime.allowDecimalNotationForIntegers.big,
+      JoUpstream.allowDecimalNotationForIntegers.big
+    )
+  }
+  object numberOptions {
+    def numbers: JoCodecs[JONumbers] =
+      JoCodecs(JoOptimized.numberOptionsNumbers, JoRuntime.numberOptions.numbers, JoUpstream.numberOptions.numbers)
+    def big: JoCodecs[JOBig] =
+      JoCodecs(JoOptimized.numberOptionsBig, JoRuntime.numberOptions.big, JoUpstream.numberOptions.big)
+  }
+  object stringifiedNumberOptions {
+    def listInt: JoCodecs[List[Int]] = JoCodecs(
+      JoOptimized.stringifiedNumberOptionsListInt,
+      JoRuntime.stringifiedNumberOptions.listInt,
+      JoUpstream.stringifiedNumberOptions.listInt
+    )
+    def tupleTop: JoCodecs[(Int, Boolean)] = JoCodecs(
+      JoOptimized.stringifiedNumberOptionsTupleTop,
+      JoRuntime.stringifiedNumberOptions.tupleTop,
+      JoUpstream.stringifiedNumberOptions.tupleTop
+    )
+  }
+  object noDefaultForNullOrEmpty {
+    def defaults: JoCodecs[JODefaults] = JoCodecs(
+      JoOptimized.noDefaultForNullOrEmptyDefaults,
+      JoRuntime.noDefaultForNullOrEmpty.defaults,
+      JoUpstream.noDefaultForNullOrEmpty.defaults
+    )
+    def emptyable: JoCodecs[JOEmptyable] = JoCodecs(
+      JoOptimized.noDefaultForNullOrEmptyEmptyable,
+      JoRuntime.noDefaultForNullOrEmpty.emptyable,
+      JoUpstream.noDefaultForNullOrEmpty.emptyable
+    )
+    def nonEmpty: JoCodecs[JONonEmpty] = JoCodecs(
+      JoOptimized.noDefaultForNullOrEmptyNonEmpty,
+      JoRuntime.noDefaultForNullOrEmpty.nonEmpty,
+      JoUpstream.noDefaultForNullOrEmpty.nonEmpty
+    )
+    def dependent: JoCodecs[JODependent] = JoCodecs(
+      JoOptimized.noDefaultForNullOrEmptyDependent,
+      JoRuntime.noDefaultForNullOrEmpty.dependent,
+      JoUpstream.noDefaultForNullOrEmpty.dependent
+    )
+  }
+  object noNullForCollections {
+    def defaults: JoCodecs[JODefaults] = JoCodecs(
+      JoOptimized.noNullForCollectionsDefaults,
+      JoRuntime.noNullForCollections.defaults,
+      JoUpstream.noNullForCollections.defaults
+    )
+    def emptyable: JoCodecs[JOEmptyable] = JoCodecs(
+      JoOptimized.noNullForCollectionsEmptyable,
+      JoRuntime.noNullForCollections.emptyable,
+      JoUpstream.noNullForCollections.emptyable
+    )
+    def collections: JoCodecs[JOCollections] = JoCodecs(
+      JoOptimized.noNullForCollectionsCollections,
+      JoRuntime.noNullForCollections.collections,
+      JoUpstream.noNullForCollections.collections
+    )
+    def maps: JoCodecs[JOMaps] = JoCodecs(
+      JoOptimized.noNullForCollectionsMaps,
+      JoRuntime.noNullForCollections.maps,
+      JoUpstream.noNullForCollections.maps
+    )
+    def nonEmpty: JoCodecs[JONonEmpty] = JoCodecs(
+      JoOptimized.noNullForCollectionsNonEmpty,
+      JoRuntime.noNullForCollections.nonEmpty,
+      JoUpstream.noNullForCollections.nonEmpty
+    )
+    def dependent: JoCodecs[JODependent] = JoCodecs(
+      JoOptimized.noNullForCollectionsDependent,
+      JoRuntime.noNullForCollections.dependent,
+      JoUpstream.noNullForCollections.dependent
+    )
+  }
+  object noNullForCollectionsMapAsArray {
+    def maps: JoCodecs[JOMaps] = JoCodecs(
+      JoOptimized.noNullForCollectionsMapAsArrayMaps,
+      JoRuntime.noNullForCollectionsMapAsArray.maps,
+      JoUpstream.noNullForCollectionsMapAsArray.maps
+    )
+  }
+  object strictNullOrEmpty {
+    def defaults: JoCodecs[JODefaults] = JoCodecs(
+      JoOptimized.strictNullOrEmptyDefaults,
+      JoRuntime.strictNullOrEmpty.defaults,
+      JoUpstream.strictNullOrEmpty.defaults
+    )
+    def emptyable: JoCodecs[JOEmptyable] = JoCodecs(
+      JoOptimized.strictNullOrEmptyEmptyable,
+      JoRuntime.strictNullOrEmpty.emptyable,
+      JoUpstream.strictNullOrEmpty.emptyable
+    )
+    def dependent: JoCodecs[JODependent] = JoCodecs(
+      JoOptimized.strictNullOrEmptyDependent,
+      JoRuntime.strictNullOrEmpty.dependent,
+      JoUpstream.strictNullOrEmpty.dependent
+    )
+  }
+  object nestedOptionsAsNone {
+    def nestedOption: JoCodecs[JONestedOption] = JoCodecs(
+      JoOptimized.nestedOptionsAsNoneNestedOption,
+      JoRuntime.nestedOptionsAsNone.nestedOption,
+      JoUpstream.nestedOptionsAsNone.nestedOption
+    )
+  }
   object makeWithoutDiscriminator {
     def shape: JoCodecs[JOShape] = JoCodecs(
       JoOptimized.makeWithoutDiscriminatorShape,
@@ -498,6 +645,20 @@ object JoCases {
       JoOptimized.makeCirceLikeEmptyable,
       JoRuntime.makeCirceLike.emptyable,
       JoUpstream.makeCirceLike.emptyable
+    )
+    def defaults: JoCodecs[JODefaults] =
+      JoCodecs(JoOptimized.makeCirceLikeDefaults, JoRuntime.makeCirceLike.defaults, JoUpstream.makeCirceLike.defaults)
+    def nestedOption: JoCodecs[JONestedOption] = JoCodecs(
+      JoOptimized.makeCirceLikeNestedOption,
+      JoRuntime.makeCirceLike.nestedOption,
+      JoUpstream.makeCirceLike.nestedOption
+    )
+    def numbers: JoCodecs[JONumbers] =
+      JoCodecs(JoOptimized.makeCirceLikeNumbers, JoRuntime.makeCirceLike.numbers, JoUpstream.makeCirceLike.numbers)
+    def dependent: JoCodecs[JODependent] = JoCodecs(
+      JoOptimized.makeCirceLikeDependent,
+      JoRuntime.makeCirceLike.dependent,
+      JoUpstream.makeCirceLike.dependent
     )
   }
   object makeCirceLikeSnakeCased {

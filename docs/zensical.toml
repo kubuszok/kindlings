@@ -154,7 +154,7 @@ link = "https://twitter.com/@MateuszKubuszok"
 
 [project.extra.libraries]
 circe = "0.14.17"
-jsoniterScala = "2.42.3"
+jsoniterScala = "2.45.0"
 cats = "2.13.0"
 tapir = "1.13.33"
 avro = "1.12.2"
