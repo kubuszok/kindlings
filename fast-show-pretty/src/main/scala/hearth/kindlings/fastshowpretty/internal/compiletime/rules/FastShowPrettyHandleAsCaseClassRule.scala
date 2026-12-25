@@ -49,7 +49,7 @@ trait FastShowPrettyHandleAsCaseClassRuleImpl { this: FastShowPrettyMacrosImpl &
           fieldValues
             .parTraverse { case (fieldName, fieldValue) =>
               import fieldValue.{Underlying as Field, value as fieldExpr}
-              Log.namedScope(s"Deriving the value ${ctx.value.prettyPrint}.$fieldName: ${Field.prettyPrint}") {
+              Log.namedScope(s"Deriving the value $fieldName: ${Field.prettyPrint}") {
                 paramsByName.get(fieldName) match {
                   case Some(param)
                       if hasAnnotationType[hearth.kindlings.fastshowpretty.annotations.sensitiveData](param) =>

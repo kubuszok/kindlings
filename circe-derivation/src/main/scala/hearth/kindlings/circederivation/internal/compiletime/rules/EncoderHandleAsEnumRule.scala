@@ -122,7 +122,7 @@ trait EncoderHandleAsEnumRuleImpl {
       namesMIO.flatMap { runtimeNameOf =>
         parMatchOnSubtypes[A, Json](enumm, ectx.value, flattenedCases[A](enumm)(hasUserEncoder)) { (subtype, matched) =>
           import matched.{value as enumCaseValue, Underlying as EnumCase}
-          Log.namedScope(s"Encoding enum case ${enumCaseValue.prettyPrint}: ${EnumCase.prettyPrint}") {
+          Log.namedScope(s"Encoding enum case ${EnumCase.prettyPrint}") {
             val userProvided = !isEnumerationOrJavaEnum && hasUserEncoder(Type[EnumCase].as_??)
             val kindlingsSumPossible = userProvided && subtype.canBeExpanded
             // A user-provided instance of an intermediate sum: when it was derived by Kindlings for that sum
