@@ -44,12 +44,8 @@ final class CatsCollectionAndMapProviders extends StandardMacroExtension { loade
         // O(1)-sized NonEmptyVector / NonEmptyMap / NonEmptySet do. See the hearth `sizeHintForBuilder` contract.
         override type CtorResult = List[E]
         implicit override val CtorResult: Type[CtorResult] = listEType
-        override def factory: Expr[scala.collection.Factory[E, CtorResult]] = Expr.quote {
-          new scala.collection.Factory[E, List[E]] {
-            override def newBuilder: scala.collection.mutable.Builder[E, List[E]] = List.newBuilder[E]
-            override def fromSpecific(it: IterableOnce[E]): List[E] = List.from(it)
-          }
-        }
+        override def factory: Expr[scala.collection.Factory[E, CtorResult]] =
+          Expr.quote(scala.collection.IterableFactory.toFactory[E, List](List))
         override def build: CtorLikeOf[scala.collection.mutable.Builder[E, CtorResult], A] =
           CtorLikeOf.EitherStringOrValue(
             (builder: Expr[scala.collection.mutable.Builder[E, List[E]]]) =>
@@ -81,12 +77,8 @@ final class CatsCollectionAndMapProviders extends StandardMacroExtension { loade
         })
         override type CtorResult = List[E]
         implicit override val CtorResult: Type[CtorResult] = listEType
-        override def factory: Expr[scala.collection.Factory[E, CtorResult]] = Expr.quote {
-          new scala.collection.Factory[E, List[E]] {
-            override def newBuilder: scala.collection.mutable.Builder[E, List[E]] = List.newBuilder[E]
-            override def fromSpecific(it: IterableOnce[E]): List[E] = List.from(it)
-          }
-        }
+        override def factory: Expr[scala.collection.Factory[E, CtorResult]] =
+          Expr.quote(scala.collection.IterableFactory.toFactory[E, List](List))
         override def build: CtorLikeOf[scala.collection.mutable.Builder[E, CtorResult], A] =
           CtorLikeOf.EitherStringOrValue(
             (builder: Expr[scala.collection.mutable.Builder[E, List[E]]]) =>
@@ -113,12 +105,8 @@ final class CatsCollectionAndMapProviders extends StandardMacroExtension { loade
           Expr.quote(Expr.splice(value).asInstanceOf[cats.data.NonEmptySeq[E]].toSeq)
         override type CtorResult = List[E]
         implicit override val CtorResult: Type[CtorResult] = listEType
-        override def factory: Expr[scala.collection.Factory[E, CtorResult]] = Expr.quote {
-          new scala.collection.Factory[E, List[E]] {
-            override def newBuilder: scala.collection.mutable.Builder[E, List[E]] = List.newBuilder[E]
-            override def fromSpecific(it: IterableOnce[E]): List[E] = List.from(it)
-          }
-        }
+        override def factory: Expr[scala.collection.Factory[E, CtorResult]] =
+          Expr.quote(scala.collection.IterableFactory.toFactory[E, List](List))
         override def build: CtorLikeOf[scala.collection.mutable.Builder[E, CtorResult], A] =
           CtorLikeOf.EitherStringOrValue(
             (builder: Expr[scala.collection.mutable.Builder[E, List[E]]]) =>
@@ -148,12 +136,8 @@ final class CatsCollectionAndMapProviders extends StandardMacroExtension { loade
           )
         override type CtorResult = List[E]
         implicit override val CtorResult: Type[CtorResult] = listEType
-        override def factory: Expr[scala.collection.Factory[E, CtorResult]] = Expr.quote {
-          new scala.collection.Factory[E, List[E]] {
-            override def newBuilder: scala.collection.mutable.Builder[E, List[E]] = List.newBuilder[E]
-            override def fromSpecific(it: IterableOnce[E]): List[E] = List.from(it)
-          }
-        }
+        override def factory: Expr[scala.collection.Factory[E, CtorResult]] =
+          Expr.quote(scala.collection.IterableFactory.toFactory[E, List](List))
         override def build: CtorLikeOf[scala.collection.mutable.Builder[E, CtorResult], A] =
           CtorLikeOf.EitherStringOrValue(
             (builder: Expr[scala.collection.mutable.Builder[E, List[E]]]) =>
@@ -182,12 +166,8 @@ final class CatsCollectionAndMapProviders extends StandardMacroExtension { loade
           )
         override type CtorResult = List[E]
         implicit override val CtorResult: Type[CtorResult] = listEType
-        override def factory: Expr[scala.collection.Factory[E, CtorResult]] = Expr.quote {
-          new scala.collection.Factory[E, List[E]] {
-            override def newBuilder: scala.collection.mutable.Builder[E, List[E]] = List.newBuilder[E]
-            override def fromSpecific(it: IterableOnce[E]): List[E] = List.from(it)
-          }
-        }
+        override def factory: Expr[scala.collection.Factory[E, CtorResult]] =
+          Expr.quote(scala.collection.IterableFactory.toFactory[E, List](List))
         override def build: CtorLikeOf[scala.collection.mutable.Builder[E, CtorResult], A] =
           CtorLikeOf.EitherStringOrValue(
             (builder: Expr[scala.collection.mutable.Builder[E, List[E]]]) =>
@@ -213,12 +193,8 @@ final class CatsCollectionAndMapProviders extends StandardMacroExtension { loade
           Expr.quote(Expr.splice(value).asInstanceOf[cats.data.Chain[E]].toList)
         override type CtorResult = List[E]
         implicit override val CtorResult: Type[CtorResult] = listEType
-        override def factory: Expr[scala.collection.Factory[E, CtorResult]] = Expr.quote {
-          new scala.collection.Factory[E, List[E]] {
-            override def newBuilder: scala.collection.mutable.Builder[E, List[E]] = List.newBuilder[E]
-            override def fromSpecific(it: IterableOnce[E]): List[E] = List.from(it)
-          }
-        }
+        override def factory: Expr[scala.collection.Factory[E, CtorResult]] =
+          Expr.quote(scala.collection.IterableFactory.toFactory[E, List](List))
         override def build: CtorLikeOf[scala.collection.mutable.Builder[E, CtorResult], A] =
           CtorLikeOf.PlainValue(
             (builder: Expr[scala.collection.mutable.Builder[E, List[E]]]) =>
@@ -256,13 +232,8 @@ final class CatsCollectionAndMapProviders extends StandardMacroExtension { loade
         })
         override type CtorResult = List[(K0, V0)]
         implicit override val CtorResult: Type[CtorResult] = listPairType
-        override def factory: Expr[scala.collection.Factory[(K0, V0), CtorResult]] = Expr.quote {
-          new scala.collection.Factory[(K0, V0), List[(K0, V0)]] {
-            override def newBuilder: scala.collection.mutable.Builder[(K0, V0), List[(K0, V0)]] =
-              List.newBuilder[(K0, V0)]
-            override def fromSpecific(it: IterableOnce[(K0, V0)]): List[(K0, V0)] = List.from(it)
-          }
-        }
+        override def factory: Expr[scala.collection.Factory[(K0, V0), CtorResult]] =
+          Expr.quote(scala.collection.IterableFactory.toFactory[(K0, V0), List](List))
         override def build: CtorLikeOf[scala.collection.mutable.Builder[(K0, V0), CtorResult], A] =
           CtorLikeOf.EitherStringOrValue(
             (builder: Expr[scala.collection.mutable.Builder[(K0, V0), List[(K0, V0)]]]) =>
@@ -313,12 +284,8 @@ final class CatsCollectionAndMapProviders extends StandardMacroExtension { loade
         })
         override type CtorResult = List[E0]
         implicit override val CtorResult: Type[CtorResult] = listElemType
-        override def factory: Expr[scala.collection.Factory[E0, CtorResult]] = Expr.quote {
-          new scala.collection.Factory[E0, List[E0]] {
-            override def newBuilder: scala.collection.mutable.Builder[E0, List[E0]] = List.newBuilder[E0]
-            override def fromSpecific(it: IterableOnce[E0]): List[E0] = List.from(it)
-          }
-        }
+        override def factory: Expr[scala.collection.Factory[E0, CtorResult]] =
+          Expr.quote(scala.collection.IterableFactory.toFactory[E0, List](List))
         override def build: CtorLikeOf[scala.collection.mutable.Builder[E0, CtorResult], A] =
           CtorLikeOf.EitherStringOrValue(
             (builder: Expr[scala.collection.mutable.Builder[E0, List[E0]]]) =>
