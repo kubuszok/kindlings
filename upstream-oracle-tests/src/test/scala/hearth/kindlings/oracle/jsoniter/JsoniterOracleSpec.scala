@@ -77,6 +77,7 @@ final class JsoniterOracleSpec extends MacroSuite {
     test("literal")(check(JoCases.upstreamDefaults.literal, JoSamples.literal)())
     test("numbers")(check(JoCases.upstreamDefaults.numbers, JoSamples.numbers)())
     test("dependent")(check(JoCases.upstreamDefaults.dependent, JoSamples.dependent)())
+    test("nestedOptionDefault")(check(JoCases.upstreamDefaults.nestedOptionDefault, JoSamples.nestedOptionDefault)())
   }
   group("upstreamDefaultsRecursive") {
     test("tree")(check(JoCases.upstreamDefaultsRecursive.tree, JoSamples.tree)())
@@ -209,6 +210,17 @@ final class JsoniterOracleSpec extends MacroSuite {
     test("mapIntString")(
       check(JoCases.kindlingsDefaults.mapIntString, JoSamples.mapIntString)(
         "decode {\"1\":\"v\",\"2\":\"v\",\"3\":\"v\",\"4\":\"v\",\"5\":\"v\",\"6\":\"v\",\"7\":\"v\",\"8\"...(10169 chars): kindlings=accepted HashMap(809 -> v, 629 -> v, 1024 -> v, 760 -> v, 101 -> v, 4...(10175 chars) upstream=rejected: too many map inserts, offset: 0x000027b7"
+      )
+    )
+    test("nestedOptionDefault")(
+      check(JoCases.kindlingsDefaults.nestedOptionDefault, JoSamples.nestedOptionDefault)(
+        "encode JONestedOptionDefault(Some(Some(1)),Some(2)): kindlings={\"oo\":{\"Some\":{\"value\":1}},\"o\":2} upstream={}",
+        "encode JONestedOptionDefault(None,None): kindlings={\"oo\":null,\"o\":null} upstream={}",
+        "encode JONestedOptionDefault(Some(None),Some(3)): kindlings={\"oo\":\"None\",\"o\":3} upstream={\"oo\":{\"type\":\"None\"},\"o\":3}",
+        "decode {\"oo\":{\"type\":\"None\"}}: kindlings=rejected: illegal discriminator, offset: 0x0000000d upstream=accepted JONestedOptionDefault(Some(None),Some(2))",
+        "decode {\"oo\":{\"type\":\"Some\",\"value\":5}}: kindlings=rejected: illegal discriminator, offset: 0x0000000d upstream=accepted JONestedOptionDefault(Some(Some(5)),Some(2))",
+        "decode {\"oo\":\"None\"}: kindlings=accepted JONestedOptionDefault(Some(None),Some(2)) upstream=rejected: expected '{', offset: 0x00000006",
+        "decode {\"oo\":{\"type\":\"None\"},\"o\":3}: kindlings=rejected: illegal discriminator, offset: 0x0000000d upstream=accepted JONestedOptionDefault(Some(None),Some(3))"
       )
     )
   }
@@ -387,6 +399,9 @@ final class JsoniterOracleSpec extends MacroSuite {
   }
   group("skipNestedOptionValues") {
     test("nestedOption")(check(JoCases.skipNestedOptionValues.nestedOption, JoSamples.nestedOption)())
+    test("nestedOptionDefault")(
+      check(JoCases.skipNestedOptionValues.nestedOptionDefault, JoSamples.nestedOptionDefault)()
+    )
   }
   group("inlineOneValueClasses") {
     test("user")(check(JoCases.inlineOneValueClasses.user, JoSamples.user)())
@@ -424,6 +439,9 @@ final class JsoniterOracleSpec extends MacroSuite {
     test("emptyable")(check(JoCases.noDefaultForNullOrEmpty.emptyable, JoSamples.emptyable)())
     test("nonEmpty")(check(JoCases.noDefaultForNullOrEmpty.nonEmpty, JoSamples.nonEmpty)())
     test("dependent")(check(JoCases.noDefaultForNullOrEmpty.dependent, JoSamples.dependent)())
+    test("nestedOptionDefault")(
+      check(JoCases.noDefaultForNullOrEmpty.nestedOptionDefault, JoSamples.nestedOptionDefault)()
+    )
   }
   group("noNullForCollections") {
     test("defaults")(check(JoCases.noNullForCollections.defaults, JoSamples.defaults)())
@@ -443,6 +461,7 @@ final class JsoniterOracleSpec extends MacroSuite {
   }
   group("nestedOptionsAsNone") {
     test("nestedOption")(check(JoCases.nestedOptionsAsNone.nestedOption, JoSamples.nestedOption)())
+    test("nestedOptionDefault")(check(JoCases.nestedOptionsAsNone.nestedOptionDefault, JoSamples.nestedOptionDefault)())
   }
   group("makeWithoutDiscriminator") {
     // Documented superset (jsoniter-derivation guide, "ADTs, enums and tuples"): without a discriminator a case object is
@@ -471,6 +490,7 @@ final class JsoniterOracleSpec extends MacroSuite {
     test("nestedOption")(check(JoCases.makeCirceLike.nestedOption, JoSamples.nestedOption)())
     test("numbers")(check(JoCases.makeCirceLike.numbers, JoSamples.numbers)())
     test("dependent")(check(JoCases.makeCirceLike.dependent, JoSamples.dependent)())
+    test("nestedOptionDefault")(check(JoCases.makeCirceLike.nestedOptionDefault, JoSamples.nestedOptionDefault)())
   }
   group("makeCirceLikeSnakeCased") {
     test("camel")(check(JoCases.makeCirceLikeSnakeCased.camel, JoSamples.camel)())

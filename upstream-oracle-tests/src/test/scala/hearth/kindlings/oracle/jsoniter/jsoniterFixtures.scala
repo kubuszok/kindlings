@@ -159,3 +159,7 @@ final case class JODependent(a: Int, l: List[Int] = Nil)(
 ) {
   override def toString: String = s"JODependent($a,$l)($o,$ll,$s)"
 }
+
+// An `Option[Option[_]]` with a default value: what `null` decodes to depends on `skipNestedOptionValues`,
+// `distinguishNullAndMissingNestedOptions` and `useDefaultForNullOrEmpty`.
+final case class JONestedOptionDefault(oo: Option[Option[Int]] = Some(Some(1)), o: Option[Int] = Some(2))

@@ -31,9 +31,7 @@ trait NestedDerivationRulesImpl {
     else if (nestedDerivationRoot.isEmpty) {
       nestedDerivationRoot = Some(Type[A].as_??)
       None
-    } else if (
-      (derivedType.toList ++ nestedDerivationRoot ++ derivedAdtCases).exists(isSameType[A](_))
-    ) None
+    } else if ((derivedType.toList ++ nestedDerivationRoot ++ derivedAdtCases).exists(isSameType[A](_))) None
     else if (!isNestedClass[A]) None
     else Some(CodecDerivationError.NestedDerivationDisabled(Type[A].prettyPrint))
 
@@ -57,7 +55,10 @@ trait NestedDerivationRulesImpl {
     else tpe.isClass && !tpe.isAbstract && !tpe.isPrimitive && !tpe.isJvmBuiltIn
   }
 
-  private def refuse[A: Type, B](derivedType: Option[??], evaluatedConfig: Option[JsoniterConfig]): MIO[Rule.Applicability[B]] =
+  private def refuse[A: Type, B](
+      derivedType: Option[??],
+      evaluatedConfig: Option[JsoniterConfig]
+  ): MIO[Rule.Applicability[B]] =
     nestedDerivationRefusal[A](derivedType, evaluatedConfig) match {
       case Some(error) => Log.error(error.message) >> MIO.fail(error)
       case None        => MIO.pure(Rule.yielded(s"${Type[A].prettyPrint} may be derived"))

@@ -76,6 +76,8 @@ object JoOptimized {
     KindlingsJsonValueCodec.derived[JONumbers](using JsoniterConfig.jsoniterScalaDefaults)
   lazy val upstreamDefaultsDependent: JsonValueCodec[JODependent] =
     KindlingsJsonValueCodec.derived[JODependent](using JsoniterConfig.jsoniterScalaDefaults)
+  lazy val upstreamDefaultsNestedOptionDefault: JsonValueCodec[JONestedOptionDefault] =
+    KindlingsJsonValueCodec.derived[JONestedOptionDefault](using JsoniterConfig.jsoniterScalaDefaults)
   // upstreamDefaultsRecursive
   lazy val upstreamDefaultsRecursiveTree: JsonValueCodec[JOTree] =
     KindlingsJsonValueCodec.derived[JOTree](using JsoniterConfig.jsoniterScalaDefaults)
@@ -100,6 +102,8 @@ object JoOptimized {
     KindlingsJsonValueCodec.derived[Set[Int]](using JsoniterConfig.default)
   lazy val kindlingsDefaultsMapIntString: JsonValueCodec[Map[Int, String]] =
     KindlingsJsonValueCodec.derived[Map[Int, String]](using JsoniterConfig.default)
+  lazy val kindlingsDefaultsNestedOptionDefault: JsonValueCodec[JONestedOptionDefault] =
+    KindlingsJsonValueCodec.derived[JONestedOptionDefault](using JsoniterConfig.default)
   // snakeCase
   lazy val snakeCaseCamel: JsonValueCodec[JOCamel] =
     KindlingsJsonValueCodec.derived[JOCamel](using JsoniterConfig.jsoniterScalaDefaults.withSnakeCaseFieldNames)
@@ -260,6 +264,10 @@ object JoOptimized {
     KindlingsJsonValueCodec.derived[JONestedOption](using
       JsoniterConfig.jsoniterScalaDefaults.withSkipNestedOptionValues
     )
+  lazy val skipNestedOptionValuesNestedOptionDefault: JsonValueCodec[JONestedOptionDefault] =
+    KindlingsJsonValueCodec.derived[JONestedOptionDefault](using
+      JsoniterConfig.jsoniterScalaDefaults.withSkipNestedOptionValues
+    )
   // inlineOneValueClasses
   lazy val inlineOneValueClassesUser: JsonValueCodec[JOUser] =
     KindlingsJsonValueCodec.derived[JOUser](using JsoniterConfig.jsoniterScalaDefaults.withInlineOneValueClasses)
@@ -329,6 +337,10 @@ object JoOptimized {
     KindlingsJsonValueCodec.derived[JODependent](using
       JsoniterConfig.jsoniterScalaDefaults.withUseDefaultForNullOrEmpty(false)
     )
+  lazy val noDefaultForNullOrEmptyNestedOptionDefault: JsonValueCodec[JONestedOptionDefault] =
+    KindlingsJsonValueCodec.derived[JONestedOptionDefault](using
+      JsoniterConfig.jsoniterScalaDefaults.withUseDefaultForNullOrEmpty(false)
+    )
   // noNullForCollections
   lazy val noNullForCollectionsDefaults: JsonValueCodec[JODefaults] = KindlingsJsonValueCodec.derived[JODefaults](using
     JsoniterConfig.jsoniterScalaDefaults.withAllowNullForCollections(false)
@@ -370,6 +382,10 @@ object JoOptimized {
     KindlingsJsonValueCodec.derived[JONestedOption](using
       JsoniterConfig.jsoniterScalaDefaults.withSkipNestedOptionValues.withDistinguishNullAndMissingNestedOptions(false)
     )
+  lazy val nestedOptionsAsNoneNestedOptionDefault: JsonValueCodec[JONestedOptionDefault] =
+    KindlingsJsonValueCodec.derived[JONestedOptionDefault](using
+      JsoniterConfig.jsoniterScalaDefaults.withSkipNestedOptionValues.withDistinguishNullAndMissingNestedOptions(false)
+    )
   // makeWithoutDiscriminator
   lazy val makeWithoutDiscriminatorShape: JsonValueCodec[JOShape] =
     KindlingsJsonValueCodec.derived[JOShape](using JsoniterConfig.makeWithoutDiscriminator)
@@ -397,6 +413,8 @@ object JoOptimized {
     KindlingsJsonValueCodec.derived[JONumbers](using JsoniterConfig.makeCirceLike)
   lazy val makeCirceLikeDependent: JsonValueCodec[JODependent] =
     KindlingsJsonValueCodec.derived[JODependent](using JsoniterConfig.makeCirceLike)
+  lazy val makeCirceLikeNestedOptionDefault: JsonValueCodec[JONestedOptionDefault] =
+    KindlingsJsonValueCodec.derived[JONestedOptionDefault](using JsoniterConfig.makeCirceLike)
   // makeCirceLikeSnakeCased
   lazy val makeCirceLikeSnakeCasedCamel: JsonValueCodec[JOCamel] =
     KindlingsJsonValueCodec.derived[JOCamel](using JsoniterConfig.makeCirceLikeSnakeCased)

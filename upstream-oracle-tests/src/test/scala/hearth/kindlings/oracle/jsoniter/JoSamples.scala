@@ -562,4 +562,18 @@ object JoSamples {
       """{"o":null,"a":5}"""
     )
   )
+
+  val nestedOptionDefault: JoSamples[JONestedOptionDefault] = JoSamples(
+    Seq(JONestedOptionDefault(), JONestedOptionDefault(None, None), JONestedOptionDefault(Some(None), Some(3))),
+    Seq(
+      """{}""",
+      """{"oo":null}""",
+      """{"oo":null,"o":null}""",
+      """{"oo":5}""",
+      """{"oo":{"type":"None"}}""",
+      """{"oo":{"type":"Some","value":5}}""",
+      """{"oo":"None"}""",
+      """{"o":null}"""
+    )
+  )
 }

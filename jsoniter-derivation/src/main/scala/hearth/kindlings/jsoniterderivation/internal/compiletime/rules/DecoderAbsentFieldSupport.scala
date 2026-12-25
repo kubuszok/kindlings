@@ -143,18 +143,9 @@ trait DecoderAbsentFieldSupport {
   @scala.annotation.nowarn("msg=is never used")
   protected def nullAsDefaultValue[Field: Type](param: Parameter): Option[Expr[Field]] = {
     val fallbacks = absentFieldFallbacks[Field](param)
-    // (as jsoniter-scala's Defaults2, Spec ~2530: `"oc":null` with `oc: Option[Char] = Some('X')` is the default)
-    // (not for `Option[Option[_]]`: with skipNestedOptionValues, null is `Some(None)`)
-    val isNestedOption = Type[Field] match {
-      case IsOption(isOption) =>
-        import isOption.Underlying as Inner
-        Inner match {
-          case IsOption(_) => true
-          case _           => false
-        }
-      case _ => false
-    }
-    if (fallbacks.isNullable || isNestedOption || !(Type[Field] <:< Type.of[AnyRef])) None else fallbacks.default
+    // (as jsoniter-scala's Defaults2, Spec ~2530: `"oc":null` with `oc: Option[Char] = Some('X')` is the default; for
+    // `Option[Option[_]]` see `nullAsDefaultCondition`)
+    if (fallbacks.isNullable || !(Type[Field] <:< Type.of[AnyRef])) None else fallbacks.default
   }
 
   /** Wraps a field decoder with [[nullAsDefaultValue]], if it applies. */
@@ -219,7 +210,17 @@ trait DecoderAbsentFieldSupport {
       evaluatedConfig: Option[JsoniterConfig]
   ): DefaultCondition = {
     implicit val BooleanT: Type[Boolean] = CTypes.Boolean
-    if (isOptionField[Field])
+    if (isNestedOptionField[Field])
+      // `skipNestedOptionValues` with `distinguishNullAndMissingNestedOptions` reads `null` as `Some(None)` instead
+      DefaultCondition(evaluatedConfig, config)(
+        c => c.useDefaultForNullOrEmpty && !(c.skipNestedOptionValues && c.distinguishNullAndMissingNestedOptions),
+        c =>
+          Expr.quote {
+            val cfg = Expr.splice(c)
+            cfg.useDefaultForNullOrEmpty && !(cfg.skipNestedOptionValues && cfg.distinguishNullAndMissingNestedOptions)
+          }
+      )
+    else if (isOptionField[Field])
       DefaultCondition(evaluatedConfig, config)(
         _.useDefaultForNullOrEmpty,
         c => Expr.quote(Expr.splice(c).useDefaultForNullOrEmpty)
@@ -243,6 +244,17 @@ trait DecoderAbsentFieldSupport {
   private def isOptionField[Field: Type]: Boolean = Type[Field] match {
     case IsOption(_) => true
     case _           => false
+  }
+
+  @scala.annotation.nowarn("msg=is never used")
+  private def isNestedOptionField[Field: Type]: Boolean = Type[Field] match {
+    case IsOption(isOption) =>
+      import isOption.Underlying as Inner
+      Inner match {
+        case IsOption(_) => true
+        case _           => false
+      }
+    case _ => false
   }
 
   /** Whether the field's type is a collection or a map (decoded as a JSON array/object), not a `String`. */

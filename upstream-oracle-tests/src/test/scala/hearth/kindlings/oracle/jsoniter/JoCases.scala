@@ -145,6 +145,11 @@ object JoCases {
       JoRuntime.upstreamDefaults.dependent,
       JoUpstream.upstreamDefaults.dependent
     )
+    def nestedOptionDefault: JoCodecs[JONestedOptionDefault] = JoCodecs(
+      JoOptimized.upstreamDefaultsNestedOptionDefault,
+      JoRuntime.upstreamDefaults.nestedOptionDefault,
+      JoUpstream.upstreamDefaults.nestedOptionDefault
+    )
   }
   object upstreamDefaultsRecursive {
     def tree: JoCodecs[JOTree] = JoCodecs(
@@ -203,6 +208,11 @@ object JoCases {
       JoOptimized.kindlingsDefaultsMapIntString,
       JoRuntime.kindlingsDefaults.mapIntString,
       JoUpstream.kindlingsDefaults.mapIntString
+    )
+    def nestedOptionDefault: JoCodecs[JONestedOptionDefault] = JoCodecs(
+      JoOptimized.kindlingsDefaultsNestedOptionDefault,
+      JoRuntime.kindlingsDefaults.nestedOptionDefault,
+      JoUpstream.kindlingsDefaults.nestedOptionDefault
     )
   }
   object snakeCase {
@@ -443,6 +453,11 @@ object JoCases {
       JoRuntime.skipNestedOptionValues.nestedOption,
       JoUpstream.skipNestedOptionValues.nestedOption
     )
+    def nestedOptionDefault: JoCodecs[JONestedOptionDefault] = JoCodecs(
+      JoOptimized.skipNestedOptionValuesNestedOptionDefault,
+      JoRuntime.skipNestedOptionValues.nestedOptionDefault,
+      JoUpstream.skipNestedOptionValues.nestedOptionDefault
+    )
   }
   object inlineOneValueClasses {
     def user: JoCodecs[JOUser] = JoCodecs(
@@ -544,6 +559,11 @@ object JoCases {
       JoRuntime.noDefaultForNullOrEmpty.dependent,
       JoUpstream.noDefaultForNullOrEmpty.dependent
     )
+    def nestedOptionDefault: JoCodecs[JONestedOptionDefault] = JoCodecs(
+      JoOptimized.noDefaultForNullOrEmptyNestedOptionDefault,
+      JoRuntime.noDefaultForNullOrEmpty.nestedOptionDefault,
+      JoUpstream.noDefaultForNullOrEmpty.nestedOptionDefault
+    )
   }
   object noNullForCollections {
     def defaults: JoCodecs[JODefaults] = JoCodecs(
@@ -607,6 +627,11 @@ object JoCases {
       JoRuntime.nestedOptionsAsNone.nestedOption,
       JoUpstream.nestedOptionsAsNone.nestedOption
     )
+    def nestedOptionDefault: JoCodecs[JONestedOptionDefault] = JoCodecs(
+      JoOptimized.nestedOptionsAsNoneNestedOptionDefault,
+      JoRuntime.nestedOptionsAsNone.nestedOptionDefault,
+      JoUpstream.nestedOptionsAsNone.nestedOptionDefault
+    )
   }
   object makeWithoutDiscriminator {
     def shape: JoCodecs[JOShape] = JoCodecs(
@@ -659,6 +684,11 @@ object JoCases {
       JoOptimized.makeCirceLikeDependent,
       JoRuntime.makeCirceLike.dependent,
       JoUpstream.makeCirceLike.dependent
+    )
+    def nestedOptionDefault: JoCodecs[JONestedOptionDefault] = JoCodecs(
+      JoOptimized.makeCirceLikeNestedOptionDefault,
+      JoRuntime.makeCirceLike.nestedOptionDefault,
+      JoUpstream.makeCirceLike.nestedOptionDefault
     )
   }
   object makeCirceLikeSnakeCased {

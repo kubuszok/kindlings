@@ -280,7 +280,7 @@ An explicit `null` is not the same as an absent field. As in jsoniter-scala:
 |-------|-------------|
 | `Option[A]` | `None` (`Some(None)` for `Option[Option[A]]` with `withSkipNestedOptionValues`, unless `withDistinguishNullAndMissingNestedOptions(false)`) |
 | collection or map (no default) | an empty one (also with `withRequireCollectionFields`); rejected with `withAllowNullForCollections(false)` |
-| reference type with a default value (`String`, `BigInt`, collection, case class, `Option` other than `Option[Option[_]]`, ...) | the default value (for `Option` and collection fields not with `withUseDefaultForNullOrEmpty(false)`: then `None` / an empty collection; collections are rejected with `withAllowNullForCollections(false)`) |
+| reference type with a default value (`String`, `BigInt`, collection, case class, `Option`, ...) | the default value (for `Option` and collection fields not with `withUseDefaultForNullOrEmpty(false)`: then `None` / an empty collection; collections are rejected with `withAllowNullForCollections(false)`; for `Option[Option[A]]` not with `withSkipNestedOptionValues` unless `withDistinguishNullAndMissingNestedOptions(false)`: then `Some(None)`) |
 | Scala 3 nullable type `T \| Null` | `null` (also when absent: such fields are never required) |
 | primitive or value class (`Int`, ...), or reference type without a default | fails with `JsonReaderException` |
 

@@ -122,6 +122,8 @@ object JoRuntime {
     lazy val literal: JsonValueCodec[JOLiteral] = KindlingsJsonValueCodec.derived[JOLiteral]
     lazy val numbers: JsonValueCodec[JONumbers] = KindlingsJsonValueCodec.derived[JONumbers]
     lazy val dependent: JsonValueCodec[JODependent] = KindlingsJsonValueCodec.derived[JODependent]
+    lazy val nestedOptionDefault: JsonValueCodec[JONestedOptionDefault] =
+      KindlingsJsonValueCodec.derived[JONestedOptionDefault]
   }
   object upstreamDefaultsRecursive {
     implicit def config: JsoniterConfig = JoRuntimeConfigs.upstreamDefaultsRecursive
@@ -139,6 +141,8 @@ object JoRuntime {
     lazy val colour: JsonValueCodec[JOColour] = KindlingsJsonValueCodec.derived[JOColour]
     lazy val setInt: JsonValueCodec[Set[Int]] = KindlingsJsonValueCodec.derived[Set[Int]]
     lazy val mapIntString: JsonValueCodec[Map[Int, String]] = KindlingsJsonValueCodec.derived[Map[Int, String]]
+    lazy val nestedOptionDefault: JsonValueCodec[JONestedOptionDefault] =
+      KindlingsJsonValueCodec.derived[JONestedOptionDefault]
   }
   object snakeCase {
     implicit def config: JsoniterConfig = JoRuntimeConfigs.snakeCase
@@ -280,6 +284,8 @@ object JoRuntime {
   object skipNestedOptionValues {
     implicit def config: JsoniterConfig = JoRuntimeConfigs.skipNestedOptionValues
     lazy val nestedOption: JsonValueCodec[JONestedOption] = KindlingsJsonValueCodec.derived[JONestedOption]
+    lazy val nestedOptionDefault: JsonValueCodec[JONestedOptionDefault] =
+      KindlingsJsonValueCodec.derived[JONestedOptionDefault]
   }
   object inlineOneValueClasses {
     implicit def config: JsoniterConfig = JoRuntimeConfigs.inlineOneValueClasses
@@ -326,6 +332,8 @@ object JoRuntime {
     lazy val emptyable: JsonValueCodec[JOEmptyable] = KindlingsJsonValueCodec.derived[JOEmptyable]
     lazy val nonEmpty: JsonValueCodec[JONonEmpty] = KindlingsJsonValueCodec.derived[JONonEmpty]
     lazy val dependent: JsonValueCodec[JODependent] = KindlingsJsonValueCodec.derived[JODependent]
+    lazy val nestedOptionDefault: JsonValueCodec[JONestedOptionDefault] =
+      KindlingsJsonValueCodec.derived[JONestedOptionDefault]
   }
   object noNullForCollections {
     implicit def config: JsoniterConfig = JoRuntimeConfigs.noNullForCollections
@@ -349,6 +357,8 @@ object JoRuntime {
   object nestedOptionsAsNone {
     implicit def config: JsoniterConfig = JoRuntimeConfigs.nestedOptionsAsNone
     lazy val nestedOption: JsonValueCodec[JONestedOption] = KindlingsJsonValueCodec.derived[JONestedOption]
+    lazy val nestedOptionDefault: JsonValueCodec[JONestedOptionDefault] =
+      KindlingsJsonValueCodec.derived[JONestedOptionDefault]
   }
   object makeWithoutDiscriminator {
     implicit def config: JsoniterConfig = JoRuntimeConfigs.makeWithoutDiscriminator
@@ -375,6 +385,8 @@ object JoRuntime {
     lazy val nestedOption: JsonValueCodec[JONestedOption] = KindlingsJsonValueCodec.derived[JONestedOption]
     lazy val numbers: JsonValueCodec[JONumbers] = KindlingsJsonValueCodec.derived[JONumbers]
     lazy val dependent: JsonValueCodec[JODependent] = KindlingsJsonValueCodec.derived[JODependent]
+    lazy val nestedOptionDefault: JsonValueCodec[JONestedOptionDefault] =
+      KindlingsJsonValueCodec.derived[JONestedOptionDefault]
   }
   object makeCirceLikeSnakeCased {
     implicit def config: JsoniterConfig = JoRuntimeConfigs.makeCirceLikeSnakeCased

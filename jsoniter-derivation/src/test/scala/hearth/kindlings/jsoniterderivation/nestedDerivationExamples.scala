@@ -10,7 +10,12 @@ object NestedInner {
 
 final case class NestedNoCodec(y: Int)
 
-final case class NestedOuter(inner: NestedInner, maybe: Option[NestedInner], all: List[NestedInner], pair: (Int, String))
+final case class NestedOuter(
+    inner: NestedInner,
+    maybe: Option[NestedInner],
+    all: List[NestedInner],
+    pair: (Int, String)
+)
 
 final case class NestedWithoutCodec(value: NestedNoCodec)
 
@@ -26,7 +31,10 @@ object NestedCodecLeaf {
   implicit val codec: com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec[NestedCodecLeaf] =
     new com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec[NestedCodecLeaf] {
       def nullValue: NestedCodecLeaf = null
-      def decodeValue(in: com.github.plokhotnyuk.jsoniter_scala.core.JsonReader, default: NestedCodecLeaf): NestedCodecLeaf =
+      def decodeValue(
+          in: com.github.plokhotnyuk.jsoniter_scala.core.JsonReader,
+          default: NestedCodecLeaf
+      ): NestedCodecLeaf =
         in.decodeError("the leaf's own codec")
       def encodeValue(x: NestedCodecLeaf, out: com.github.plokhotnyuk.jsoniter_scala.core.JsonWriter): Unit =
         out.writeVal("the leaf's own codec")
