@@ -111,7 +111,7 @@ with a newer reader schema that adds fields with Scala defaults (`missing requir
 | Documentation (`@AvroDoc` / `@avroDoc`) | Yes (a value class's doc documents the fields of that type: v4) | Yes (same) | Parity |
 | Namespace (`@AvroNamespace` / `@avroNamespace`) | Yes; on a field: every named type below the field | Same | Parity |
 | Custom properties (`@AvroProp` / `@avroProp`) | Yes (String values; avro4s 5 also `JsonNode`) | Yes (stackable, String values) | Parity |
-| Aliases (`@AvroAlias` / `@avroAlias`) | Yes | Yes (stackable) | Parity |
+| Aliases (`@AvroAlias` / `@avroAlias`) | Yes; stacked aliases in declaration order with avro4s 4 (Scala 2), reversed with avro4s 5 (Scala 3) | Yes (stackable), in declaration order on both Scala versions | Documented (only the order in the schema JSON differs: Avro resolves aliases as a set, and the Parsing Canonical Form used for fingerprints leaves them out) |
 | Fixed size (`@AvroFixed` / `@avroFixed`) | Fields of bytes or a `String` (padded with zeros); value classes (v4) | Same | Parity |
 | Error type (`@AvroError` / `@avroError`) | v5 only (no v4 equivalent), on a type or a field | Yes (both Scala 2+3), on a type or a field | Improvement (we add it on Scala 2) |
 | Computed, encode-only field (`@avroField` on a `def`/`val` of the class body) | No (vulcan's `field(name, f)` in a hand-written codec) | Yes: added to the schema after the constructor's fields, written by the encoder, ignored by the decoder | Improvement |

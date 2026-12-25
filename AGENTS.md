@@ -109,7 +109,8 @@ The most load-bearing entries to keep in mind for any macro work:
 - **Entry-point glue that only forwards: `@hearth.MacroAdapters`** — an entry point whose body is
   `MacroAdapters.forward[Bundle]("sharedMethod")` gets the Scala 2 macro implementation / the Scala 3 `${ ... }` glue
   generated (fast-show-pretty, diff, circe, pureconfig, sconfig, tapir-schema, cats-tagless, optics evidences with
-  `whitebox = true`). The module needs `.settings(hearthMacroAnnotations *)` (`-Ymacro-annotations` on Scala 2). Keep a
+  `whitebox = true`). The module needs `.settings(hearthMacroAnnotations *)` (`-Ymacro-annotations` on Scala 2); the holder's file needs
+  no `import scala.language.experimental.macros`. Keep a
   hand-written adapter for implicit-class/extension receivers (`c.prefix`), varargs, entry points whose type parameters
   differ from the shared method's, and bundles that add logic around the shared method (jsoniter/ubjson
   `withConfigBound`, avro's nested-derivation guard).

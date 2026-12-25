@@ -3,8 +3,6 @@ package hearth.kindlings.fastshowpretty
 import hearth.MacroAdapters
 import internal.compiletime.FastShowPrettyMacros
 
-import scala.language.experimental.macros
-
 @MacroAdapters
 private[fastshowpretty] trait FastShowPrettyCompanionCompat { this: FastShowPretty.type =>
 

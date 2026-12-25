@@ -268,7 +268,19 @@ final class AvroUpstreamTestsOracleSpec extends AvroOracleSuite {
   private val uuid1 = UUID.fromString("86da265c-95bd-443c-8860-9381efca059d")
 
   group("avro4s tests: annotations") {
-    cmp("AvroAliasSchemaTest", K.aliases, U.aliases, AuAliases("a", 1L, 2))()
+    // Kindlings lists stacked aliases in declaration order on both Scala versions; avro4s 5 reads the Scala 3
+    // compiler's annotation list, which is in reverse. Avro resolves aliases as a set, so only the schema text differs.
+    cmp("AvroAliasSchemaTest", K.aliases, U.aliases, AuAliases("a", 1L, 2))(
+      byVersion(
+        avro4s4 = Nil,
+        avro4s5 = List(
+          "schema $[fields][1][aliases][0]: kindlings=kate upstream=bush",
+          "schema $[fields][1][aliases][1]: kindlings=bush upstream=kate",
+          "schema $[aliases][0]: kindlings=queen upstream=ledzep",
+          "schema $[aliases][1]: kindlings=ledzep upstream=queen"
+        )
+      )*
+    )
     cmp("AvroDocSchemaTest: class, fields, nested", K.docs, U.docs, AuDocs(AuDocNested("f"), 1L))()
     cmp("AvroDocSchemaTest: doc on a nested record", K.docMessage, U.docMessage, AuDocMessage(AuDocRecord1("f")))()
     cmpWith[AuFixedString](

@@ -1,6 +1,7 @@
 # Hearth bug: on Scala 3, `semiEval` turns a `PartialFunction` literal into a plain function
 
-**Status:** OPEN. Found on 2026-12-25 with Hearth `0.4.7-85-g8665ff29-SNAPSHOT` (Scala 3.8.4). A regression: with
+**Status:** FIXED in Hearth `0.4.7-107-g11136d79-SNAPSHOT` (5de85bfd, kubuszok/hearth#588: a `PartialFunction` literal
+evaluates to a `PartialFunction` defined only where a case matches); the oracle tests compile and pass. Found on 2026-12-25 with Hearth `0.4.7-85-g8665ff29-SNAPSHOT` (Scala 3.8.4). A regression: with
 `0.4.7-41-gf5ae3e2a-SNAPSHOT` the same `semiEval` was refused ("Cannot semi-evaluate a lambda whose body uses a
 match"), so Kindlings used the config at runtime.
 
@@ -26,5 +27,4 @@ Macro derivation failed with the following errors:
 
 ## Workaround
 
-None in Kindlings: the failing oracle tests stay as they are until Hearth evaluates the literal as a `PartialFunction`
-(or refuses it again).
+None was needed: the failing tests stayed as they were until the fix.

@@ -17,7 +17,10 @@ final class KindProjectorAlgebraSpec extends MacroSuite {
   }
 
   test("a kind-projector lambda as the explicit type argument (AlgWithExtraTP[*[_], String])") {
+    // scalafmt's Scala 3 syntax rewrite turns `*[_]` into `*[?]`, which kind-projector does not read as a type lambda.
+    // format: off
     val functorK = KindlingsFunctorK.derived[AlgWithExtraTP[*[_], String]]
+    // format: on
     val tryAlg = new AlgWithExtraTP[Try, String] { def a(i: Int) = Try(i.toString) }
     functorK.mapK(tryAlg)(fk).a(12) ==> Some("12")
   }

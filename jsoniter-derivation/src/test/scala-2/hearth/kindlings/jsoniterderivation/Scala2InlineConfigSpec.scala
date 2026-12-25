@@ -29,8 +29,13 @@ final class Scala2InlineConfigSpec extends MacroSuite {
   }
 
   test("a partial-function literal inside the config of KindlingsJsonCodec, inline and key codecs") {
-    val codec = KindlingsJsonCodec.derived[ParityAAA](JsoniterConfig.default.withFieldNameMapper { case "a" => "x" })
-    writeToString(ParityAAA(1))(codec) ==> """{"x":1}"""
+    val codec = KindlingsJsonCodec.derived[CardinalDirection](
+      JsoniterConfig.default.withEnumAsStrings.withAdtLeafClassNameMapper {
+        case "hearth.kindlings.jsoniterderivation.North" => "N"
+        case s                                           => JsoniterConfig.simpleClassName(s)
+      }
+    )
+    writeToString[CardinalDirection](North)(codec) ==> "\"N\""
     val _ = KindlingsJsonCodec.deriveKeyCodec[Int](JsoniterConfig.default.withFieldNameMapper { case "a" => "x" })
     KindlingsJsonValueCodec.writeToString(ParityAAA(2))(JsoniterConfig.default.withFieldNameMapper { case "a" =>
       "y"

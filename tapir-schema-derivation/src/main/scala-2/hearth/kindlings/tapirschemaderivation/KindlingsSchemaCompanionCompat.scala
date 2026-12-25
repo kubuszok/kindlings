@@ -3,8 +3,6 @@ package hearth.kindlings.tapirschemaderivation
 import hearth.MacroAdapters
 import internal.compiletime.SchemaMacros
 
-import scala.language.experimental.macros
-
 @MacroAdapters
 private[tapirschemaderivation] trait KindlingsSchemaCompanionCompat { this: KindlingsSchema.type =>
 

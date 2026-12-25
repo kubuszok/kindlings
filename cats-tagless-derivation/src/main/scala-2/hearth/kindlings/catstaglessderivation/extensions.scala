@@ -10,8 +10,6 @@ import internal.compiletime.{
   SemigroupalKMacros
 }
 
-import scala.language.experimental.macros
-
 @MacroAdapters
 object KindlingsInvariantK {
   def derived[Alg[_[_]]]: cats.tagless.InvariantK[Alg] = MacroAdapters.forward[InvariantKMacros]("deriveInvariantK")

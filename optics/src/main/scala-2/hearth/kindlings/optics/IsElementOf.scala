@@ -3,8 +3,6 @@ package hearth.kindlings.optics
 import hearth.MacroAdapters
 import internal.compiletime.ModifyMacros
 
-import scala.language.experimental.macros
-
 /** Compile-time evidence that `_.xs.each` type-checks, with the type member `Elem` set to the traversed element type.
   *
   * It is **materialized by a whitebox macro** that consults Hearth's `IsCollection`/`IsMap`/`IsOption` SPI: `.each`

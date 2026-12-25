@@ -3,8 +3,6 @@ package hearth.kindlings.optics
 import hearth.MacroAdapters
 import internal.compiletime.ModifyMacros
 
-import scala.language.experimental.macros
-
 // The indexed (`.at`/`.index`/`.atOrElse`) and `.eachLeft`/`.eachRight` marker evidences. Each is materialized by a
 // WHITEBOX macro (`val c: whitebox.Context` on the bundle) that consults Hearth's std SPI and computes the type
 // member(s), so the step type-checks ONLY on a real provider-backed container, with the precise types taken from it.

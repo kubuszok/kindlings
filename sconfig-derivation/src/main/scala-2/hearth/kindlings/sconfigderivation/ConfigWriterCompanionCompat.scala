@@ -3,8 +3,6 @@ package hearth.kindlings.sconfigderivation
 import hearth.MacroAdapters
 import internal.compiletime.WriterMacros
 
-import scala.language.experimental.macros
-
 @MacroAdapters
 private[sconfigderivation] trait ConfigWriterCompanionCompat { this: ConfigWriter.type =>
 

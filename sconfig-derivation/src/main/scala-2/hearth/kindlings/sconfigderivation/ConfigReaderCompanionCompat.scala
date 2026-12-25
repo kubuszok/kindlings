@@ -3,8 +3,6 @@ package hearth.kindlings.sconfigderivation
 import hearth.MacroAdapters
 import internal.compiletime.ReaderMacros
 
-import scala.language.experimental.macros
-
 @MacroAdapters
 private[sconfigderivation] trait ConfigReaderCompanionCompat { this: ConfigReader.type =>
 

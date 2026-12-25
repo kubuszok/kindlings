@@ -201,7 +201,7 @@ named and given in any order (`@avroScalePrecision(scale = 2, precision = 10)`).
 | `@avroDoc("text")` on a value class | Type | Documents the fields of that type (a value class has no schema of its own), unless the field has its own `@avroDoc` |
 | `@avroNamespace("ns")` | Type, Field | Set the Avro namespace for a specific type. On a sealed trait it also applies to the subtypes that have no `@avroNamespace` of their own. On a field, it moves **every** named type (record, enum, fixed) below the field to that namespace — through unions, options, collections, maps and nested records — taking precedence over the types' own annotations, as avro4s does |
 | `@avroProp("key", "value")` | Type, Field | Add custom Avro properties (stackable). The value is always a String, as in avro4s 4. On a value class it goes on a copy of the wrapped type's schema (e.g. `"adjust-to-utc"` on an `Instant`'s `long`); a value class wrapping a record, an enum, a fixed or a union is an error, because that schema is shared |
-| `@avroAlias("alias")` | Type, Field | Add schema aliases for evolution (stackable) |
+| `@avroAlias("alias")` | Type, Field | Add schema aliases for evolution (stackable; listed in declaration order) |
 
 ### Schema control
 

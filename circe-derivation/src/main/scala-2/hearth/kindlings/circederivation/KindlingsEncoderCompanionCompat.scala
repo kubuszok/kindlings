@@ -3,8 +3,6 @@ package hearth.kindlings.circederivation
 import hearth.MacroAdapters
 import internal.compiletime.EncoderMacros
 import io.circe.{Encoder, Json}
-import scala.language.experimental.macros
-
 @MacroAdapters
 private[circederivation] trait KindlingsEncoderCompanionCompat { this: KindlingsEncoder.type =>
 
