@@ -1,5 +1,7 @@
 package hearth.kindlings.jsoniterderivation
 
+import scala.annotation.nowarn
+
 /** Codecs derived with an explicit, compile-time-evaluable config, so they use the OPTIMIZED codegen
   * (`DecoderCtx.evaluatedConfig` is defined). Their runtime-config counterparts use the `@volatile var`s in
   * `ParityRuntimeConfigs` / `AbsentFieldsRuntimeConfigs`. Kept in sync with the Scala 2.13 version of this file: the
@@ -189,6 +191,7 @@ object OptimizedCodecs {
     KindlingsJsonValueCodec.derived[List[ParityTaggedId]](using JsoniterConfig.default.withInlineOneValueClasses)
   val emptyCollAsDefault: KindlingsJsonValueCodec[EmptyCollDefaults] =
     KindlingsJsonValueCodec.derived[EmptyCollDefaults](using JsoniterConfig.default)
+  @nowarn("cat=deprecation")
   val emptyCollAsEmpty: KindlingsJsonValueCodec[EmptyCollDefaults] =
     KindlingsJsonValueCodec.derived[EmptyCollDefaults](using JsoniterConfig.default.withEmptyCollectionsAsEmpty)
   val circeLikePreset: KindlingsJsonValueCodec[List[ParityAdt]] =

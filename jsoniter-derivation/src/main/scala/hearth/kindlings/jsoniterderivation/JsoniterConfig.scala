@@ -144,7 +144,15 @@ final case class JsoniterConfig(
     * collection/map, not as the default (a Kindlings superset of jsoniter-scala). Recommended with Kindlings'
     * write-everything defaults (`transientDefault`/`transientEmpty` off), under which a value with an empty collection
     * is written as `[]` and would otherwise be read back as the field's default.
+    *
+    * Deprecated in favour of jsoniter-scala's own option, `withUseDefaultForNullOrEmpty(false)`, which also decodes
+    * `[]`/`{}` as an empty collection/map. Unlike this method it also decodes JSON `null` of `Option` and collection
+    * fields as `None`/empty instead of the default.
     */
+  @deprecated(
+    "Use withUseDefaultForNullOrEmpty(false), jsoniter-scala's own option (it also decodes null as None/empty instead of the default)",
+    "0.4.3"
+  )
   def withEmptyCollectionsAsEmpty: JsoniterConfig = copy(emptyCollectionsAsDefault = false)
 
   // The options added in jsoniter-scala 2.43-2.45 are not constructor parameters: adding one would change the binary

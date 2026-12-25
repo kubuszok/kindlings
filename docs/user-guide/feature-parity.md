@@ -653,7 +653,7 @@ collections, defaults and ADTs like circe).
 | `bitSetValueLimit` (DoS protection) | Yes | Yes | Parity |
 | `skipNestedOptionValues` | Yes (without it, inner `Option`s are the ADT `Option`: `{"type":"Some","value":...}`) | Yes (same) | Parity |
 | `alwaysEmitDiscriminator` | Yes | Yes (`withAlwaysEmitDiscriminator`) | Parity |
-| `useDefaultForNullOrEmpty` | Yes (default `true`) | Yes (`withUseDefaultForNullOrEmpty`; covers the Kindlings-only `withEmptyCollectionsAsEmpty`) | Parity |
+| `useDefaultForNullOrEmpty` | Yes (default `true`) | Yes (`withUseDefaultForNullOrEmpty`; replaces the Kindlings-only `withEmptyCollectionsAsEmpty`, deprecated since 0.4.3) | Parity |
 | `allowNullForCollections` | Yes (default `true`) | Yes (`withAllowNullForCollections`) | Parity |
 | `allowStringifiedNumbers` | Yes | Yes (`withAllowStringifiedNumbers`) | Parity |
 | `allowDecimalNotationForIntegers` | Yes | Yes (`withAllowDecimalNotationForIntegers`) | Parity |
@@ -1401,7 +1401,7 @@ arrays (`prefixItems`) and `Option[Option[A]]` as an ADT — see the Tapir Schem
 | `javaEnumValueNameMapper` | `identity` | Transform Java enum constant names |
 | `bigIntDigitsLimit` | `308` | Maximum digits for decoded `BigInt` (DoS protection) |
 | `requireDiscriminatorFirst` | `true` | When `false`, the discriminator field may appear anywhere in the object |
-| `emptyCollectionsAsDefault` | `true` | An empty array/object for a collection/map field with a default decodes as that default (`withEmptyCollectionsAsEmpty` sets `false`) |
+| `emptyCollectionsAsDefault` | `true` | An empty array/object for a collection/map field with a default decodes as that default (the deprecated `withEmptyCollectionsAsEmpty` sets `false`) |
 
 ### Annotations
 

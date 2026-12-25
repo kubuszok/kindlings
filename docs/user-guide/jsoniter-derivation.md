@@ -175,7 +175,7 @@ implicit val config: JsoniterConfig = JsoniterConfig.default
 | `withSkipNestedOptionValues` | For `Option[Option[A]]`: `null` decodes as `Some(None)` (and `Some(None)` is written as `null`), so with `withTransientNone` an absent field (`None`) and `null` (`Some(None)`) round-trip. Without it, as in jsoniter-scala, an `Option` nested in an `Option` is encoded as the ADT `Option` (see below) |
 | `withAlwaysEmitDiscriminator` | Codecs of ADT leaf classes / case objects (e.g. `derived[Leaf]`) also write the discriminator configured with `withDiscriminator`; their decoders accept it but do not require it |
 | `withInlineOneValueClasses` | Inline classes with one (non-transient) field to their wrapped value, also as map keys; transient parameters get their defaults (also with a config only known at runtime, where one-value-class map keys are always inlined) |
-| `withEmptyCollectionsAsEmpty` | An explicit empty array/object (`[]`/`{}`) for a collection/map field with a default value decodes as an empty collection/map instead of the default (see [Missing fields](#missing-fields)). Kindlings-only; `withEmptyCollectionsAsDefault(true)` restores jsoniter-scala's behaviour, the default. `withUseDefaultForNullOrEmpty(false)` does the same and more (also for `null` of `Option` and collection fields) |
+| `withEmptyCollectionsAsEmpty` | **Deprecated since 0.4.3**, use `withUseDefaultForNullOrEmpty(false)`. An explicit empty array/object (`[]`/`{}`) for a collection/map field with a default value decodes as an empty collection/map instead of the default (see [Missing fields](#missing-fields)). Kindlings-only; `withEmptyCollectionsAsDefault(true)` restores jsoniter-scala's behaviour, the default. `withUseDefaultForNullOrEmpty(false)` does the same and more (also for `null` of `Option` and collection fields) |
 | `withUseDefaultForNullOrEmpty(false)` | jsoniter-scala's `useDefaultForNullOrEmpty` (default `true`): when `false`, the default value of an `Option` or collection/map field is used only when the field is missing - a JSON `null` is `None` / an empty collection and `[]`/`{}` an empty collection (see [Missing fields](#missing-fields)) |
 | `withAllowNullForCollections(false)` | jsoniter-scala's `allowNullForCollections` (default `true`): when `false`, a JSON `null` of a collection, map, array or bit set is rejected (`expected '['` / `expected '{'`), also for a field with a default value |
 | `withAllowStringifiedNumbers` | jsoniter-scala's `allowStringifiedNumbers`: numbers (also boxed, `BigInt`, `BigDecimal`, numeric literal types and bit set values) are read from JSON numbers and from JSON strings (`1` and `"1"`); writing does not change |
@@ -291,7 +291,7 @@ collection and map codecs and an error for case classes.
 
 A field with a default value is decoded as jsoniter-scala does, with that default as the `default` argument of its
 decoder: an empty JSON array/object (`[]`/`{}`) for a collection or map field with a default value is that default
-(`"l":[]` decodes `l: List[Int] = List(0)` as `List(0)`; see below for `withEmptyCollectionsAsEmpty`), and a
+(`"l":[]` decodes `l: List[Int] = List(0)` as `List(0)`; see below for `withUseDefaultForNullOrEmpty(false)`), and a
 user-provided `JsonValueCodec` of a field receives the field's default value (its `nullValue` for a field without one) as
 `default` and decides itself what a JSON `null` is (with `withUseDefaultForNullOrEmpty(false)` an `Option` or collection
 field's codec gets its `nullValue`). Defaults are not passed with `withRequireDefaultFields` (as in jsoniter-scala: then
@@ -310,7 +310,7 @@ default expressions free of side effects. With a runtime config, a default is ev
 | Collection or map field with a non-empty default value | `[]` / `{}` | JSON `null` | absent |
 |--------------------------------------------------------|-------------|-------------|--------|
 | default config (as jsoniter-scala) | the default value | the default value | the default value |
-| `withEmptyCollectionsAsEmpty` | an empty collection/map | the default value | the default value |
+| `withEmptyCollectionsAsEmpty` (deprecated) | an empty collection/map | the default value | the default value |
 | `withUseDefaultForNullOrEmpty(false)` | an empty collection/map | an empty collection/map | the default value |
 | `withAllowNullForCollections(false)` | the default value | rejected (`expected '['`) | the default value |
 | both of the above (as `makeCirceLike`) | an empty collection/map | rejected (`expected '['`) | the default value |
@@ -321,8 +321,8 @@ default expressions free of side effects. With a runtime config, a default is ev
     `make`), so `case class C(xs: List[Int] = List(1))` encodes `C(Nil)` as `{"xs":[]}` - which the default config
     decodes as `C(List(1))`, as jsoniter-scala does. If you write every field (or come from circe, where `[]` is always
     an empty collection) and need such values to round-trip, use `withUseDefaultForNullOrEmpty(false)` (jsoniter-scala's
-    option, which also keeps a `null` written for a `None` field as `None`) or the older Kindlings-only
-    `withEmptyCollectionsAsEmpty` (only for `[]`/`{}`). (`withTransientEmpty` does not help: it omits the empty
+    option, which also keeps a `null` written for a `None` field as `None`). The older Kindlings-only
+    `withEmptyCollectionsAsEmpty` (only for `[]`/`{}`) is deprecated in its favour. (`withTransientEmpty` does not help: it omits the empty
     collection, and an absent field is decoded as the default too.)
 
 A case class without fields (or with only `@transientField` fields) skips unknown keys like any other case class (and
