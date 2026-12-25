@@ -58,7 +58,7 @@ trait EncoderHandleAsCaseClassRuleImpl {
               fields
                 .parTraverse { case (fName, fieldValue) =>
                   import fieldValue.{Underlying as Field, value as fieldExpr}
-                  Log.namedScope(s"Encoding field ${ectx.value.prettyPrint}.$fName: ${Type[Field].prettyPrint}") {
+                  Log.namedScope(s"Encoding field $fName: ${Type[Field].prettyPrint}") {
                     deriveEncoderRecursively[Field](using ectx.nest(fieldExpr)).map { fieldNode =>
                       val nameOverride =
                         paramsByName.get(fName).flatMap(p => getAnnotationStringArg[fieldName](p, "name"))

@@ -49,7 +49,7 @@ trait EncoderHandleAsEnumRuleImpl {
       namesMIO.flatMap { nameOf =>
         parMatchOnSubtypes[A, Node](enumm, ectx.value, directCasesOf(enumm)) { (subtype, matched) =>
           import matched.{value as enumCaseValue, Underlying as EnumCase}
-          Log.namedScope(s"Encoding enum case ${enumCaseValue.prettyPrint}: ${EnumCase.prettyPrint}") {
+          Log.namedScope(s"Encoding enum case ${EnumCase.prettyPrint}") {
             val nameExpr: Expr[String] = nameOf(subtype.name)
             def caseNodeMIO: MIO[Expr[Node]] =
               if (isEnumerationOrJavaEnum) MIO.pure(Expr.quote(YamlDerivationUtils.nodeFromFields(Nil): Node))

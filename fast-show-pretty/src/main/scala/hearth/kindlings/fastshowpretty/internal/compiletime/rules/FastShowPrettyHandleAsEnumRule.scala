@@ -37,7 +37,7 @@ trait FastShowPrettyHandleAsEnumRuleImpl { this: FastShowPrettyMacrosImpl & Macr
 
       parMatchOnSubtypes[A, StringBuilder](enumm, ctx.value, directCasesOf(enumm)) { (_, matched) =>
         import matched.{value as enumCaseValue, Underlying as EnumCase}
-        Log.namedScope(s"Deriving the value ${enumCaseValue.prettyPrint}: ${EnumCase.prettyPrint}") {
+        Log.namedScope(s"Deriving the value ${EnumCase.prettyPrint}") {
           // Use incrementLevel so nested case classes in enum cases are indented properly
           deriveResultRecursively[EnumCase](using ctx.incrementLevel.nest(enumCaseValue)).map { enumCaseResult =>
             Expr.quote {

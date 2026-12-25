@@ -63,7 +63,12 @@ The derivation log prints at compile time, showing:
 ## MIO diagnostic logging
 
 Every rule object starts with `Log.info(...)` and logs on match/yield. The hierarchical
-structure from `Log.namedScope` makes it easy to trace nested derivation:
+structure from `Log.namedScope` makes it easy to trace nested derivation.
+
+Scope names (and `Rule.yielded` reasons) are built on **every** expansion, even with logging off: unlike
+`Log.info(message)`, whose message is by-name, `Log.namedScope(name)` takes a `String`. Keep them cheap: constant text,
+field names and `Type#prettyPrint` (memoized per expansion), never `Expr#prettyPrint` (a printer run per field per
+expansion). Put the printed expression in a `Log.info` inside the scope if it helps debugging.
 
 ```
 [info] Deriving for type PersonWithAddress
@@ -72,10 +77,10 @@ structure from `Log.namedScope` makes it easy to trace nested derivation:
 [info]   Attempting to use implicit for PersonWithAddress
 [info]   PersonWithAddress has no implicit instance
 [info]   Attempting to handle PersonWithAddress as a case class
-[info]     Deriving the value x.name: String
+[info]     Deriving the value name: String
 [info]       Attempting to use built-in support for String
 [info]       Found built-in support for String
-[info]     Deriving the value x.address: Address
+[info]     Deriving the value address: Address
 [info]       Attempting to handle Address as a case class
 [info]       ...
 ```

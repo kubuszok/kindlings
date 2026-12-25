@@ -150,7 +150,7 @@ trait EncoderHandleAsEnumRuleImpl {
       parMatchOnSubtypes[A, scala.xml.Elem](enumType, ectx.value, xmlCasesOf(enumType)(hasUserEncoder[A])) {
         (subtype, matched) =>
           import matched.{value as enumCaseValue, Underlying as EnumCase}
-          Log.namedScope(s"Encoding enum case ${enumCaseValue.prettyPrint}: ${EnumCase.prettyPrint}") {
+          Log.namedScope(s"Encoding enum case ${EnumCase.prettyPrint}") {
             val nameExpr = nameExprOf[A](subtypeOf[EnumCase](subtypes), ectx.config)
             // the case's element under a given name (a value of a Java enum / an `Enumeration` has no type to
             // derive an encoder for: it is an empty element)

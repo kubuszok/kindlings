@@ -142,7 +142,7 @@ trait AvroEncoderHandleAsCaseClassRuleImpl {
               val param = paramsByName.get(fName)
               val avroFixedSize = param.flatMap(p => getAnnotationIntArg[avroFixed](p, "size"))
               val decimalOverride = param.flatMap(p => getScalePrecision(p))
-              Log.namedScope(s"Encoding field ${ectx.value.prettyPrint}.$fName: ${Type[Field].prettyPrint}") {
+              Log.namedScope(s"Encoding field $fName: ${Type[Field].prettyPrint}") {
                 val encodeMIO: MIO[Expr[Any]] = (avroFixedSize, decimalOverride) match {
                   case (Some(size), _) if Type[Field] =:= Type.of[String] =>
                     MIO.pure(Expr.quote {
