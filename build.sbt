@@ -50,6 +50,15 @@ val useCrossQuotes = versions.scalas.flatMap { scalaVersion =>
   )
 }
 
+// Scala Native 0.5.14 shrank the object header in multithreaded binaries (compact object headers), but
+// jsoniter-scala (up to 2.45.0) computes the address of array elements with the old header size: its writer then
+// writes at the wrong offsets and produces corrupted JSON. Link with the previous header layout until jsoniter-scala
+// reads `LinktimeInfo.isCompactObjectHeadersEnabled`. The switch is read by the Scala Native linker running in sbt.
+Global / onLoad := (Global / onLoad).value.andThen { state =>
+  sys.props.getOrElseUpdate("scalanative.internal.compactObjectHeaders", "false")
+  state
+}
+
 // On Scala Native, scalacheck 1.19.0 still depends on `test-interface_native0.5` 0.5.8 while the
 // rest of the build (hearth, scala-native 0.5.14) pulls 0.5.12; the two are binary-compatible but
 // sbt's strict eviction check fails the `update` task. Downgrade the eviction error to a warning on

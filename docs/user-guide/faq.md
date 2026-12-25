@@ -86,6 +86,24 @@ If both Kindlings' and the original library's automatic derivation are in scope,
 
 All other modules are cross-compiled for JVM, Scala.js, and Scala Native.
 
+## Which Scala Native version do I need? Why is my jsoniter-scala JSON corrupted on Scala Native?
+
+Kindlings (through Hearth) is built with Scala Native 0.5.14, so your build needs `sbt-scala-native` 0.5.14 or newer
+(an older plugin fails to link with "Link-time property named
+`scala.scalanative.meta.linktimeinfo.isCompactObjectHeadersEnabled` not defined in the config").
+
+Scala Native 0.5.14 uses a shorter object header in multithreaded binaries, and jsoniter-scala (up to 2.45.0) still
+computes the addresses in its byte buffers with the old one: in a multithreaded binary its writer produces corrupted
+JSON (`{"name   }` instead of `{"name":1}`), with or without Kindlings. Until jsoniter-scala is fixed, link with the
+previous header layout by setting the linker's switch in `build.sbt`:
+
+```scala
+Global / onLoad := (Global / onLoad).value.andThen { state =>
+  sys.props.getOrElseUpdate("scalanative.internal.compactObjectHeaders", "false")
+  state
+}
+```
+
 ## Which module is Scala 3-only?
 
 - `kindlings-iron-integration` — Iron is a Scala 3-only library (opaque types)
