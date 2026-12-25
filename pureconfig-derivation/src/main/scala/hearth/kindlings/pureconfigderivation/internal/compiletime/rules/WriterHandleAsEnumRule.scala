@@ -87,7 +87,7 @@ trait WriterHandleAsEnumRuleImpl {
 
       parMatchOnSubtypes[A, ConfigValue](enumm, wctx.value, directCasesOf(enumm)) { (subtype, matched) =>
         import matched.{value as enumCaseValue, Underlying as EnumCase}
-        Log.namedScope(s"Writing enum case ${enumCaseValue.prettyPrint}: ${EnumCase.prettyPrint}") {
+        Log.namedScope(s"Writing enum case ${EnumCase.prettyPrint}") {
           val caseValueMIO: MIO[Expr[ConfigValue]] =
             if (isEnumerationOrJavaEnum)
               MIO.pure(Expr.quote(PureConfigDerivationUtils.emptyConfigObject))

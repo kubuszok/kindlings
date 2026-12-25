@@ -56,7 +56,7 @@ trait FastShowPrettyHandleAsNamedTupleRuleImpl { this: FastShowPrettyMacrosImpl 
                   .asInstanceOf[Field]
               }
               Log.namedScope(
-                s"Deriving the value ${ctx.value.prettyPrint}.$fieldName: ${Type[Field].prettyPrint}"
+                s"Deriving the value $fieldName: ${Type[Field].prettyPrint}"
               ) {
                 deriveResultRecursively[Field](using ctx.incrementLevel.nest(fieldExpr)).map { fieldResult =>
                   (fieldName, fieldResult)

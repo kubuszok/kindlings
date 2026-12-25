@@ -81,7 +81,7 @@ trait EncoderHandleAsCaseClassRuleImpl {
               nonEmptyFields
                 .parTraverse { case (fName, fieldValue) =>
                   import fieldValue.{Underlying as Field, value as fieldExpr}
-                  Log.namedScope(s"Encoding field ${ectx.value.prettyPrint}.$fName: ${Type[Field].prettyPrint}") {
+                  Log.namedScope(s"Encoding field $fName: ${Type[Field].prettyPrint}") {
                     deriveEncoderRecursively[Field](using ectx.nest(fieldExpr)).map { fieldEnc =>
                       val nameOverride =
                         paramsByName.get(fName).flatMap(fieldNameOverride)
@@ -206,15 +206,7 @@ trait EncoderHandleAsCaseClassRuleImpl {
                     }
                   }
                 }
-                .map { fieldExprs =>
-                  fieldExprs.toList
-                    .foldLeft(Expr.quote(()): Expr[Unit]) { (acc, field) =>
-                      Expr.quote {
-                        Expr.splice(acc)
-                        Expr.splice(field)
-                      }
-                    }
-                }
+                .map(fieldExprs => statementsBlock(fieldExprs.toList))
 
             case None =>
               MIO.pure(Expr.quote(()): Expr[Unit])

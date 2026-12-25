@@ -396,11 +396,8 @@ trait AvroSchemaForHandleAsCaseClassRuleImpl {
         AvroConfigT: Type[AvroConfig]
     ): Expr[java.util.ArrayList[Schema.Field]] => Expr[Unit] = recordFields => {
       implicit val SchemaFieldT: Type[Schema.Field] = SfTypes.SchemaField
-      fieldPairs.foldLeft(Expr.quote(()): Expr[Unit]) {
-        case (
-              acc,
-              (fName, fieldSchema, nameOverride, fieldDoc, fieldDefault, fieldProps, fieldAliases, scalaDefault)
-            ) =>
+      statementsBlock(fieldPairs.map {
+        case (fName, fieldSchema, nameOverride, fieldDoc, fieldDefault, fieldProps, fieldAliases, scalaDefault) =>
           val nameExpr: Expr[String] = nameOverride match {
             case Some(customName) => Expr(customName)
             case None             =>
@@ -510,10 +507,9 @@ trait AvroSchemaForHandleAsCaseClassRuleImpl {
               }
             }
           Expr.quote {
-            Expr.splice(acc)
             AvroDerivationUtils.addRecordField(Expr.splice(recordFields), Expr.splice(fieldExpr))
           }
-      }
+      })
     }
 
     private def applyClassAnnotations(

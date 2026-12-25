@@ -103,18 +103,6 @@ trait DecoderHandleAsCaseClassRuleImpl {
     }
   }
 
-  /** Fold a list of Expr[Unit] into a single sequenced Expr[Unit]. */
-  @scala.annotation.nowarn("msg=is never used")
-  private def foldExprUnits(exprs: List[Expr[Unit]]): Expr[Unit] = {
-    implicit val UnitT: Type[Unit] = CTypes.Unit
-    exprs.foldLeft(Expr.quote(()): Expr[Unit]) { (acc, step) =>
-      Expr.quote {
-        Expr.splice(acc)
-        Expr.splice(step)
-      }
-    }
-  }
-
   /** [[UBJsonDerivationUtils.FieldIndex]] of the keys, a `lazy val` of the codec instance (built once per type). */
   @scala.annotation.nowarn("msg=is never used")
   private def cachedFieldIndex[A: DecoderCtx](
@@ -127,7 +115,7 @@ trait DecoderHandleAsCaseClassRuleImpl {
     val cacheKey = s"ubjson-fieldIndex:${Type[A].plainPrint}"
     val builder = ValDefBuilder.ofLazy[UBJsonDerivationUtils.FieldIndex](s"fieldIndex_${Type[A].shortName}")
     def setKeys(keys: Expr[Array[String]]): Expr[Unit] =
-      foldExprUnits(names.zipWithIndex.map { case (name, i) =>
+      statementsBlock(names.zipWithIndex.map { case (name, i) =>
         Expr.quote(Expr.splice(keys)(Expr.splice(Expr(i))) = Expr.splice(name))
       })
     val keysExpr: Expr[Array[String]] = Expr.quote {
@@ -260,7 +248,7 @@ trait DecoderHandleAsCaseClassRuleImpl {
           ).map { constructExpr =>
             fills.sequence.use { fillAll =>
               Expr.quote {
-                Expr.splice(foldExprUnits(fillAll))
+                Expr.splice(statementsBlock(fillAll))
                 Expr.splice(constructExpr.value.asInstanceOf[Expr[A]])
               }
             }
@@ -474,13 +462,7 @@ trait DecoderHandleAsCaseClassRuleImpl {
                     fieldDataList.map(_._4(decodedValuesExpr)).toMap
                   val fieldMap = nonTransientFieldMap ++ buildTransientDefaults[A](fieldsList, nonTransientFieldMap)
                   val absentFieldFillAll: Expr[Unit] =
-                    buildAbsentFieldFillExprs[A](nonTransientWithIndex, decodedValuesExpr, fieldMap)
-                      .foldLeft(Expr.quote(()): Expr[Unit]) { (acc, step) =>
-                        Expr.quote {
-                          Expr.splice(acc)
-                          Expr.splice(step)
-                        }
-                      }
+                    statementsBlock(buildAbsentFieldFillExprs[A](nonTransientWithIndex, decodedValuesExpr, fieldMap))
                   foldInstanceFree(caseClass.primaryConstructor, "Constructor")(
                     onTypes = _ => Map.empty,
                     onValues = _ => fieldMap
@@ -660,12 +642,15 @@ trait DecoderHandleAsCaseClassRuleImpl {
                     onValues = _ => fieldMap
                   ) match {
                     case Right(constructExpr) =>
-                      MIO.pure(absentFieldFills.foldRight(constructExpr.value.asInstanceOf[Expr[A]]) { (fill, rest) =>
-                        Expr.quote {
-                          Expr.splice(fill)
-                          Expr.splice(rest)
-                        }
-                      })
+                      val constructed = constructExpr.value.asInstanceOf[Expr[A]]
+                      MIO.pure(
+                        if (absentFieldFills.isEmpty) constructed
+                        else
+                          Expr.quote {
+                            Expr.splice(statementsBlock(absentFieldFills))
+                            Expr.splice(constructed)
+                          }
+                      )
                     case Left(error) =>
                       val err =
                         CodecDerivationError.CannotConstructType(Type[A].prettyPrint, isSingleton = false, Some(error))
