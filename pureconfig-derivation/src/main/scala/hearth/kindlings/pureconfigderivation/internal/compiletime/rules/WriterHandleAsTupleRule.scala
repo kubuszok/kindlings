@@ -52,12 +52,11 @@ trait WriterHandleAsTupleRuleImpl {
         .map { written =>
           // One statement per element (no element is written inside an argument list).
           val addElements: Expr[java.util.ArrayList[ConfigValue]] => Expr[Unit] = { list =>
-            written.foldLeft(Expr.quote(()): Expr[Unit]) { (acc, value) =>
+            statementsBlock(written.map { value =>
               Expr.quote {
-                Expr.splice(acc)
                 PureConfigDerivationUtils.addElement(Expr.splice(list), Expr.splice(value))
               }
-            }
+            })
           }
           Expr.quote {
             val tupleElements = new java.util.ArrayList[ConfigValue](Expr.splice(Expr(written.size)))

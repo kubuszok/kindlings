@@ -195,9 +195,8 @@ trait AvroEncoderHandleAsCaseClassRuleImpl {
                   case Some(userSchemaFor) =>
                     val recordPuts: (Expr[GenericData.Record], Expr[Schema]) => Expr[Unit] = {
                       (recordExpr, structural) =>
-                        fieldPutExprs.foldLeft(Expr.quote(()): Expr[Unit]) { case (acc, (idx, fieldEncoded, _)) =>
+                        statementsBlock(fieldPutExprs.map { case (idx, fieldEncoded, _) =>
                           Expr.quote {
-                            Expr.splice(acc)
                             AvroDerivationUtils.putByName(
                               Expr.splice(recordExpr),
                               Expr.splice(structural),
@@ -205,7 +204,7 @@ trait AvroEncoderHandleAsCaseClassRuleImpl {
                               Expr.splice(fieldEncoded)
                             )
                           }
-                        }
+                        })
                     }
                     Expr.quote {
                       val structural = Expr.splice(schemaExpr)
@@ -215,15 +214,13 @@ trait AvroEncoderHandleAsCaseClassRuleImpl {
                     }
                   case None =>
                     val recordPuts: Expr[GenericData.Record] => Expr[Unit] = { recordExpr =>
-                      fieldPutExprs.foldLeft(Expr.quote(()): Expr[Unit]) {
-                        case (acc, (idx, fieldEncoded, false)) =>
+                      statementsBlock(fieldPutExprs.map {
+                        case (idx, fieldEncoded, false) =>
                           Expr.quote {
-                            Expr.splice(acc)
                             Expr.splice(recordExpr).put(Expr.splice(Expr(idx)), Expr.splice(fieldEncoded))
                           }
-                        case (acc, (idx, fieldEncoded, true)) =>
+                        case (idx, fieldEncoded, true) =>
                           Expr.quote {
-                            Expr.splice(acc)
                             Expr
                               .splice(recordExpr)
                               .put(
@@ -234,7 +231,7 @@ trait AvroEncoderHandleAsCaseClassRuleImpl {
                                 )
                               )
                           }
-                      }
+                      })
                     }
                     Expr.quote {
                       val record = new GenericData.Record(Expr.splice(schemaExpr))

@@ -89,7 +89,7 @@ trait WriterHandleAsCaseClassRuleImpl {
                   // `if` inside each element made the compiler keep every previous element on the stack and emit a
                   // stack map frame per field listing all of them.
                   val putFields: Expr[java.util.LinkedHashMap[String, ConfigValue]] => Expr[Unit] = { fieldsMap =>
-                    fieldData.toList.foldLeft(Expr.quote(()): Expr[Unit]) { case (acc, (fName, nameOverride, put)) =>
+                    statementsBlock(fieldData.toList.map { case (fName, nameOverride, put) =>
                       // When the config was evaluable at compile time, pre-compute the
                       // mapped name as a constant string.
                       val keyExpr: Expr[String] = nameOverride match {
@@ -100,12 +100,8 @@ trait WriterHandleAsCaseClassRuleImpl {
                             case None            => Expr.quote(Expr.splice(transformExpr)(Expr.splice(Expr(fName))))
                           }
                       }
-                      val putField = put(fieldsMap, keyExpr)
-                      Expr.quote {
-                        Expr.splice(acc)
-                        Expr.splice(putField)
-                      }
-                    }
+                      put(fieldsMap, keyExpr)
+                    })
                   }
                   Expr.quote {
                     val writtenFields = new java.util.LinkedHashMap[String, ConfigValue]()

@@ -206,15 +206,7 @@ trait EncoderHandleAsCaseClassRuleImpl {
                     }
                   }
                 }
-                .map { fieldExprs =>
-                  fieldExprs.toList
-                    .foldLeft(Expr.quote(()): Expr[Unit]) { (acc, field) =>
-                      Expr.quote {
-                        Expr.splice(acc)
-                        Expr.splice(field)
-                      }
-                    }
-                }
+                .map(fieldExprs => statementsBlock(fieldExprs.toList))
 
             case None =>
               MIO.pure(Expr.quote(()): Expr[Unit])
