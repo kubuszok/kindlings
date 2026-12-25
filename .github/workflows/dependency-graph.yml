@@ -14,5 +14,5 @@ jobs:
       - uses: kubuszok/github-actions/maven-central-mirror@main
       # Cache sbt and its dependencies so every master push does not download them from Maven Central again (HTTP 429).
       - uses: coursier/cache-action@v9
-      - uses: sbt/setup-sbt@v1.6.0
+      - uses: sbt/setup-sbt@v1.6.1
       - uses: scalacenter/sbt-dependency-submission@v3
