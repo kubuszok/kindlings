@@ -1,5 +1,7 @@
 package hearth.kindlings.jsoniterderivation
 
+import scala.annotation.nowarn
+
 import hearth.kindlings.jsoniterderivation.annotations.{fieldName, stringified, transientField}
 
 case class CamelCasePerson(firstName: String, lastName: String)
@@ -262,6 +264,7 @@ case class EmptyCollDefaults(
 /** Configs read from mutable fields so that the macro cannot evaluate them at compile time (forces generic codegen). */
 object EmptyCollectionsRuntimeConfigs {
   @volatile var asDefault: JsoniterConfig = JsoniterConfig.default
+  @nowarn("cat=deprecation")
   @volatile var asEmpty: JsoniterConfig = JsoniterConfig.default.withEmptyCollectionsAsEmpty
 }
 

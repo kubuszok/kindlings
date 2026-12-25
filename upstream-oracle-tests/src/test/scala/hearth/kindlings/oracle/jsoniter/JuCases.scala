@@ -1080,6 +1080,46 @@ object JuCases {
   object makeCirceLike {
     def base: JoCodecs[JUCirce.Base] =
       JoCodecs(JuOptimized.makeCirceLikeBase, JuRuntime.makeCirceLike.base, JuUpstream.makeCirceLike.base)
+    def conformanceNumbers: JoCodecs[JUCirceLike.Numbers] = JoCodecs(
+      JuOptimized.makeCirceLikeConformanceNumbers,
+      JuRuntime.makeCirceLike.conformanceNumbers,
+      JuUpstream.makeCirceLike.conformanceNumbers
+    )
+    def conformanceOthers: JoCodecs[JUCirceLike.Others] = JoCodecs(
+      JuOptimized.makeCirceLikeConformanceOthers,
+      JuRuntime.makeCirceLike.conformanceOthers,
+      JuUpstream.makeCirceLike.conformanceOthers
+    )
+    def conformanceOptions: JoCodecs[JUCirceLike.Options] = JoCodecs(
+      JuOptimized.makeCirceLikeConformanceOptions,
+      JuRuntime.makeCirceLike.conformanceOptions,
+      JuUpstream.makeCirceLike.conformanceOptions
+    )
+    def conformanceCollections: JoCodecs[JUCirceLike.Collections] = JoCodecs(
+      JuOptimized.makeCirceLikeConformanceCollections,
+      JuRuntime.makeCirceLike.conformanceCollections,
+      JuUpstream.makeCirceLike.conformanceCollections
+    )
+    def conformanceDefaults: JoCodecs[JUCirceLike.Defaults] = JoCodecs(
+      JuOptimized.makeCirceLikeConformanceDefaults,
+      JuRuntime.makeCirceLike.conformanceDefaults,
+      JuUpstream.makeCirceLike.conformanceDefaults
+    )
+    def conformanceEmpty: JoCodecs[JUCirceLike.Empty] = JoCodecs(
+      JuOptimized.makeCirceLikeConformanceEmpty,
+      JuRuntime.makeCirceLike.conformanceEmpty,
+      JuUpstream.makeCirceLike.conformanceEmpty
+    )
+    def conformanceAdt: JoCodecs[JUCirceLike.Adt] = JoCodecs(
+      JuOptimized.makeCirceLikeConformanceAdt,
+      JuRuntime.makeCirceLike.conformanceAdt,
+      JuUpstream.makeCirceLike.conformanceAdt
+    )
+    def conformanceOuter: JoCodecs[JUCirceLike.Outer] = JoCodecs(
+      JuOptimized.makeCirceLikeConformanceOuter,
+      JuRuntime.makeCirceLike.conformanceOuter,
+      JuUpstream.makeCirceLike.conformanceOuter
+    )
   }
   object makeCirceLikeSnakeCased {
     def base: JoCodecs[JUCirce.Base] = JoCodecs(

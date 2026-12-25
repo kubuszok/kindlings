@@ -60,11 +60,16 @@ trait DecoderHandleAsOptionRuleImpl {
                 .traverse(innerReaderExpr => decodeNestedOption[Inner](using dctx.nest[Inner](innerReaderExpr)))
                 .map { builder =>
                   val decodeFn = builder.build[Inner]
-                  // `skipNestedOptionValues`: a JSON `null` decodes as `Some(None)` (jsoniter-scala, Spec ~1362)
+                  // `skipNestedOptionValues`: a JSON `null` decodes as `Some(None)` (jsoniter-scala, Spec ~1362), unless
+                  // `distinguishNullAndMissingNestedOptions` is off (then `None`, as a missing field)
                   implicit val BooleanT: Type[Boolean] = CTypes.Boolean
                   val skipNested: Expr[Boolean] = dctx.evaluatedConfig match {
-                    case Some(c) => Expr(c.skipNestedOptionValues)
-                    case None    => Expr.quote(Expr.splice(dctx.config).skipNestedOptionValues)
+                    case Some(c) => Expr(c.skipNestedOptionValues && c.distinguishNullAndMissingNestedOptions)
+                    case None    =>
+                      Expr.quote {
+                        val c = Expr.splice(dctx.config)
+                        c.skipNestedOptionValues && c.distinguishNullAndMissingNestedOptions
+                      }
                   }
                   Rule.matched(Expr.quote {
                     JsoniterDerivationUtils

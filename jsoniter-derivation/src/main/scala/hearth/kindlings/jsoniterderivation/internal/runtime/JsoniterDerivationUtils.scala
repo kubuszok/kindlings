@@ -1024,7 +1024,28 @@ object JsoniterDerivationUtils {
   def readMutableBitSet(in: JsonReader, limit: Int, stringified: Boolean): scala.collection.mutable.BitSet =
     scala.collection.mutable.BitSet.fromBitMaskNoCopy(readBitSetMask(in, limit, stringified))
 
-  private def readBitSetMask(in: JsonReader, limit: Int, stringified: Boolean): Array[Long] = {
+  /** `readImmutableBitSet` with the number options of the config (`allowStringifiedNumbers`,
+    * `allowDecimalNotationForIntegers`), as jsoniter-scala reads bit set values as any other `Int`.
+    */
+  def readImmutableBitSet(
+      in: JsonReader,
+      stringified: Boolean,
+      config: JsoniterConfig
+  ): scala.collection.immutable.BitSet =
+    scala.collection.immutable.BitSet.fromBitMaskNoCopy(
+      readBitSetMask(in, config.bitSetValueLimit, readIntValue(_, stringified, config))
+    )
+
+  /** `readMutableBitSet` with the number options of the config, see the config-aware `readImmutableBitSet`. */
+  def readMutableBitSet(in: JsonReader, stringified: Boolean, config: JsoniterConfig): scala.collection.mutable.BitSet =
+    scala.collection.mutable.BitSet.fromBitMaskNoCopy(
+      readBitSetMask(in, config.bitSetValueLimit, readIntValue(_, stringified, config))
+    )
+
+  private def readBitSetMask(in: JsonReader, limit: Int, stringified: Boolean): Array[Long] =
+    readBitSetMask(in, limit, (r: JsonReader) => if (stringified) r.readStringAsInt() else r.readInt())
+
+  private def readBitSetMask(in: JsonReader, limit: Int, readValue: JsonReader => Int): Array[Long] = {
     var mask = new Array[Long](2)
     // as jsoniter-scala: a JSON `null` is an empty bit set (the codec's `nullValue`)
     if (!in.isNextToken('['.toByte)) mask = in.readNullOrTokenError(mask, '['.toByte)
@@ -1033,7 +1054,7 @@ object JsoniterDerivationUtils {
       var first = true
       while (first || in.isNextToken(','.toByte)) {
         first = false
-        val v = if (stringified) in.readStringAsInt() else in.readInt()
+        val v = readValue(in)
         if (v < 0 || v >= limit) in.decodeError("illegal value for bit set")
         val i = v >>> 6
         if (i >= mask.length) mask = java.util.Arrays.copyOf(mask, Math.max(mask.length << 1, i + 1))
@@ -1061,5 +1082,155 @@ object JsoniterDerivationUtils {
   ): String = {
     val base = config.adtLeafClassNameMapper(caseName)
     if (isJavaEnum) config.javaEnumValueNameMapper(base) else base
+  }
+
+  // jsoniter-scala's number options (`allowStringifiedNumbers`, `allowDecimalNotationForIntegers`), read as its
+  // `JsonCodecMaker` generates them: a JSON string or number depending on the next token, and integers parsed as any
+  // number (`JsonReader.readNumber`, a `java.lang.Long`, `BigInteger` or `BigDecimal`) that must be whole and in range.
+
+  /** Whether the next value is a JSON string (the token is rolled back). */
+  def isNextStringToken(in: JsonReader): Boolean = {
+    val isString = in.isNextToken('"'.toByte)
+    in.rollbackToken()
+    isString
+  }
+
+  private def readAnyNumber(
+      in: JsonReader,
+      stringified: Boolean,
+      allowStringified: Boolean,
+      scaleLimit: Int,
+      digitsLimit: Int
+  ): java.lang.Number =
+    if (if (allowStringified) isNextStringToken(in) else stringified)
+      in.readStringAsNumber(null, java.math.MathContext.UNLIMITED, scaleLimit, digitsLimit)
+    else in.readNumber(null, java.math.MathContext.UNLIMITED, scaleLimit, digitsLimit)
+
+  private def readWholeNumber(in: JsonReader, stringified: Boolean, config: JsoniterConfig, typeName: String): Long = {
+    def tooLarge: Nothing = in.decodeError(s"value is too large for $typeName")
+    readAnyNumber(
+      in,
+      stringified,
+      config.allowStringifiedNumbers,
+      config.bigDecimalScaleLimit,
+      config.bigDecimalDigitsLimit
+    ) match {
+      case l: java.lang.Long        => l.longValue
+      case bd: java.math.BigDecimal =>
+        if (bd.signum == 0) 0L
+        else {
+          if (bd.precision - bd.scale > 19) tooLarge
+          try bd.longValueExact
+          catch {
+            case _: ArithmeticException =>
+              // trailing zeros are stripped on the error path only, to tell a fraction from an overflow
+              if (bd.stripTrailingZeros.scale > 0) in.decodeError("illegal number") else tooLarge
+          }
+        }
+      case bi: java.math.BigInteger =>
+        if (bi.bitLength > 63) tooLarge
+        bi.longValue
+      case _ => tooLarge
+    }
+  }
+
+  private def readIntegral(
+      in: JsonReader,
+      stringified: Boolean,
+      config: JsoniterConfig,
+      typeName: String,
+      min: Long,
+      max: Long
+  ): Long =
+    if (config.allowDecimalNotationForIntegers) {
+      val v = readWholeNumber(in, stringified, config, typeName)
+      if (v < min || v > max) in.decodeError(s"value is too large for $typeName")
+      v
+    } else if (if (config.allowStringifiedNumbers) isNextStringToken(in) else stringified) {
+      typeName match {
+        case "byte"  => in.readStringAsByte().toLong
+        case "short" => in.readStringAsShort().toLong
+        case "int"   => in.readStringAsInt().toLong
+        case _       => in.readStringAsLong()
+      }
+    } else
+      typeName match {
+        case "byte"  => in.readByte().toLong
+        case "short" => in.readShort().toLong
+        case "int"   => in.readInt().toLong
+        case _       => in.readLong()
+      }
+
+  def readByteValue(in: JsonReader, stringified: Boolean, config: JsoniterConfig): Byte =
+    readIntegral(in, stringified, config, "byte", Byte.MinValue.toLong, Byte.MaxValue.toLong).toByte
+
+  def readShortValue(in: JsonReader, stringified: Boolean, config: JsoniterConfig): Short =
+    readIntegral(in, stringified, config, "short", Short.MinValue.toLong, Short.MaxValue.toLong).toShort
+
+  def readIntValue(in: JsonReader, stringified: Boolean, config: JsoniterConfig): Int =
+    readIntegral(in, stringified, config, "int", Int.MinValue.toLong, Int.MaxValue.toLong).toInt
+
+  def readLongValue(in: JsonReader, stringified: Boolean, config: JsoniterConfig): Long =
+    readIntegral(in, stringified, config, "long", Long.MinValue, Long.MaxValue)
+
+  def readBigIntValue(in: JsonReader, stringified: Boolean, config: JsoniterConfig): BigInt =
+    if (config.allowDecimalNotationForIntegers) {
+      if (in.isNextToken('n'.toByte)) in.readNullOrError(null.asInstanceOf[BigInt], "illegal number")
+      else {
+        in.rollbackToken()
+        readAnyNumber(
+          in,
+          stringified,
+          config.allowStringifiedNumbers,
+          config.bigDecimalScaleLimit,
+          config.bigIntDigitsLimit
+        ) match {
+          case l: java.lang.Long        => BigInt(l.longValue)
+          case bi: java.math.BigInteger => new BigInt(bi)
+          case bd: java.math.BigDecimal =>
+            if (bd.signum == 0) BigInt(0)
+            else {
+              if (bd.stripTrailingZeros.scale > 0) in.decodeError("illegal number")
+              if (bd.precision - bd.scale >= config.bigIntDigitsLimit)
+                in.decodeError("value exceeds limit for number of digits")
+              new BigInt(bd.toBigIntegerExact)
+            }
+          case _ => in.decodeError("illegal number")
+        }
+      }
+    } else if (if (config.allowStringifiedNumbers) isNextStringToken(in) else stringified)
+      in.readStringAsBigInt(null, config.bigIntDigitsLimit)
+    else in.readBigInt(null, config.bigIntDigitsLimit)
+
+  /** Rejects anything but the opening `token` of a collection, array or map, also a JSON `null`
+    * (`allowNullForCollections` off), with jsoniter-scala's error for it: `expected '['` (`'{'` for maps).
+    */
+  def rejectNullCollection(in: JsonReader, token: Byte): Unit =
+    if (in.isNextToken(token)) in.rollbackToken()
+    else in.decodeError(s"expected '${token.toChar}'")
+
+  /** `value`, or the marker of a field slot that gets its default value after the object is read (see
+    * [[isAbsentField]]) when `isEmpty`.
+    */
+  def absentWhen[A](value: A, isEmpty: A => Boolean): Any = if (isEmpty(value)) AbsentField else value
+
+  /** For a `::` field with a default value depending on other fields: `null` (the field gets its default after the
+    * object is read) for an empty JSON array or (when `acceptNull`) a JSON `null`, otherwise `decode`.
+    */
+  def readNullOrEmptyArrayAsNull[A](in: JsonReader, acceptNull: Boolean)(decode: JsonReader => A): A = {
+    in.setMark()
+    if (in.isNextToken('['.toByte) && in.isNextToken(']'.toByte)) {
+      in.resetMark()
+      null.asInstanceOf[A]
+    } else {
+      in.rollbackToMark()
+      if (acceptNull && in.isNextToken('n'.toByte)) {
+        in.readNullOrError((), "expected value or null")
+        null.asInstanceOf[A]
+      } else {
+        if (acceptNull) in.rollbackToken()
+        decode(in)
+      }
+    }
   }
 }

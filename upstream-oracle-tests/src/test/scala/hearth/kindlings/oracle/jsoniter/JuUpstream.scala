@@ -682,6 +682,16 @@ object JuUpstream {
   }
   object makeCirceLike {
     lazy val base: JsonValueCodec[JUCirce.Base] = JsonCodecMaker.makeCirceLike[JUCirce.Base]
+    lazy val conformanceNumbers: JsonValueCodec[JUCirceLike.Numbers] = JsonCodecMaker.makeCirceLike[JUCirceLike.Numbers]
+    lazy val conformanceOthers: JsonValueCodec[JUCirceLike.Others] = JsonCodecMaker.makeCirceLike[JUCirceLike.Others]
+    lazy val conformanceOptions: JsonValueCodec[JUCirceLike.Options] = JsonCodecMaker.makeCirceLike[JUCirceLike.Options]
+    lazy val conformanceCollections: JsonValueCodec[JUCirceLike.Collections] =
+      JsonCodecMaker.makeCirceLike[JUCirceLike.Collections]
+    lazy val conformanceDefaults: JsonValueCodec[JUCirceLike.Defaults] =
+      JsonCodecMaker.makeCirceLike[JUCirceLike.Defaults]
+    lazy val conformanceEmpty: JsonValueCodec[JUCirceLike.Empty] = JsonCodecMaker.makeCirceLike[JUCirceLike.Empty]
+    lazy val conformanceAdt: JsonValueCodec[JUCirceLike.Adt] = JsonCodecMaker.makeCirceLike[JUCirceLike.Adt]
+    lazy val conformanceOuter: JsonValueCodec[JUCirceLike.Outer] = JsonCodecMaker.makeCirceLike[JUCirceLike.Outer]
   }
   object makeCirceLikeSnakeCased {
     lazy val base: JsonValueCodec[JUCirce.Base] = JsonCodecMaker.makeCirceLikeSnakeCased[JUCirce.Base]

@@ -55,7 +55,8 @@ trait CodecMacrosImpl
     with rules.DecoderAbsentFieldSupport
     with rules.HandleAsScalaEnumerationRulesImpl
     with rules.EncoderDerivationPolicyRuleImpl
-    with rules.DecoderDerivationPolicyRuleImpl { this: MacroCommons & StdExtensions & AnnotationSupport =>
+    with rules.DecoderDerivationPolicyRuleImpl
+    with rules.NestedDerivationRulesImpl { this: MacroCommons & StdExtensions & AnnotationSupport =>
 
   // $COVERAGE-OFF$
   override protected def derivationPolicyTypeClassName: String = "KindlingsJsonValueCodec"
@@ -310,7 +311,12 @@ trait CodecMacrosImpl
     */
   private[compiletime] def adtLeaves[A: Type](enumm: Enum[A]): List[(String, ??<:[A])] = {
     val children = leafSubtypesOf(enumm)
-    if (isBaseALeaf(enumm)) children :+ (Type[A].shortName -> Type[A].as_??<:[A]) else children
+    val leaves = if (isBaseALeaf(enumm)) children :+ (Type[A].shortName -> Type[A].as_??<:[A]) else children
+    registerDerivedAdtCases(leaves.map { case (_, leaf) =>
+      import leaf.Underlying as Leaf
+      Type[Leaf].as_??
+    })
+    leaves
   }
 
   private def isBaseALeaf[A: Type](enumm: Enum[A]): Boolean =
@@ -1471,6 +1477,7 @@ trait CodecMacrosImpl
           EncoderUseImplicitWhenAvailableRule,
           EncoderDerivationPolicyRule,
           EncoderHandleAsBuiltInRule,
+          EncoderNestedDerivationRule,
           EncoderHandleAsScalaEnumerationRule,
           EncoderHandleAsValueTypeRule,
           EncoderHandleAsOptionRule,
@@ -1826,6 +1833,7 @@ trait CodecMacrosImpl
           DecoderUseImplicitWhenAvailableRule,
           DecoderDerivationPolicyRule,
           DecoderHandleAsBuiltInRule,
+          DecoderNestedDerivationRule,
           DecoderHandleAsScalaEnumerationRule,
           DecoderHandleAsValueTypeRule,
           DecoderHandleAsOptionRule,

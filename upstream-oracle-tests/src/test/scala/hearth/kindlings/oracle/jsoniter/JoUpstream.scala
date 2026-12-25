@@ -42,6 +42,9 @@ object JoUpstream {
     lazy val optionInt: JsonValueCodec[Option[Int]] = JsonCodecMaker.make[Option[Int]]
     lazy val tupleTop: JsonValueCodec[(Int, Boolean)] = JsonCodecMaker.make[(Int, Boolean)]
     lazy val literal: JsonValueCodec[JOLiteral] = JsonCodecMaker.make[JOLiteral]
+    lazy val numbers: JsonValueCodec[JONumbers] = JsonCodecMaker.make[JONumbers]
+    lazy val dependent: JsonValueCodec[JODependent] = JsonCodecMaker.make[JODependent]
+    lazy val nestedOptionDefault: JsonValueCodec[JONestedOptionDefault] = JsonCodecMaker.make[JONestedOptionDefault]
   }
   object upstreamDefaultsRecursive {
     lazy val tree: JsonValueCodec[JOTree] = JsonCodecMaker.make[JOTree](CodecMakerConfig.withAllowRecursiveTypes(true))
@@ -57,6 +60,7 @@ object JoUpstream {
     lazy val colour: JsonValueCodec[JOColour] = JsonCodecMaker.make[JOColour]
     lazy val setInt: JsonValueCodec[Set[Int]] = JsonCodecMaker.make[Set[Int]]
     lazy val mapIntString: JsonValueCodec[Map[Int, String]] = JsonCodecMaker.make[Map[Int, String]]
+    lazy val nestedOptionDefault: JsonValueCodec[JONestedOptionDefault] = JsonCodecMaker.make[JONestedOptionDefault]
   }
   object snakeCase {
     lazy val camel: JsonValueCodec[JOCamel] =
@@ -222,6 +226,8 @@ object JoUpstream {
   object skipNestedOptionValues {
     lazy val nestedOption: JsonValueCodec[JONestedOption] =
       JsonCodecMaker.make[JONestedOption](CodecMakerConfig.withSkipNestedOptionValues(true))
+    lazy val nestedOptionDefault: JsonValueCodec[JONestedOptionDefault] =
+      JsonCodecMaker.make[JONestedOptionDefault](CodecMakerConfig.withSkipNestedOptionValues(true))
   }
   object inlineOneValueClasses {
     lazy val user: JsonValueCodec[JOUser] =
@@ -238,6 +244,86 @@ object JoUpstream {
   }
   object encodingOnly {
     lazy val person: JsonValueCodec[JOPerson] = JsonCodecMaker.make[JOPerson](CodecMakerConfig.withEncodingOnly(true))
+  }
+  object allowStringifiedNumbers {
+    lazy val numbers: JsonValueCodec[JONumbers] =
+      JsonCodecMaker.make[JONumbers](CodecMakerConfig.withAllowStringifiedNumbers(true))
+    lazy val primitives: JsonValueCodec[JOPrimitives] =
+      JsonCodecMaker.make[JOPrimitives](CodecMakerConfig.withAllowStringifiedNumbers(true))
+    lazy val literal: JsonValueCodec[JOLiteral] =
+      JsonCodecMaker.make[JOLiteral](CodecMakerConfig.withAllowStringifiedNumbers(true))
+  }
+  object allowDecimalNotationForIntegers {
+    lazy val numbers: JsonValueCodec[JONumbers] =
+      JsonCodecMaker.make[JONumbers](CodecMakerConfig.withAllowDecimalNotationForIntegers(true))
+    lazy val primitives: JsonValueCodec[JOPrimitives] =
+      JsonCodecMaker.make[JOPrimitives](CodecMakerConfig.withAllowDecimalNotationForIntegers(true))
+    lazy val big: JsonValueCodec[JOBig] =
+      JsonCodecMaker.make[JOBig](CodecMakerConfig.withAllowDecimalNotationForIntegers(true))
+  }
+  object numberOptions {
+    lazy val numbers: JsonValueCodec[JONumbers] = JsonCodecMaker.make[JONumbers](
+      CodecMakerConfig.withAllowStringifiedNumbers(true).withAllowDecimalNotationForIntegers(true)
+    )
+    lazy val big: JsonValueCodec[JOBig] = JsonCodecMaker.make[JOBig](
+      CodecMakerConfig.withAllowStringifiedNumbers(true).withAllowDecimalNotationForIntegers(true)
+    )
+  }
+  object stringifiedNumberOptions {
+    lazy val listInt: JsonValueCodec[List[Int]] =
+      JsonCodecMaker.make[List[Int]](CodecMakerConfig.withIsStringified(true).withAllowDecimalNotationForIntegers(true))
+    lazy val tupleTop: JsonValueCodec[(Int, Boolean)] = JsonCodecMaker.make[(Int, Boolean)](
+      CodecMakerConfig.withIsStringified(true).withAllowDecimalNotationForIntegers(true)
+    )
+  }
+  object noDefaultForNullOrEmpty {
+    lazy val defaults: JsonValueCodec[JODefaults] =
+      JsonCodecMaker.make[JODefaults](CodecMakerConfig.withUseDefaultForNullOrEmpty(false))
+    lazy val emptyable: JsonValueCodec[JOEmptyable] =
+      JsonCodecMaker.make[JOEmptyable](CodecMakerConfig.withUseDefaultForNullOrEmpty(false))
+    lazy val nonEmpty: JsonValueCodec[JONonEmpty] =
+      JsonCodecMaker.make[JONonEmpty](CodecMakerConfig.withUseDefaultForNullOrEmpty(false))
+    lazy val dependent: JsonValueCodec[JODependent] =
+      JsonCodecMaker.make[JODependent](CodecMakerConfig.withUseDefaultForNullOrEmpty(false))
+    lazy val nestedOptionDefault: JsonValueCodec[JONestedOptionDefault] =
+      JsonCodecMaker.make[JONestedOptionDefault](CodecMakerConfig.withUseDefaultForNullOrEmpty(false))
+  }
+  object noNullForCollections {
+    lazy val defaults: JsonValueCodec[JODefaults] =
+      JsonCodecMaker.make[JODefaults](CodecMakerConfig.withAllowNullForCollections(false))
+    lazy val emptyable: JsonValueCodec[JOEmptyable] =
+      JsonCodecMaker.make[JOEmptyable](CodecMakerConfig.withAllowNullForCollections(false))
+    lazy val collections: JsonValueCodec[JOCollections] =
+      JsonCodecMaker.make[JOCollections](CodecMakerConfig.withAllowNullForCollections(false))
+    lazy val maps: JsonValueCodec[JOMaps] =
+      JsonCodecMaker.make[JOMaps](CodecMakerConfig.withAllowNullForCollections(false))
+    lazy val nonEmpty: JsonValueCodec[JONonEmpty] =
+      JsonCodecMaker.make[JONonEmpty](CodecMakerConfig.withAllowNullForCollections(false))
+    lazy val dependent: JsonValueCodec[JODependent] =
+      JsonCodecMaker.make[JODependent](CodecMakerConfig.withAllowNullForCollections(false))
+  }
+  object noNullForCollectionsMapAsArray {
+    lazy val maps: JsonValueCodec[JOMaps] =
+      JsonCodecMaker.make[JOMaps](CodecMakerConfig.withAllowNullForCollections(false).withMapAsArray(true))
+  }
+  object strictNullOrEmpty {
+    lazy val defaults: JsonValueCodec[JODefaults] = JsonCodecMaker.make[JODefaults](
+      CodecMakerConfig.withUseDefaultForNullOrEmpty(false).withAllowNullForCollections(false)
+    )
+    lazy val emptyable: JsonValueCodec[JOEmptyable] = JsonCodecMaker.make[JOEmptyable](
+      CodecMakerConfig.withUseDefaultForNullOrEmpty(false).withAllowNullForCollections(false)
+    )
+    lazy val dependent: JsonValueCodec[JODependent] = JsonCodecMaker.make[JODependent](
+      CodecMakerConfig.withUseDefaultForNullOrEmpty(false).withAllowNullForCollections(false)
+    )
+  }
+  object nestedOptionsAsNone {
+    lazy val nestedOption: JsonValueCodec[JONestedOption] = JsonCodecMaker.make[JONestedOption](
+      CodecMakerConfig.withSkipNestedOptionValues(true).withDistinguishNullAndMissingNestedOptions(false)
+    )
+    lazy val nestedOptionDefault: JsonValueCodec[JONestedOptionDefault] = JsonCodecMaker.make[JONestedOptionDefault](
+      CodecMakerConfig.withSkipNestedOptionValues(true).withDistinguishNullAndMissingNestedOptions(false)
+    )
   }
   object makeWithoutDiscriminator {
     lazy val shape: JsonValueCodec[JOShape] = JsonCodecMaker.makeWithoutDiscriminator[JOShape]
@@ -256,6 +342,12 @@ object JoUpstream {
     lazy val shape: JsonValueCodec[JOShape] = JsonCodecMaker.makeCirceLike[JOShape]
     lazy val colour: JsonValueCodec[JOColour] = JsonCodecMaker.makeCirceLike[JOColour]
     lazy val emptyable: JsonValueCodec[JOEmptyable] = JsonCodecMaker.makeCirceLike[JOEmptyable]
+    lazy val defaults: JsonValueCodec[JODefaults] = JsonCodecMaker.makeCirceLike[JODefaults]
+    lazy val nestedOption: JsonValueCodec[JONestedOption] = JsonCodecMaker.makeCirceLike[JONestedOption]
+    lazy val numbers: JsonValueCodec[JONumbers] = JsonCodecMaker.makeCirceLike[JONumbers]
+    lazy val dependent: JsonValueCodec[JODependent] = JsonCodecMaker.makeCirceLike[JODependent]
+    lazy val nestedOptionDefault: JsonValueCodec[JONestedOptionDefault] =
+      JsonCodecMaker.makeCirceLike[JONestedOptionDefault]
   }
   object makeCirceLikeSnakeCased {
     lazy val camel: JsonValueCodec[JOCamel] = JsonCodecMaker.makeCirceLikeSnakeCased[JOCamel]

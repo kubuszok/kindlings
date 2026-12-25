@@ -75,6 +75,9 @@ final class JsoniterOracleSpec extends MacroSuite {
     test("optionInt")(check(JoCases.upstreamDefaults.optionInt, JoSamples.optionInt)())
     test("tupleTop")(check(JoCases.upstreamDefaults.tupleTop, JoSamples.tupleTop)())
     test("literal")(check(JoCases.upstreamDefaults.literal, JoSamples.literal)())
+    test("numbers")(check(JoCases.upstreamDefaults.numbers, JoSamples.numbers)())
+    test("dependent")(check(JoCases.upstreamDefaults.dependent, JoSamples.dependent)())
+    test("nestedOptionDefault")(check(JoCases.upstreamDefaults.nestedOptionDefault, JoSamples.nestedOptionDefault)())
   }
   group("upstreamDefaultsRecursive") {
     test("tree")(check(JoCases.upstreamDefaultsRecursive.tree, JoSamples.tree)())
@@ -207,6 +210,17 @@ final class JsoniterOracleSpec extends MacroSuite {
     test("mapIntString")(
       check(JoCases.kindlingsDefaults.mapIntString, JoSamples.mapIntString)(
         "decode {\"1\":\"v\",\"2\":\"v\",\"3\":\"v\",\"4\":\"v\",\"5\":\"v\",\"6\":\"v\",\"7\":\"v\",\"8\"...(10169 chars): kindlings=accepted HashMap(809 -> v, 629 -> v, 1024 -> v, 760 -> v, 101 -> v, 4...(10175 chars) upstream=rejected: too many map inserts, offset: 0x000027b7"
+      )
+    )
+    test("nestedOptionDefault")(
+      check(JoCases.kindlingsDefaults.nestedOptionDefault, JoSamples.nestedOptionDefault)(
+        "encode JONestedOptionDefault(Some(Some(1)),Some(2)): kindlings={\"oo\":{\"Some\":{\"value\":1}},\"o\":2} upstream={}",
+        "encode JONestedOptionDefault(None,None): kindlings={\"oo\":null,\"o\":null} upstream={}",
+        "encode JONestedOptionDefault(Some(None),Some(3)): kindlings={\"oo\":\"None\",\"o\":3} upstream={\"oo\":{\"type\":\"None\"},\"o\":3}",
+        "decode {\"oo\":{\"type\":\"None\"}}: kindlings=rejected: illegal discriminator, offset: 0x0000000d upstream=accepted JONestedOptionDefault(Some(None),Some(2))",
+        "decode {\"oo\":{\"type\":\"Some\",\"value\":5}}: kindlings=rejected: illegal discriminator, offset: 0x0000000d upstream=accepted JONestedOptionDefault(Some(Some(5)),Some(2))",
+        "decode {\"oo\":\"None\"}: kindlings=accepted JONestedOptionDefault(Some(None),Some(2)) upstream=rejected: expected '{', offset: 0x00000006",
+        "decode {\"oo\":{\"type\":\"None\"},\"o\":3}: kindlings=rejected: illegal discriminator, offset: 0x0000000d upstream=accepted JONestedOptionDefault(Some(None),Some(3))"
       )
     )
   }
@@ -342,14 +356,8 @@ final class JsoniterOracleSpec extends MacroSuite {
     test("defaults")(check(JoCases.requireDefaults.defaults, JoSamples.defaults)())
   }
   group("noDuplicationCheck") {
-    // Documented difference (jsoniter-derivation guide, "Missing fields"): with `checkFieldDuplication = false`,
-    // jsoniter-scala passes the value read for an earlier duplicate of the key as the decoder's `default` (so a repeated
-    // `null` keeps it); Kindlings passes the field's default (here `nullValue`, `None`).
-    test("person")(
-      check(JoCases.noDuplicationCheck.person, JoSamples.person)(
-        "decode {\"name\":\"Ann\",\"age\":30,\"email\":\"a@b.c\",\"tags\":[\"x\"],\"email\":null}: kindlings=accepted JOPerson(Ann,30,None,List(x)) upstream=accepted JOPerson(Ann,30,Some(a@b.c),List(x))"
-      )
-    )
+    // As jsoniter-scala since 2.44: the last value of a repeated key wins (also a repeated `null`).
+    test("person")(check(JoCases.noDuplicationCheck.person, JoSamples.person)())
     test("defaults")(check(JoCases.noDuplicationCheck.defaults, JoSamples.defaults)())
   }
   group("stringified") {
@@ -391,6 +399,9 @@ final class JsoniterOracleSpec extends MacroSuite {
   }
   group("skipNestedOptionValues") {
     test("nestedOption")(check(JoCases.skipNestedOptionValues.nestedOption, JoSamples.nestedOption)())
+    test("nestedOptionDefault")(
+      check(JoCases.skipNestedOptionValues.nestedOptionDefault, JoSamples.nestedOptionDefault)()
+    )
   }
   group("inlineOneValueClasses") {
     test("user")(check(JoCases.inlineOneValueClasses.user, JoSamples.user)())
@@ -404,6 +415,53 @@ final class JsoniterOracleSpec extends MacroSuite {
   }
   group("encodingOnly") {
     test("person")(check(JoCases.encodingOnly.person, JoSamples.person)())
+  }
+  group("allowStringifiedNumbers") {
+    test("numbers")(check(JoCases.allowStringifiedNumbers.numbers, JoSamples.numbers)())
+    test("primitives")(check(JoCases.allowStringifiedNumbers.primitives, JoSamples.primitives)())
+    test("literal")(check(JoCases.allowStringifiedNumbers.literal, JoSamples.literal)())
+  }
+  group("allowDecimalNotationForIntegers") {
+    test("numbers")(check(JoCases.allowDecimalNotationForIntegers.numbers, JoSamples.numbers)())
+    test("primitives")(check(JoCases.allowDecimalNotationForIntegers.primitives, JoSamples.primitives)())
+    test("big")(check(JoCases.allowDecimalNotationForIntegers.big, JoSamples.big)())
+  }
+  group("numberOptions") {
+    test("numbers")(check(JoCases.numberOptions.numbers, JoSamples.numbers)())
+    test("big")(check(JoCases.numberOptions.big, JoSamples.big)())
+  }
+  group("stringifiedNumberOptions") {
+    test("listInt")(check(JoCases.stringifiedNumberOptions.listInt, JoSamples.listInt)())
+    test("tupleTop")(check(JoCases.stringifiedNumberOptions.tupleTop, JoSamples.tupleTop)())
+  }
+  group("noDefaultForNullOrEmpty") {
+    test("defaults")(check(JoCases.noDefaultForNullOrEmpty.defaults, JoSamples.defaults)())
+    test("emptyable")(check(JoCases.noDefaultForNullOrEmpty.emptyable, JoSamples.emptyable)())
+    test("nonEmpty")(check(JoCases.noDefaultForNullOrEmpty.nonEmpty, JoSamples.nonEmpty)())
+    test("dependent")(check(JoCases.noDefaultForNullOrEmpty.dependent, JoSamples.dependent)())
+    test("nestedOptionDefault")(
+      check(JoCases.noDefaultForNullOrEmpty.nestedOptionDefault, JoSamples.nestedOptionDefault)()
+    )
+  }
+  group("noNullForCollections") {
+    test("defaults")(check(JoCases.noNullForCollections.defaults, JoSamples.defaults)())
+    test("emptyable")(check(JoCases.noNullForCollections.emptyable, JoSamples.emptyable)())
+    test("collections")(check(JoCases.noNullForCollections.collections, JoSamples.collections)())
+    test("maps")(check(JoCases.noNullForCollections.maps, JoSamples.maps)())
+    test("nonEmpty")(check(JoCases.noNullForCollections.nonEmpty, JoSamples.nonEmpty)())
+    test("dependent")(check(JoCases.noNullForCollections.dependent, JoSamples.dependent)())
+  }
+  group("noNullForCollectionsMapAsArray") {
+    test("maps")(check(JoCases.noNullForCollectionsMapAsArray.maps, JoSamples.maps)())
+  }
+  group("strictNullOrEmpty") {
+    test("defaults")(check(JoCases.strictNullOrEmpty.defaults, JoSamples.defaults)())
+    test("emptyable")(check(JoCases.strictNullOrEmpty.emptyable, JoSamples.emptyable)())
+    test("dependent")(check(JoCases.strictNullOrEmpty.dependent, JoSamples.dependent)())
+  }
+  group("nestedOptionsAsNone") {
+    test("nestedOption")(check(JoCases.nestedOptionsAsNone.nestedOption, JoSamples.nestedOption)())
+    test("nestedOptionDefault")(check(JoCases.nestedOptionsAsNone.nestedOptionDefault, JoSamples.nestedOptionDefault)())
   }
   group("makeWithoutDiscriminator") {
     // Documented superset (jsoniter-derivation guide, "ADTs, enums and tuples"): without a discriminator a case object is
@@ -428,6 +486,11 @@ final class JsoniterOracleSpec extends MacroSuite {
     test("shape")(check(JoCases.makeCirceLike.shape, JoSamples.shape)())
     test("colour")(check(JoCases.makeCirceLike.colour, JoSamples.colour)())
     test("emptyable")(check(JoCases.makeCirceLike.emptyable, JoSamples.emptyable)())
+    test("defaults")(check(JoCases.makeCirceLike.defaults, JoSamples.defaults)())
+    test("nestedOption")(check(JoCases.makeCirceLike.nestedOption, JoSamples.nestedOption)())
+    test("numbers")(check(JoCases.makeCirceLike.numbers, JoSamples.numbers)())
+    test("dependent")(check(JoCases.makeCirceLike.dependent, JoSamples.dependent)())
+    test("nestedOptionDefault")(check(JoCases.makeCirceLike.nestedOptionDefault, JoSamples.nestedOptionDefault)())
   }
   group("makeCirceLikeSnakeCased") {
     test("camel")(check(JoCases.makeCirceLikeSnakeCased.camel, JoSamples.camel)())

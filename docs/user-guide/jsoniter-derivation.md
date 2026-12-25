@@ -175,7 +175,13 @@ implicit val config: JsoniterConfig = JsoniterConfig.default
 | `withSkipNestedOptionValues` | For `Option[Option[A]]`: `null` decodes as `Some(None)` (and `Some(None)` is written as `null`), so with `withTransientNone` an absent field (`None`) and `null` (`Some(None)`) round-trip. Without it, as in jsoniter-scala, an `Option` nested in an `Option` is encoded as the ADT `Option` (see below) |
 | `withAlwaysEmitDiscriminator` | Codecs of ADT leaf classes / case objects (e.g. `derived[Leaf]`) also write the discriminator configured with `withDiscriminator`; their decoders accept it but do not require it |
 | `withInlineOneValueClasses` | Inline classes with one (non-transient) field to their wrapped value, also as map keys; transient parameters get their defaults (also with a config only known at runtime, where one-value-class map keys are always inlined) |
-| `withEmptyCollectionsAsEmpty` | An explicit empty array/object (`[]`/`{}`) for a collection/map field with a default value decodes as an empty collection/map instead of the default (see [Missing fields](#missing-fields)). Kindlings-only; `withEmptyCollectionsAsDefault(true)` restores jsoniter-scala's behaviour, the default |
+| `withEmptyCollectionsAsEmpty` | **Deprecated since 0.4.3**, use `withUseDefaultForNullOrEmpty(false)`. An explicit empty array/object (`[]`/`{}`) for a collection/map field with a default value decodes as an empty collection/map instead of the default (see [Missing fields](#missing-fields)). Kindlings-only; `withEmptyCollectionsAsDefault(true)` restores jsoniter-scala's behaviour, the default. `withUseDefaultForNullOrEmpty(false)` does the same and more (also for `null` of `Option` and collection fields) |
+| `withUseDefaultForNullOrEmpty(false)` | jsoniter-scala's `useDefaultForNullOrEmpty` (default `true`): when `false`, the default value of an `Option` or collection/map field is used only when the field is missing - a JSON `null` is `None` / an empty collection and `[]`/`{}` an empty collection (see [Missing fields](#missing-fields)) |
+| `withAllowNullForCollections(false)` | jsoniter-scala's `allowNullForCollections` (default `true`): when `false`, a JSON `null` of a collection, map, array or bit set is rejected (`expected '['` / `expected '{'`), also for a field with a default value |
+| `withAllowStringifiedNumbers` | jsoniter-scala's `allowStringifiedNumbers`: numbers (also boxed, `BigInt`, `BigDecimal`, numeric literal types and bit set values) are read from JSON numbers and from JSON strings (`1` and `"1"`); writing does not change |
+| `withAllowDecimalNotationForIntegers` | jsoniter-scala's `allowDecimalNotationForIntegers`: `Byte`, `Short`, `Int`, `Long` and `BigInt` are also read from numbers with a fraction or an exponent when they are whole numbers in range (`1.0`, `1e0`, `300e-2`); `3.5` is `illegal number`, `128.0` for a `Byte` `value is too large for byte`. Such integers are read as any number and boxed, so decoding is slower |
+| `withDistinguishNullAndMissingNestedOptions(false)` | jsoniter-scala's `distinguishNullAndMissingNestedOptions` (default `true`): with `withSkipNestedOptionValues`, a JSON `null` of an `Option[Option[A]]` decodes as `None` (like a missing field) instead of `Some(None)` |
+| `withDeriveNestedClasses(false)` | jsoniter-scala's `deriveNestedClasses` (default `true`): when `false`, nested classes, objects, sealed types, enums and value classes need implicit codecs (as circe's semi-automatic derivation), a compile-time error names the first one without (`No implicit 'JsonValueCodec' defined for ...`). The derived type itself (and its recursive references), the cases of a derived sealed type, `Option`s, collections, tuples, named tuples and opaque types are still derived. Only with a config known at compile time (see [Compile-time and runtime configs](#compile-time-and-runtime-configs)) |
 | `withTransientNull` | Skip fields of nullable types (Scala 3 `T \| Null`) holding `null` during encoding, as in jsoniter-scala. No effect on other fields (a `null` `String` field still fails to encode) and on Scala 2 |
 | `withScalaTransientSupport` | Treat `scala.transient` like `@transientField` (also with a config only known at runtime: then the codec checks the flag) |
 | `withDecodingOnly` / `withEncodingOnly` | The other direction throws `NotImplementedError` ("an implementation is missing"), as in jsoniter-scala |
@@ -193,6 +199,13 @@ Presets equivalent to jsoniter-scala's `JsonCodecMaker.makeXxx[A]` entry points 
 `makeOpenapiLike`, `makeOpenapiLike(discriminatorFieldName)`, `makeOpenapiLike(discriminatorFieldName, mapper)` (the
 mapper receives simple class names) and `makeOpenapiLikeWithoutDiscriminator`:
 `KindlingsJsonValueCodec.derived[A](JsoniterConfig.makeCirceLike)` is upstream's `JsonCodecMaker.makeCirceLike[A]`.
+As in jsoniter-scala 2.43+, `makeCirceLike` and `makeCirceLikeSnakeCased` decode like circe's default derivation:
+required collection fields and fields with default values (`requireCollectionFields`, `requireDefaultFields`), no
+duplicate-key check (the last value wins), `skipNestedOptionValues` with `null` and a missing field both `None`
+(`withDistinguishNullAndMissingNestedOptions(false)`), `null` collections rejected
+(`withAllowNullForCollections(false)`), defaults only for missing fields (`withUseDefaultForNullOrEmpty(false)`), and
+numbers also from strings and integers also in decimal notation (`withAllowStringifiedNumbers`,
+`withAllowDecimalNotationForIntegers`).
 
 jsoniter-scala's checks of contradictory settings - `decodingOnly` with `encodingOnly`, `requireCollectionFields` with
 `transientEmpty`, `requireDefaultFields` with `transientDefault`, `circeLikeObjectEncoding` with a discriminator,
@@ -265,9 +278,9 @@ An explicit `null` is not the same as an absent field. As in jsoniter-scala:
 
 | Field | JSON `null` |
 |-------|-------------|
-| `Option[A]` | `None` (`Some(None)` for `Option[Option[A]]` with `withSkipNestedOptionValues`) |
-| collection or map (no default) | an empty one (also with `withRequireCollectionFields`) |
-| reference type with a default value (`String`, `BigInt`, collection, case class, `Option` other than `Option[Option[_]]`, ...) | the default value |
+| `Option[A]` | `None` (`Some(None)` for `Option[Option[A]]` with `withSkipNestedOptionValues`, unless `withDistinguishNullAndMissingNestedOptions(false)`) |
+| collection or map (no default) | an empty one (also with `withRequireCollectionFields`); rejected with `withAllowNullForCollections(false)` |
+| reference type with a default value (`String`, `BigInt`, collection, case class, `Option`, ...) | the default value (for `Option` and collection fields not with `withUseDefaultForNullOrEmpty(false)`: then `None` / an empty collection; collections are rejected with `withAllowNullForCollections(false)`; for `Option[Option[A]]` not with `withSkipNestedOptionValues` unless `withDistinguishNullAndMissingNestedOptions(false)`: then `Some(None)`) |
 | Scala 3 nullable type `T \| Null` | `null` (also when absent: such fields are never required) |
 | primitive or value class (`Int`, ...), or reference type without a default | fails with `JsonReaderException` |
 
@@ -278,14 +291,17 @@ collection and map codecs and an error for case classes.
 
 A field with a default value is decoded as jsoniter-scala does, with that default as the `default` argument of its
 decoder: an empty JSON array/object (`[]`/`{}`) for a collection or map field with a default value is that default
-(`"l":[]` decodes `l: List[Int] = List(0)` as `List(0)`; see below for `withEmptyCollectionsAsEmpty`), and a
+(`"l":[]` decodes `l: List[Int] = List(0)` as `List(0)`; see below for `withUseDefaultForNullOrEmpty(false)`), and a
 user-provided `JsonValueCodec` of a field receives the field's default value (its `nullValue` for a field without one) as
-`default` and decides itself what a JSON `null` is. Defaults that depend on preceding parameter lists are not passed (the
-codec's `nullValue` is), and neither are defaults with `withRequireDefaultFields` (as in jsoniter-scala: then `"l":[]`
-is `Nil`, and `"s":null` for `s: String = "x"` is rejected). Two differences: with `checkFieldDuplication = false`,
-jsoniter-scala passes the value read for an earlier duplicate of the key instead of the default; and jsoniter-scala's
-error for a value of another JSON type in a field with a default value says `or null` (`expected '{' or null`), which
-Kindlings' does not (`expected '{'`).
+`default` and decides itself what a JSON `null` is (with `withUseDefaultForNullOrEmpty(false)` an `Option` or collection
+field's codec gets its `nullValue`). Defaults are not passed with `withRequireDefaultFields` (as in jsoniter-scala: then
+`"l":[]` is `Nil`, and `"s":null` for `s: String = "x"` is rejected). A default that depends on preceding parameter
+lists is applied after the object is read, as in jsoniter-scala 2.44+: for a missing field, and also for a JSON `null`
+of a reference-typed field and for `[]` of a collection field (`None`/`[]` of `Option`/collection fields only with
+`useDefaultForNullOrEmpty`, the default). With `checkFieldDuplication = false` the last value of a repeated key wins
+(also a repeated `null`), as in jsoniter-scala 2.44+. One difference: jsoniter-scala's error for a value of another
+JSON type in a field with a default value says `or null` (`expected '{' or null`), which Kindlings' does not
+(`expected '{'`).
 
 When the config is known at compile time, a default value which does not depend on other parameters is evaluated on
 every decode, also when the field is present (as in jsoniter-scala, which starts each field with its default). Keep
@@ -294,15 +310,20 @@ default expressions free of side effects. With a runtime config, a default is ev
 | Collection or map field with a non-empty default value | `[]` / `{}` | JSON `null` | absent |
 |--------------------------------------------------------|-------------|-------------|--------|
 | default config (as jsoniter-scala) | the default value | the default value | the default value |
-| `withEmptyCollectionsAsEmpty` | an empty collection/map | the default value | the default value |
+| `withEmptyCollectionsAsEmpty` (deprecated) | an empty collection/map | the default value | the default value |
+| `withUseDefaultForNullOrEmpty(false)` | an empty collection/map | an empty collection/map | the default value |
+| `withAllowNullForCollections(false)` | the default value | rejected (`expected '['`) | the default value |
+| both of the above (as `makeCirceLike`) | an empty collection/map | rejected (`expected '['`) | the default value |
 
 !!! warning "Round-trips under Kindlings' write-everything defaults"
 
     Kindlings writes every field by default (`transientDefault` and `transientEmpty` are off, unlike jsoniter-scala's
     `make`), so `case class C(xs: List[Int] = List(1))` encodes `C(Nil)` as `{"xs":[]}` - which the default config
     decodes as `C(List(1))`, as jsoniter-scala does. If you write every field (or come from circe, where `[]` is always
-    an empty collection) and need such values to round-trip, use `withEmptyCollectionsAsEmpty`. (`withTransientEmpty`
-    does not help: it omits the empty collection, and an absent field is decoded as the default too.)
+    an empty collection) and need such values to round-trip, use `withUseDefaultForNullOrEmpty(false)` (jsoniter-scala's
+    option, which also keeps a `null` written for a `None` field as `None`). The older Kindlings-only
+    `withEmptyCollectionsAsEmpty` (only for `[]`/`{}`) is deprecated in its favour. (`withTransientEmpty` does not help: it omits the empty
+    collection, and an absent field is decoded as the default too.)
 
 A case class without fields (or with only `@transientField` fields) skips unknown keys like any other case class (and
 rejects them with `withSkipUnexpectedFields(false)`). Case objects skip the content of their JSON object.
@@ -326,7 +347,9 @@ its `fieldNameMapper` gives are computed once per codec instance, on first use, 
 result never depends on the incremental-compilation state, members of classes/objects of the module being compiled are
 not evaluated by reflection: on Scala 3 their `val`s are followed to their right-hand side, on Scala 2 such configs are
 always treated as runtime configs, whether their classes are compiled in the same run or by an earlier incremental run
-(a Scala 2 macro cannot see the right-hand side of a `val`).
+(a Scala 2 macro cannot see the right-hand side of a `val`). Only `withDeriveNestedClasses(false)` (and
+`withScalaTransientSupport`'s choice of fields for some types) need a config known at compile time: a runtime config
+cannot change which codecs are derived, so with one nested classes are always derived.
 
 ## Other notes
 

@@ -813,6 +813,22 @@ object JuOptimized {
   // makeCirceLike
   lazy val makeCirceLikeBase: JsonValueCodec[JUCirce.Base] =
     KindlingsJsonValueCodec.derived[JUCirce.Base](JsoniterConfig.makeCirceLike)
+  lazy val makeCirceLikeConformanceNumbers: JsonValueCodec[JUCirceLike.Numbers] =
+    KindlingsJsonValueCodec.derived[JUCirceLike.Numbers](JsoniterConfig.makeCirceLike)
+  lazy val makeCirceLikeConformanceOthers: JsonValueCodec[JUCirceLike.Others] =
+    KindlingsJsonValueCodec.derived[JUCirceLike.Others](JsoniterConfig.makeCirceLike)
+  lazy val makeCirceLikeConformanceOptions: JsonValueCodec[JUCirceLike.Options] =
+    KindlingsJsonValueCodec.derived[JUCirceLike.Options](JsoniterConfig.makeCirceLike)
+  lazy val makeCirceLikeConformanceCollections: JsonValueCodec[JUCirceLike.Collections] =
+    KindlingsJsonValueCodec.derived[JUCirceLike.Collections](JsoniterConfig.makeCirceLike)
+  lazy val makeCirceLikeConformanceDefaults: JsonValueCodec[JUCirceLike.Defaults] =
+    KindlingsJsonValueCodec.derived[JUCirceLike.Defaults](JsoniterConfig.makeCirceLike)
+  lazy val makeCirceLikeConformanceEmpty: JsonValueCodec[JUCirceLike.Empty] =
+    KindlingsJsonValueCodec.derived[JUCirceLike.Empty](JsoniterConfig.makeCirceLike)
+  lazy val makeCirceLikeConformanceAdt: JsonValueCodec[JUCirceLike.Adt] =
+    KindlingsJsonValueCodec.derived[JUCirceLike.Adt](JsoniterConfig.makeCirceLike)
+  lazy val makeCirceLikeConformanceOuter: JsonValueCodec[JUCirceLike.Outer] =
+    KindlingsJsonValueCodec.derived[JUCirceLike.Outer](JsoniterConfig.makeCirceLike)
   // makeCirceLikeSnakeCased
   lazy val makeCirceLikeSnakeCasedBase: JsonValueCodec[JUCirce.Base] =
     KindlingsJsonValueCodec.derived[JUCirce.Base](JsoniterConfig.makeCirceLikeSnakeCased)

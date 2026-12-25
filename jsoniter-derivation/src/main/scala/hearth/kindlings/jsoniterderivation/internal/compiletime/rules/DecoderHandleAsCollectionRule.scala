@@ -22,21 +22,63 @@ trait DecoderHandleAsCollectionRuleImpl {
             // that, instead of the old map-rule (`IsMap.parse` = `IsCollection.parse` + cast) followed by a separate
             // collection rule that parsed `IsCollection` again — every non-map field paid for the parse twice.
             import isCollection.Underlying as Item
+            val acceptsNull = nullAsEmpty[A, Item](isCollection.value)
             isCollection.value.asMap match {
               case Some(isMapOf) =>
-                DecoderHandleAsMapRule.decodeMapEntries[A, Item](isMapOf)
+                DecoderHandleAsMapRule
+                  .decodeMapEntries[A, Item](isMapOf)
+                  .map(rejectingNullUnlessAllowed(_, acceptsNull, isMap = true))
               case None if isNonEmptyList[A] =>
                 decodeNonEmptyList[A, Item]
               case None =>
                 implicit val JsonReaderT: Type[JsonReader] = CTypes.JsonReader
-                if (dctx.evaluatedConfig.isDefined) decodeCollectionInline[A, Item](isCollection.value)
-                else decodeCollectionViaHelper[A, Item](isCollection.value)
+                (if (dctx.evaluatedConfig.isDefined) decodeCollectionInline[A, Item](isCollection.value)
+                 else decodeCollectionViaHelper[A, Item](isCollection.value))
+                  .map(rejectingNullUnlessAllowed(_, acceptsNull, isMap = false))
             }
 
           case _ =>
             MIO.pure(Rule.yielded(s"The type ${Type[A].prettyPrint} is not a collection or map"))
         }
       }
+
+    /** `allowNullForCollections` off: a JSON `null` of a collection or map that would decode it as empty is rejected,
+      * as in jsoniter-scala (`expected '['`, `'{'` for maps written as JSON objects).
+      */
+    @scala.annotation.nowarn("msg=is never used")
+    private[compiletime] def rejectingNullUnlessAllowed[A: DecoderCtx](
+        applicability: Rule.Applicability[Expr[A]],
+        acceptsNull: Boolean,
+        isMap: Boolean
+    ): Rule.Applicability[Expr[A]] =
+      if (!acceptsNull || dctx.evaluatedConfig.exists(_.allowNullForCollections)) applicability
+      else
+        applicability match {
+          case Rule.Applicability.Matched(decode) =>
+            implicit val ByteT: Type[Byte] = CTypes.Byte
+            val token: Expr[Byte] = dctx.evaluatedConfig match {
+              case Some(c) => Expr((if (isMap && !c.mapAsArray) '{' else '[').toByte)
+              case None    =>
+                if (isMap) Expr.quote(if (Expr.splice(dctx.config).mapAsArray) '['.toByte else '{'.toByte)
+                else Expr('['.toByte)
+            }
+            val reject: Expr[Unit] = Expr.quote {
+              JsoniterDerivationUtils.rejectNullCollection(Expr.splice(dctx.reader), Expr.splice(token))
+            }
+            Rule.matched(dctx.evaluatedConfig match {
+              case Some(_) =>
+                Expr.quote {
+                  Expr.splice(reject)
+                  Expr.splice(decode)
+                }
+              case None =>
+                Expr.quote {
+                  if (!Expr.splice(dctx.config).allowNullForCollections) Expr.splice(reject)
+                  Expr.splice(decode)
+                }
+            })
+          case other => other
+        }
 
     /** `scala.collection.immutable.::` (a non-empty `List`): an `IsCollection` (Hearth's provider builds it from a
       * `List`, failing for an empty one), decoded as jsoniter-scala does (see [[decodeNonEmptyList]]).

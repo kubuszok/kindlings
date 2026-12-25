@@ -551,6 +551,17 @@ final class JsoniterUpstreamSpecOracleSpec extends MacroSuite {
   }
   group("makeCirceLike") {
     test("base")(check(JuCases.makeCirceLike.base, JuSamples.circeBase)())
+    // JsonCodecMakerCirceLikeSpec (v2.45.0)
+    test("conformanceNumbers")(check(JuCases.makeCirceLike.conformanceNumbers, JuSamples.circeLikeNumbers)())
+    test("conformanceOthers")(check(JuCases.makeCirceLike.conformanceOthers, JuSamples.circeLikeOthers)())
+    test("conformanceOptions")(check(JuCases.makeCirceLike.conformanceOptions, JuSamples.circeLikeOptions)())
+    test("conformanceCollections")(
+      check(JuCases.makeCirceLike.conformanceCollections, JuSamples.circeLikeCollections)()
+    )
+    test("conformanceDefaults")(check(JuCases.makeCirceLike.conformanceDefaults, JuSamples.circeLikeDefaults)())
+    test("conformanceEmpty")(check(JuCases.makeCirceLike.conformanceEmpty, JuSamples.circeLikeEmpty)())
+    test("conformanceAdt")(check(JuCases.makeCirceLike.conformanceAdt, JuSamples.circeLikeAdt)())
+    test("conformanceOuter")(check(JuCases.makeCirceLike.conformanceOuter, JuSamples.circeLikeOuter)())
   }
   group("makeCirceLikeSnakeCased") {
     test("base")(check(JuCases.makeCirceLikeSnakeCased.base, JuSamples.circeBase)())

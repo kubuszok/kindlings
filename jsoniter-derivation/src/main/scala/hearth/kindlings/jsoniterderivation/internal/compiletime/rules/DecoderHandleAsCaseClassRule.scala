@@ -254,6 +254,7 @@ trait DecoderHandleAsCaseClassRuleImpl {
           deriveFieldDecodeCall[Field](using Type[Field], dctx.copy(stringified = Some(hasStringifiedAnnotation)))
             .map { rawDecode =>
               val decode = withFieldDefault[Field](param, dctx.config, dctx.evaluatedConfig)(rawDecode)
+              val dependent = dependentDefault[Field](param, dctx.config, dctx.evaluatedConfig)(decode)
               val readField: Expr[JsonReader] => Expr[Any] =
                 if (isTransientAtRuntimeOnly[A](param, dctx.evaluatedConfig)) { (reader: Expr[JsonReader]) =>
                   Expr.quote {
@@ -263,7 +264,12 @@ trait DecoderHandleAsCaseClassRuleImpl {
                       (r: JsonReader) => Expr.splice(decode(Expr.quote(r))).asInstanceOf[Any]
                     )
                   }
-                } else (reader: Expr[JsonReader]) => Expr.quote(Expr.splice(decode(reader)).asInstanceOf[Any])
+                } else
+                  dependent match {
+                    // the empty value stays absent, so the default is filled in after the object is read
+                    case Some(d) => (reader: Expr[JsonReader]) => decodeOrAbsent[Field](d, reader)
+                    case None => (reader: Expr[JsonReader]) => Expr.quote(Expr.splice(decode(reader)).asInstanceOf[Any])
+                  }
               (fName, param, index, readField)
             }
         }
@@ -557,7 +563,11 @@ trait DecoderHandleAsCaseClassRuleImpl {
                 val isStringifiedStaticallyFalse = true // fields are stringified only by `@stringified`
 
                 val inlinedDecode: Option[Expr[JsonReader] => Expr[Field]] =
-                  if (isStringifiedStaticallyFalse && !hasStringifiedAnnotation)
+                  // (the number options are read by the built-in rule)
+                  if (
+                    isStringifiedStaticallyFalse && !hasStringifiedAnnotation && !config.allowStringifiedNumbers &&
+                    !config.allowDecimalNotationForIntegers
+                  )
                     inlineBuiltInDecode[Field](Expr.quote(null.asInstanceOf[JsonReader])).flatMap { _ =>
                       summonJsonValueCodecCached[Field] match {
                         case Right(_) => None
@@ -591,7 +601,11 @@ trait DecoderHandleAsCaseClassRuleImpl {
                 }
 
                 deriveMIO.map { rawDecodeField =>
-                  val decodeField = withFieldDefault[Field](param, dctx.config, dctx.evaluatedConfig)(rawDecodeField)
+                  val decodeFieldWithDefault =
+                    withFieldDefault[Field](param, dctx.config, dctx.evaluatedConfig)(rawDecodeField)
+                  val dependent =
+                    dependentDefault[Field](param, dctx.config, dctx.evaluatedConfig)(decodeFieldWithDefault)
+                  val decodeField = dependent.fold(decodeFieldWithDefault)(_.decode)
                   // Absent-field handling (see DecoderAbsentFieldSupport), resolved at compile time: an `Option`
                   // without an applicable default starts as `None`; every other field gets a presence flag checked
                   // after the read loop (fill with default/empty, or fail as required). The flag also detects
@@ -645,7 +659,15 @@ trait DecoderHandleAsCaseClassRuleImpl {
                               case None           =>
                                 setter(missingRequiredFieldOf[Field](readerExpr, Expr(mappedName)))
                             }
-                            Expr.quote(if (!Expr.splice(isPresent)) Expr.splice(fill))
+                            dependent match {
+                              // a field still holding its empty value gets the default too (see `DependentDefault`)
+                              case Some(d) =>
+                                Expr.quote {
+                                  if (!Expr.splice(isPresent) || Expr.splice(d.holdsEmptyValue(getter)))
+                                    Expr.splice(fill)
+                                }
+                              case None => Expr.quote(if (!Expr.splice(isPresent)) Expr.splice(fill))
+                            }
                           }
                         (fName, mappedName, getter.as_??, setFromReader, afterLoop)
                     }

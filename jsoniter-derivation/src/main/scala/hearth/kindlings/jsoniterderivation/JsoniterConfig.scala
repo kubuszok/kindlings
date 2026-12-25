@@ -144,10 +144,199 @@ final case class JsoniterConfig(
     * collection/map, not as the default (a Kindlings superset of jsoniter-scala). Recommended with Kindlings'
     * write-everything defaults (`transientDefault`/`transientEmpty` off), under which a value with an empty collection
     * is written as `[]` and would otherwise be read back as the field's default.
+    *
+    * Deprecated in favour of jsoniter-scala's own option, `withUseDefaultForNullOrEmpty(false)`, which also decodes
+    * `[]`/`{}` as an empty collection/map. Unlike this method it also decodes JSON `null` of `Option` and collection
+    * fields as `None`/empty instead of the default.
     */
+  @deprecated(
+    "Use withUseDefaultForNullOrEmpty(false), jsoniter-scala's own option (it also decodes null as None/empty instead of the default)",
+    "0.4.3"
+  )
   def withEmptyCollectionsAsEmpty: JsoniterConfig = copy(emptyCollectionsAsDefault = false)
+
+  // The options added in jsoniter-scala 2.43-2.45 are not constructor parameters: adding one would change the binary
+  // signatures (`apply`, `copy`, `unapply`) that code compiled against earlier 0.4.x versions links to. One bit each in
+  // `configFlags`, see `JsoniterConfig.DefaultFlags`.
+  private var configFlags: Int = JsoniterConfig.DefaultFlags
+
+  private def flag(bit: Int): Boolean = (configFlags & bit) != 0
+  private def withFlag(bit: Int, value: Boolean): JsoniterConfig = {
+    val updated = copy()
+    updated.configFlags = if (value) configFlags | bit else configFlags & ~bit
+    updated
+  }
+
+  /** As jsoniter-scala's `useDefaultForNullOrEmpty` (`true` by default): a JSON `null` of an `Option` field, and a JSON
+    * `null` or an empty JSON array/object of a collection/map field, decode as the field's default value. When `false`,
+    * default values of `Option` and collection fields are used for missing fields only (`null` is `None`, `[]` an empty
+    * collection).
+    */
+  def useDefaultForNullOrEmpty: Boolean = flag(JsoniterConfig.UseDefaultForNullOrEmptyFlag)
+
+  /** As jsoniter-scala's `allowNullForCollections` (`true` by default): a JSON `null` decodes as an empty collection,
+    * array or map (or, with [[useDefaultForNullOrEmpty]], as the default value of a collection field). When `false`, it
+    * is rejected (`expected '['` / `expected '{'`).
+    */
+  def allowNullForCollections: Boolean = flag(JsoniterConfig.AllowNullForCollectionsFlag)
+
+  /** As jsoniter-scala's `allowStringifiedNumbers` (`false` by default): numbers are read from both JSON numbers and
+    * JSON strings (`1` and `"1"`), and written as before.
+    */
+  def allowStringifiedNumbers: Boolean = flag(JsoniterConfig.AllowStringifiedNumbersFlag)
+
+  /** As jsoniter-scala's `allowDecimalNotationForIntegers` (`false` by default): `Byte`, `Short`, `Int`, `Long` and
+    * `BigInt` values are also read from JSON numbers with fractions or exponents (`1.0`, `1e0`) when they are whole
+    * numbers in the range of the type.
+    */
+  def allowDecimalNotationForIntegers: Boolean = flag(JsoniterConfig.AllowDecimalNotationForIntegersFlag)
+
+  /** As jsoniter-scala's `distinguishNullAndMissingNestedOptions` (`true` by default): with [[skipNestedOptionValues]],
+    * a JSON `null` of an `Option[Option[_]]` decodes as `Some(None)` and a missing field as `None`. When `false`, both
+    * decode as `None`.
+    */
+  def distinguishNullAndMissingNestedOptions: Boolean = flag(JsoniterConfig.DistinguishNullAndMissingNestedOptionsFlag)
+
+  /** As jsoniter-scala's `deriveNestedClasses` (`true` by default): codecs of nested classes, objects, sealed types,
+    * enums and value classes are derived. When `false`, they need implicit codecs (as circe's semi-automatic
+    * derivation), except for the derived type itself (and its recursive references), the cases of a derived sealed
+    * type, `Option`s, tuples and named tuples. Honoured when the config is known at compile time (a runtime config
+    * cannot change which codecs are derived).
+    */
+  def deriveNestedClasses: Boolean = flag(JsoniterConfig.DeriveNestedClassesFlag)
+
+  /** jsoniter-scala's `withUseDefaultForNullOrEmpty`, see [[useDefaultForNullOrEmpty]]. `false` covers what
+    * [[withEmptyCollectionsAsEmpty]] does (for `[]`/`{}`), and also JSON `null` of `Option` and collection fields.
+    */
+  def withUseDefaultForNullOrEmpty(useDefault: Boolean): JsoniterConfig =
+    withFlag(JsoniterConfig.UseDefaultForNullOrEmptyFlag, useDefault)
+
+  /** jsoniter-scala's `withAllowNullForCollections`, see [[allowNullForCollections]]. */
+  def withAllowNullForCollections(allowNull: Boolean): JsoniterConfig =
+    withFlag(JsoniterConfig.AllowNullForCollectionsFlag, allowNull)
+
+  /** jsoniter-scala's `withAllowStringifiedNumbers(true)`, see [[allowStringifiedNumbers]]. */
+  def withAllowStringifiedNumbers: JsoniterConfig = withFlag(JsoniterConfig.AllowStringifiedNumbersFlag, true)
+
+  /** jsoniter-scala's `withAllowDecimalNotationForIntegers(true)`, see [[allowDecimalNotationForIntegers]]. */
+  def withAllowDecimalNotationForIntegers: JsoniterConfig =
+    withFlag(JsoniterConfig.AllowDecimalNotationForIntegersFlag, true)
+
+  /** jsoniter-scala's `withDistinguishNullAndMissingNestedOptions`, see [[distinguishNullAndMissingNestedOptions]]. */
+  def withDistinguishNullAndMissingNestedOptions(distinguish: Boolean): JsoniterConfig =
+    withFlag(JsoniterConfig.DistinguishNullAndMissingNestedOptionsFlag, distinguish)
+
+  /** jsoniter-scala's `withDeriveNestedClasses`, see [[deriveNestedClasses]]. */
+  def withDeriveNestedClasses(derive: Boolean): JsoniterConfig =
+    withFlag(JsoniterConfig.DeriveNestedClassesFlag, derive)
+
+  // Written out by hand (it is what the compiler would synthesize, plus `configFlags`): Scala 2 does not synthesize a
+  // case class `copy` when the class declares one.
+  def copy(
+      fieldNameMapper: String => String = this.fieldNameMapper,
+      adtLeafClassNameMapper: String => String = this.adtLeafClassNameMapper,
+      discriminatorFieldName: Option[String] = this.discriminatorFieldName,
+      skipUnexpectedFields: Boolean = this.skipUnexpectedFields,
+      enumAsStrings: Boolean = this.enumAsStrings,
+      mapAsArray: Boolean = this.mapAsArray,
+      isStringified: Boolean = this.isStringified,
+      decodingOnly: Boolean = this.decodingOnly,
+      encodingOnly: Boolean = this.encodingOnly,
+      circeLikeObjectEncoding: Boolean = this.circeLikeObjectEncoding,
+      useScalaEnumValueId: Boolean = this.useScalaEnumValueId,
+      transientDefault: Boolean = this.transientDefault,
+      transientEmpty: Boolean = this.transientEmpty,
+      transientNone: Boolean = this.transientNone,
+      requireCollectionFields: Boolean = this.requireCollectionFields,
+      requireDefaultFields: Boolean = this.requireDefaultFields,
+      checkFieldDuplication: Boolean = this.checkFieldDuplication,
+      bigDecimalPrecision: Int = this.bigDecimalPrecision,
+      bigDecimalScaleLimit: Int = this.bigDecimalScaleLimit,
+      bigDecimalDigitsLimit: Int = this.bigDecimalDigitsLimit,
+      mapMaxInsertNumber: Int = this.mapMaxInsertNumber,
+      setMaxInsertNumber: Int = this.setMaxInsertNumber,
+      bitSetValueLimit: Int = this.bitSetValueLimit,
+      javaEnumValueNameMapper: String => String = this.javaEnumValueNameMapper,
+      skipNestedOptionValues: Boolean = this.skipNestedOptionValues,
+      alwaysEmitDiscriminator: Boolean = this.alwaysEmitDiscriminator,
+      inlineOneValueClasses: Boolean = this.inlineOneValueClasses,
+      requireDiscriminatorFirst: Boolean = this.requireDiscriminatorFirst,
+      bigIntDigitsLimit: Int = this.bigIntDigitsLimit,
+      scalaTransientSupport: Boolean = this.scalaTransientSupport,
+      transientNull: Boolean = this.transientNull,
+      emptyCollectionsAsDefault: Boolean = this.emptyCollectionsAsDefault
+  ): JsoniterConfig = {
+    val updated = new JsoniterConfig(
+      fieldNameMapper,
+      adtLeafClassNameMapper,
+      discriminatorFieldName,
+      skipUnexpectedFields,
+      enumAsStrings,
+      mapAsArray,
+      isStringified,
+      decodingOnly,
+      encodingOnly,
+      circeLikeObjectEncoding,
+      useScalaEnumValueId,
+      transientDefault,
+      transientEmpty,
+      transientNone,
+      requireCollectionFields,
+      requireDefaultFields,
+      checkFieldDuplication,
+      bigDecimalPrecision,
+      bigDecimalScaleLimit,
+      bigDecimalDigitsLimit,
+      mapMaxInsertNumber,
+      setMaxInsertNumber,
+      bitSetValueLimit,
+      javaEnumValueNameMapper,
+      skipNestedOptionValues,
+      alwaysEmitDiscriminator,
+      inlineOneValueClasses,
+      requireDiscriminatorFirst,
+      bigIntDigitsLimit,
+      scalaTransientSupport,
+      transientNull,
+      emptyCollectionsAsDefault
+    )
+    updated.configFlags = configFlags
+    updated
+  }
+
+  override def equals(other: Any): Boolean = other match {
+    case that: JsoniterConfig =>
+      productArity == that.productArity && productIterator.sameElements(that.productIterator) &&
+      configFlags == that.configFlags
+    case _ => false
+  }
+  override def hashCode: Int = scala.runtime.ScalaRunTime._hashCode(this) * 31 + configFlags
+  override def toString: String = {
+    val fields = scala.runtime.ScalaRunTime._toString(this)
+    val extras = List(
+      "useDefaultForNullOrEmpty" -> (useDefaultForNullOrEmpty, true),
+      "allowNullForCollections" -> (allowNullForCollections, true),
+      "allowStringifiedNumbers" -> (allowStringifiedNumbers, false),
+      "allowDecimalNotationForIntegers" -> (allowDecimalNotationForIntegers, false),
+      "distinguishNullAndMissingNestedOptions" -> (distinguishNullAndMissingNestedOptions, true),
+      "deriveNestedClasses" -> (deriveNestedClasses, true)
+    ).collect { case (name, (value, default)) if value != default => s"$name=$value" }
+    if (extras.isEmpty) fields else s"${fields.dropRight(1)},${extras.mkString(",")})"
+  }
 }
 object JsoniterConfig {
+
+  private val UseDefaultForNullOrEmptyFlag = 1
+  private val AllowNullForCollectionsFlag = 2
+  private val AllowStringifiedNumbersFlag = 4
+  private val AllowDecimalNotationForIntegersFlag = 8
+  private val DistinguishNullAndMissingNestedOptionsFlag = 16
+  private val DeriveNestedClassesFlag = 32
+  // jsoniter-scala's defaults: `true` for useDefaultForNullOrEmpty, allowNullForCollections,
+  // distinguishNullAndMissingNestedOptions and deriveNestedClasses.
+  private val DefaultFlags =
+    UseDefaultForNullOrEmptyFlag | AllowNullForCollectionsFlag | DistinguishNullAndMissingNestedOptionsFlag |
+      DeriveNestedClassesFlag
 
   implicit val default: JsoniterConfig = JsoniterConfig()
 
@@ -212,13 +401,23 @@ object JsoniterConfig {
   lazy val makeWithSkipNestedOptionValues: JsoniterConfig = jsoniterScalaDefaults.copy(skipNestedOptionValues = true)
 
   /** `JsonCodecMaker.makeCirceLike` */
-  lazy val makeCirceLike: JsoniterConfig = jsoniterScalaDefaults.copy(
-    transientEmpty = false,
-    transientDefault = false,
-    transientNone = false,
-    discriminatorFieldName = None,
-    circeLikeObjectEncoding = true
-  )
+  lazy val makeCirceLike: JsoniterConfig = jsoniterScalaDefaults
+    .copy(
+      transientEmpty = false,
+      transientDefault = false,
+      transientNone = false,
+      discriminatorFieldName = None,
+      circeLikeObjectEncoding = true,
+      requireCollectionFields = true,
+      requireDefaultFields = true,
+      checkFieldDuplication = false,
+      skipNestedOptionValues = true
+    )
+    .withAllowNullForCollections(false)
+    .withUseDefaultForNullOrEmpty(false)
+    .withAllowStringifiedNumbers
+    .withAllowDecimalNotationForIntegers
+    .withDistinguishNullAndMissingNestedOptions(false)
 
   /** `JsonCodecMaker.makeCirceLikeSnakeCased` */
   lazy val makeCirceLikeSnakeCased: JsoniterConfig = makeCirceLike.copy(

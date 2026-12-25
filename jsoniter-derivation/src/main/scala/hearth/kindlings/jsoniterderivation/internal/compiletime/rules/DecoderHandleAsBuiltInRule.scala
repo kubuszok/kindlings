@@ -5,7 +5,9 @@ import hearth.MacroCommons
 import hearth.fp.effect.*
 import hearth.std.*
 
+import hearth.kindlings.jsoniterderivation.JsoniterConfig
 import hearth.kindlings.jsoniterderivation.internal.runtime.JsoniterDerivationUtils
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonReader
 
 trait DecoderHandleAsBuiltInRuleImpl {
   this: CodecMacrosImpl & MacroCommons & StdExtensions & AnnotationSupport =>
@@ -22,23 +24,75 @@ trait DecoderHandleAsBuiltInRuleImpl {
 
           // Numbers and booleans are read from JSON strings with `@stringified` / `isStringified` (as in jsoniter-scala),
           // decided at compile time when possible.
-          def stringifiable(plain: Expr[A], fromString: Expr[A]): Some[Expr[A]] = Some(dctx.stringifiedMode match {
+          def stringifiedOnly(plain: Expr[A], fromString: Expr[A]): Expr[A] = dctx.stringifiedMode match {
             case Some(true)  => fromString
             case Some(false) => plain
             case None        =>
               Expr.quote(if (Expr.splice(dctx.config).isStringified) Expr.splice(fromString) else Expr.splice(plain))
-          })
+          }
+          // `allowStringifiedNumbers`: a JSON string or a JSON number, whatever comes (as jsoniter-scala).
+          def eitherNotation(plain: Expr[A], fromString: Expr[A]): Expr[A] = Expr.quote {
+            if (JsoniterDerivationUtils.isNextStringToken(Expr.splice(reader))) Expr.splice(fromString)
+            else Expr.splice(plain)
+          }
+          def stringifiable(plain: Expr[A], fromString: Expr[A]): Some[Expr[A]] = Some(
+            dctx.evaluatedConfig.map(_.allowStringifiedNumbers) match {
+              case Some(true)  => eitherNotation(plain, fromString)
+              case Some(false) => stringifiedOnly(plain, fromString)
+              case None        =>
+                Expr.quote {
+                  if (Expr.splice(dctx.config).allowStringifiedNumbers) Expr.splice(eitherNotation(plain, fromString))
+                  else Expr.splice(stringifiedOnly(plain, fromString))
+                }
+            }
+          )
+          // Booleans are stringified like numbers, but `allowStringifiedNumbers` does not apply to them.
+          def stringifiableBoolean(plain: Expr[A], fromString: Expr[A]): Some[Expr[A]] =
+            Some(stringifiedOnly(plain, fromString))
+          // `Byte`/`Short`/`Int`/`Long`/`BigInt`: with `allowDecimalNotationForIntegers` read by a runtime helper as any
+          // number (a rare option, so the helper also handles `allowStringifiedNumbers` and `isStringified`).
+          def integral(plain: Expr[A], fromString: Expr[A])(
+              viaConfig: (Expr[JsonReader], Expr[Boolean], Expr[JsoniterConfig]) => Expr[A]
+          ): Some[Expr[A]] = {
+            val usual = stringifiable(plain, fromString).value
+            lazy val lenient = viaConfig(reader, dctx.stringifiedExpr, dctx.config)
+            Some(dctx.evaluatedConfig.map(_.allowDecimalNotationForIntegers) match {
+              case Some(false) => usual
+              case Some(true)  => lenient
+              case None        =>
+                Expr.quote {
+                  if (Expr.splice(dctx.config).allowDecimalNotationForIntegers) Expr.splice(lenient)
+                  else Expr.splice(usual)
+                }
+            })
+          }
+
+          // Bit set values are read as `Int`s, so the number options apply to them (as in jsoniter-scala).
+          val numberOptionsOff =
+            dctx.evaluatedConfig.exists(c => !c.allowStringifiedNumbers && !c.allowDecimalNotationForIntegers)
 
           val result: Option[Expr[A]] =
             if (Type[A] =:= Type.of[Int])
-              stringifiable(
+              integral(
                 Expr.quote(Expr.splice(reader).readInt().asInstanceOf[A]),
                 Expr.quote(Expr.splice(reader).readStringAsInt().asInstanceOf[A])
+              )((r, stringified, config) =>
+                Expr.quote(
+                  JsoniterDerivationUtils
+                    .readIntValue(Expr.splice(r), Expr.splice(stringified), Expr.splice(config))
+                    .asInstanceOf[A]
+                )
               )
             else if (Type[A] =:= Type.of[Long])
-              stringifiable(
+              integral(
                 Expr.quote(Expr.splice(reader).readLong().asInstanceOf[A]),
                 Expr.quote(Expr.splice(reader).readStringAsLong().asInstanceOf[A])
+              )((r, stringified, config) =>
+                Expr.quote(
+                  JsoniterDerivationUtils
+                    .readLongValue(Expr.splice(r), Expr.splice(stringified), Expr.splice(config))
+                    .asInstanceOf[A]
+                )
               )
             else if (Type[A] =:= Type.of[Double])
               stringifiable(
@@ -51,21 +105,33 @@ trait DecoderHandleAsBuiltInRuleImpl {
                 Expr.quote(Expr.splice(reader).readStringAsFloat().asInstanceOf[A])
               )
             else if (Type[A] =:= Type.of[Boolean])
-              stringifiable(
+              stringifiableBoolean(
                 Expr.quote(Expr.splice(reader).readBoolean().asInstanceOf[A]),
                 Expr.quote(Expr.splice(reader).readStringAsBoolean().asInstanceOf[A])
               )
             else if (Type[A] =:= Type.of[String])
               Some(Expr.quote(Expr.splice(reader).readString(null.asInstanceOf[String]).asInstanceOf[A]))
             else if (Type[A] =:= Type.of[Byte])
-              stringifiable(
+              integral(
                 Expr.quote(Expr.splice(reader).readByte().asInstanceOf[A]),
                 Expr.quote(Expr.splice(reader).readStringAsByte().asInstanceOf[A])
+              )((r, stringified, config) =>
+                Expr.quote(
+                  JsoniterDerivationUtils
+                    .readByteValue(Expr.splice(r), Expr.splice(stringified), Expr.splice(config))
+                    .asInstanceOf[A]
+                )
               )
             else if (Type[A] =:= Type.of[Short])
-              stringifiable(
+              integral(
                 Expr.quote(Expr.splice(reader).readShort().asInstanceOf[A]),
                 Expr.quote(Expr.splice(reader).readStringAsShort().asInstanceOf[A])
+              )((r, stringified, config) =>
+                Expr.quote(
+                  JsoniterDerivationUtils
+                    .readShortValue(Expr.splice(r), Expr.splice(stringified), Expr.splice(config))
+                    .asInstanceOf[A]
+                )
               )
             else if (Type[A] =:= Type.of[Char])
               Some(Expr.quote(Expr.splice(reader).readChar().asInstanceOf[A]))
@@ -128,7 +194,7 @@ trait DecoderHandleAsBuiltInRuleImpl {
                   ).value
               })
             else if (Type[A] =:= Type.of[BigInt])
-              stringifiable(
+              integral(
                 Expr.quote {
                   Expr
                     .splice(reader)
@@ -141,6 +207,12 @@ trait DecoderHandleAsBuiltInRuleImpl {
                     .readStringAsBigInt(null.asInstanceOf[BigInt], Expr.splice(dctx.config).bigIntDigitsLimit)
                     .asInstanceOf[A]
                 }
+              )((r, stringified, config) =>
+                Expr.quote(
+                  JsoniterDerivationUtils
+                    .readBigIntValue(Expr.splice(r), Expr.splice(stringified), Expr.splice(config))
+                    .asInstanceOf[A]
+                )
               )
             else if (Type[A] =:= CTypes.Instant)
               Some(Expr.quote(Expr.splice(reader).readInstant(null.asInstanceOf[java.time.Instant]).asInstanceOf[A]))
@@ -201,24 +273,60 @@ trait DecoderHandleAsBuiltInRuleImpl {
               })
             // Java boxed primitives — decode as the underlying primitive, then box
             else if (Type[A] =:= CTypes.JavaByte)
-              stringifiable(
+              integral(
                 Expr.quote(java.lang.Byte.valueOf(Expr.splice(reader).readByte()).asInstanceOf[A]),
                 Expr.quote(java.lang.Byte.valueOf(Expr.splice(reader).readStringAsByte()).asInstanceOf[A])
+              )((r, stringified, config) =>
+                Expr.quote(
+                  java.lang.Byte
+                    .valueOf(
+                      JsoniterDerivationUtils
+                        .readByteValue(Expr.splice(r), Expr.splice(stringified), Expr.splice(config))
+                    )
+                    .asInstanceOf[A]
+                )
               )
             else if (Type[A] =:= CTypes.JavaShort)
-              stringifiable(
+              integral(
                 Expr.quote(java.lang.Short.valueOf(Expr.splice(reader).readShort()).asInstanceOf[A]),
                 Expr.quote(java.lang.Short.valueOf(Expr.splice(reader).readStringAsShort()).asInstanceOf[A])
+              )((r, stringified, config) =>
+                Expr.quote(
+                  java.lang.Short
+                    .valueOf(
+                      JsoniterDerivationUtils
+                        .readShortValue(Expr.splice(r), Expr.splice(stringified), Expr.splice(config))
+                    )
+                    .asInstanceOf[A]
+                )
               )
             else if (Type[A] =:= CTypes.JavaInteger)
-              stringifiable(
+              integral(
                 Expr.quote(java.lang.Integer.valueOf(Expr.splice(reader).readInt()).asInstanceOf[A]),
                 Expr.quote(java.lang.Integer.valueOf(Expr.splice(reader).readStringAsInt()).asInstanceOf[A])
+              )((r, stringified, config) =>
+                Expr.quote(
+                  java.lang.Integer
+                    .valueOf(
+                      JsoniterDerivationUtils
+                        .readIntValue(Expr.splice(r), Expr.splice(stringified), Expr.splice(config))
+                    )
+                    .asInstanceOf[A]
+                )
               )
             else if (Type[A] =:= CTypes.JavaLong)
-              stringifiable(
+              integral(
                 Expr.quote(java.lang.Long.valueOf(Expr.splice(reader).readLong()).asInstanceOf[A]),
                 Expr.quote(java.lang.Long.valueOf(Expr.splice(reader).readStringAsLong()).asInstanceOf[A])
+              )((r, stringified, config) =>
+                Expr.quote(
+                  java.lang.Long
+                    .valueOf(
+                      JsoniterDerivationUtils
+                        .readLongValue(Expr.splice(r), Expr.splice(stringified), Expr.splice(config))
+                    )
+                    .asInstanceOf[A]
+                )
               )
             else if (Type[A] =:= CTypes.JavaFloat)
               stringifiable(
@@ -231,7 +339,7 @@ trait DecoderHandleAsBuiltInRuleImpl {
                 Expr.quote(java.lang.Double.valueOf(Expr.splice(reader).readStringAsDouble()).asInstanceOf[A])
               )
             else if (Type[A] =:= CTypes.JavaBoolean)
-              stringifiable(
+              stringifiableBoolean(
                 Expr.quote(java.lang.Boolean.valueOf(Expr.splice(reader).readBoolean()).asInstanceOf[A]),
                 Expr.quote(java.lang.Boolean.valueOf(Expr.splice(reader).readStringAsBoolean()).asInstanceOf[A])
               )
@@ -239,39 +347,83 @@ trait DecoderHandleAsBuiltInRuleImpl {
               Some(Expr.quote(java.lang.Character.valueOf(Expr.splice(reader).readChar()).asInstanceOf[A]))
             // BitSet types — decode from JSON array of ints
             else if (Type[A] =:= CTypes.ImmutableBitSet)
-              Some(Expr.quote {
-                JsoniterDerivationUtils
-                  .readImmutableBitSet(
-                    Expr.splice(reader),
-                    Expr.splice(dctx.config).bitSetValueLimit,
-                    Expr.splice(dctx.stringifiedExpr)
-                  )
-                  .asInstanceOf[A]
-              })
+              Some(
+                if (numberOptionsOff) Expr.quote {
+                  JsoniterDerivationUtils
+                    .readImmutableBitSet(
+                      Expr.splice(reader),
+                      Expr.splice(dctx.config).bitSetValueLimit,
+                      Expr.splice(dctx.stringifiedExpr)
+                    )
+                    .asInstanceOf[A]
+                }
+                else
+                  Expr.quote {
+                    JsoniterDerivationUtils
+                      .readImmutableBitSet(
+                        Expr.splice(reader),
+                        Expr.splice(dctx.stringifiedExpr),
+                        Expr.splice(dctx.config)
+                      )
+                      .asInstanceOf[A]
+                  }
+              )
             else if (Type[A] =:= CTypes.MutableBitSet)
-              Some(Expr.quote {
-                JsoniterDerivationUtils
-                  .readMutableBitSet(
-                    Expr.splice(reader),
-                    Expr.splice(dctx.config).bitSetValueLimit,
-                    Expr.splice(dctx.stringifiedExpr)
-                  )
-                  .asInstanceOf[A]
-              })
+              Some(
+                if (numberOptionsOff) Expr.quote {
+                  JsoniterDerivationUtils
+                    .readMutableBitSet(
+                      Expr.splice(reader),
+                      Expr.splice(dctx.config).bitSetValueLimit,
+                      Expr.splice(dctx.stringifiedExpr)
+                    )
+                    .asInstanceOf[A]
+                }
+                else
+                  Expr.quote {
+                    JsoniterDerivationUtils
+                      .readMutableBitSet(
+                        Expr.splice(reader),
+                        Expr.splice(dctx.stringifiedExpr),
+                        Expr.splice(dctx.config)
+                      )
+                      .asInstanceOf[A]
+                  }
+              )
             else if (Type[A] =:= CTypes.CollectionBitSet)
-              Some(Expr.quote {
-                JsoniterDerivationUtils
-                  .readImmutableBitSet(
-                    Expr.splice(reader),
-                    Expr.splice(dctx.config).bitSetValueLimit,
-                    Expr.splice(dctx.stringifiedExpr)
-                  )
-                  .asInstanceOf[A]
-              })
+              Some(
+                if (numberOptionsOff) Expr.quote {
+                  JsoniterDerivationUtils
+                    .readImmutableBitSet(
+                      Expr.splice(reader),
+                      Expr.splice(dctx.config).bitSetValueLimit,
+                      Expr.splice(dctx.stringifiedExpr)
+                    )
+                    .asInstanceOf[A]
+                }
+                else
+                  Expr.quote {
+                    JsoniterDerivationUtils
+                      .readImmutableBitSet(
+                        Expr.splice(reader),
+                        Expr.splice(dctx.stringifiedExpr),
+                        Expr.splice(dctx.config)
+                      )
+                      .asInstanceOf[A]
+                  }
+              )
             else
               None
 
+          val isBitSet = Type[A] =:= CTypes.ImmutableBitSet || Type[A] =:= CTypes.MutableBitSet ||
+            Type[A] =:= CTypes.CollectionBitSet
           MIO.pure(result match {
+            case Some(expr) if isBitSet =>
+              DecoderHandleAsCollectionRule.rejectingNullUnlessAllowed(
+                Rule.matched(expr),
+                acceptsNull = true,
+                isMap = false
+              )
             case Some(expr) => Rule.matched(expr)
             case None       => Rule.yielded(s"The type ${Type[A].prettyPrint} is not a built-in type")
           })

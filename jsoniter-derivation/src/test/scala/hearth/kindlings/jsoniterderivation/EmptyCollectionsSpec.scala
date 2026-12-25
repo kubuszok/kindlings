@@ -1,5 +1,7 @@
 package hearth.kindlings.jsoniterderivation
 
+import scala.annotation.nowarn
+
 import com.github.plokhotnyuk.jsoniter_scala.core.{readFromString, writeToString, JsonValueCodec}
 import hearth.MacroSuite
 
@@ -12,6 +14,7 @@ import hearth.MacroSuite
   * Every scenario is checked with a config known at compile time (optimized codegen, `OptimizedCodecs`) and with one
   * only known at runtime (generic codegen, `EmptyCollectionsRuntimeConfigs`).
   */
+@nowarn("cat=deprecation")
 final class EmptyCollectionsSpec extends MacroSuite {
 
   private val runtimeAsDefault: JsonValueCodec[EmptyCollDefaults] = {

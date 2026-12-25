@@ -731,6 +731,18 @@ object JuRuntime {
   object makeCirceLike {
     implicit def config: JsoniterConfig = JuRuntimeConfigs.makeCirceLike
     lazy val base: JsonValueCodec[JUCirce.Base] = KindlingsJsonValueCodec.derived[JUCirce.Base]
+    lazy val conformanceNumbers: JsonValueCodec[JUCirceLike.Numbers] =
+      KindlingsJsonValueCodec.derived[JUCirceLike.Numbers]
+    lazy val conformanceOthers: JsonValueCodec[JUCirceLike.Others] = KindlingsJsonValueCodec.derived[JUCirceLike.Others]
+    lazy val conformanceOptions: JsonValueCodec[JUCirceLike.Options] =
+      KindlingsJsonValueCodec.derived[JUCirceLike.Options]
+    lazy val conformanceCollections: JsonValueCodec[JUCirceLike.Collections] =
+      KindlingsJsonValueCodec.derived[JUCirceLike.Collections]
+    lazy val conformanceDefaults: JsonValueCodec[JUCirceLike.Defaults] =
+      KindlingsJsonValueCodec.derived[JUCirceLike.Defaults]
+    lazy val conformanceEmpty: JsonValueCodec[JUCirceLike.Empty] = KindlingsJsonValueCodec.derived[JUCirceLike.Empty]
+    lazy val conformanceAdt: JsonValueCodec[JUCirceLike.Adt] = KindlingsJsonValueCodec.derived[JUCirceLike.Adt]
+    lazy val conformanceOuter: JsonValueCodec[JUCirceLike.Outer] = KindlingsJsonValueCodec.derived[JUCirceLike.Outer]
   }
   object makeCirceLikeSnakeCased {
     implicit def config: JsoniterConfig = JuRuntimeConfigs.makeCirceLikeSnakeCased

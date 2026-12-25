@@ -1154,4 +1154,146 @@ object JuSamples {
       """{"i":1,"l":2,"s":"VVV"}""",
       """{"i":null,"l":2,"s":"VVV"}"""
     )
+
+  // `JsonCodecMakerCirceLikeSpec` (v2.45.0): its values and inputs, with jsoniter-scala's expectations being circe's.
+  private def cl[A](values: A*)(inputs: String*): JoSamples[A] = JoSamples(values, inputs)
+
+  val circeLikeNumbers: JoSamples[JUCirceLike.Numbers] = cl(
+    JUCirceLike.Numbers(1, 2, 3, 4L, 5.5f, 6.6, BigInt(7), BigDecimal("8.80")),
+    JUCirceLike
+      .Numbers(-1, -2, Int.MinValue, 9007199254740992L, -0.25f, -1.5, BigInt(-9007199254740992L), BigDecimal("1E+3")),
+    JUCirceLike.Numbers(0, 0, 0, 0L, 0.5f, 1.25, BigInt(0), BigDecimal(0))
+  )(
+    """{"b":1,"s":2,"i":3,"l":4,"f":5.5,"d":6.6,"bi":7,"bd":8.80}""",
+    """{"b":"1","s":"2.0","i":3e0,"l":"4","f":"5.5","d":"6.6","bi":"7.0","bd":"8.80"}""",
+    """{"b":1.0,"s":20e-1,"i":3E+0,"l":4.000,"f":5,"d":6,"bi":7e0,"bd":-0}""",
+    """{"b":-0,"s":2,"i":3,"l":9007199254740992,"f":5,"d":-0.0,"bi":7,"bd":8}""",
+    """{"b":128,"s":2,"i":3,"l":4,"f":5.5,"d":6.6,"bi":7,"bd":8}""",
+    """{"b":1,"s":32768,"i":3,"l":4,"f":5.5,"d":6.6,"bi":7,"bd":8}""",
+    """{"b":1,"s":2,"i":3.5,"l":4,"f":5.5,"d":6.6,"bi":7,"bd":8}""",
+    """{"b":1,"s":2,"i":3,"l":4,"f":5.5,"d":6.6,"bi":7.5,"bd":8}""",
+    """{"b":1,"s":2,"i":3,"l":4,"f":"NaN","d":"Infinity","bi":7,"bd":8}""",
+    """{"b":1,"s":2,"i":" 3","l":4,"f":5.5,"d":6.6,"bi":7,"bd":8}""",
+    """{"b":1,"s":2,"i":"","l":4,"f":5.5,"d":6.6,"bi":7,"bd":8}""",
+    """{"b":1,"s":2,"i":true,"l":4,"f":5.5,"d":6.6,"bi":7,"bd":8}""",
+    """{"b":1,"s":2,"i":null,"l":4,"f":5.5,"d":6.6,"bi":7,"bd":8}""",
+    """{"b":1,"s":2,"l":4,"f":5.5,"d":6.6,"bi":7,"bd":8}"""
+  )
+
+  private val clUuid = UUID.fromString("00000000-0000-0001-0000-000000000002")
+  private val clRest = """"u":"00000000-0000-0001-0000-000000000002","ld":"2020-01-02","in":"2020-01-02T03:04:05Z""""
+
+  val circeLikeOthers: JoSamples[JUCirceLike.Others] = cl(
+    JUCirceLike.Others(
+      b = true,
+      'x',
+      "a\"b\\c\n\t\u0001\u00e9 /",
+      clUuid,
+      LocalDate.of(2020, 1, 2),
+      Instant.parse("2020-01-02T03:04:05.006Z"),
+      (1, "VVV")
+    )
+  )(
+    s"""{"b":true,"c":"x","s":"A",$clRest,"t":[1,"VVV"]}""",
+    s"""{"b":"true","c":"x","s":"a",$clRest,"t":[1,"VVV"]}""",
+    s"""{"b":true,"c":"xy","s":"a",$clRest,"t":[1,"VVV"]}""",
+    s"""{"b":true,"c":"x","s":1,$clRest,"t":[1,"VVV"]}""",
+    s"""{"b":true,"c":"x","s":null,$clRest,"t":[1,"VVV"]}""",
+    """{"b":true,"c":"x","s":"a","u":"x","ld":"2020-01-02","in":"2020-01-02T03:04:05Z","t":[1,"VVV"]}""",
+    """{"b":true,"c":"x","s":"a","u":"00000000-0000-0001-0000-000000000002","ld":"2020-1-2","in":"2020-01-02T03:04:05Z","t":[1,"VVV"]}""",
+    s"""{"b":true,"c":"x","s":"a",$clRest,"t":[1,"VVV",2]}""",
+    s"""{"b":true,"c":"x","s":"a",$clRest,"t":[1]}"""
+  )
+
+  val circeLikeOptions: JoSamples[JUCirceLike.Options] = cl(
+    JUCirceLike.Options(None, None, Nil),
+    JUCirceLike.Options(Some(1), Some(None), List(None, Some(None), Some(Some(2)))),
+    JUCirceLike.Options(Some(1), Some(Some(2)), List(Some(Some(3))))
+  )(
+    """{"loo":[]}""",
+    """{"o":null,"i_o":null,"loo":[null,1]}""",
+    """{"o":1,"i_o":2,"loo":[3]}""",
+    """{"o":"1","i_o":"2","loo":["3"]}""",
+    """{"o":[],"i_o":2,"loo":[3]}""",
+    """{"o":1,"i_o":2}""",
+    """{"o":1,"i_o":2,"loo":null}""",
+    """{"o":1,"o":null,"i_o":2,"i_o":null,"loo":[1],"loo":[]}""",
+    """{"o":null,"o":1,"i_o":null,"i_o":2,"loo":[],"loo":[1]}"""
+  )
+
+  val circeLikeCollections: JoSamples[JUCirceLike.Collections] = cl(
+    JUCirceLike.Collections(List(1, 2), Vector("VVV"), Set(3), Map("VVV" -> 4), Map(5 -> "VVV")),
+    JUCirceLike.Collections(Nil, Vector(), Set(), Map(), Map())
+  )(
+    """{"l":[1,2],"v":["VVV"],"s":[3,3],"m":{"VVV":4,"VVV":5},"im":{"5":"VVV"}}""",
+    """{"l":[],"v":[],"s":[],"m":{},"im":{}}""",
+    """{"l":null,"v":[],"s":[],"m":{},"im":{}}""",
+    """{"l":[],"v":null,"s":[],"m":{},"im":{}}""",
+    """{"l":[],"v":[],"s":null,"m":{},"im":{}}""",
+    """{"l":[],"v":[],"s":[],"m":null,"im":{}}""",
+    """{"l":[],"v":[],"s":[],"m":{},"im":null}""",
+    """{"v":[],"s":[],"m":{},"im":{}}""",
+    """{"l":[],"v":[],"s":[],"im":{}}""",
+    """{"l":[null],"v":[],"s":[],"m":{},"im":{}}""",
+    """{"l":[],"v":[],"s":[],"m":{"VVV":null},"im":{}}""",
+    """{"l":[],"v":[],"s":[],"m":{},"im":{"x":"VVV"}}""",
+    """{"l":{},"v":[],"s":[],"m":[],"im":{}}""",
+    """{"l":[1],"v":["VVV"],"s":[3],"m":{"VVV":4},"im":{"5":"VVV"},"l":[],"v":[],"s":[],"m":{},"im":{}}""",
+    """{"l":[1],"v":[],"s":[],"m":{},"im":{},"l":null}"""
+  )
+
+  val circeLikeDefaults: JoSamples[JUCirceLike.Defaults] =
+    cl(JUCirceLike.Defaults(), JUCirceLike.Defaults(Nil, None, 0, ""))(
+      """{}""",
+      """{"l":[1],"o":2,"i":3}""",
+      """{"l":[1],"i":3,"s":"VVV"}""",
+      """{"l":[1],"o":2,"i":3,"s":"VVV"}""",
+      """{"l":[],"o":null,"i":3,"s":"VVV"}""",
+      """{"l":null,"o":2,"i":3,"s":"VVV"}""",
+      """{"l":[1],"o":2,"i":null,"s":"VVV"}""",
+      """{"l":[1],"o":2,"i":3,"s":null}""",
+      """{"l":[1],"o":2,"i":3,"s":"x","s":"VVV"}""",
+      """{"l":[1],"o":2,"i":3,"s":"x","s":null}""",
+      """{"l":[1],"l":[],"o":2,"o":null,"i":3,"s":"VVV"}"""
+    )
+
+  val circeLikeEmpty: JoSamples[JUCirceLike.Empty] =
+    cl(JUCirceLike.Empty())("{}", """{"x":1}""", """{"x":1,"x":2}""", "[]", "null", "1")
+
+  val circeLikeAdt: JoSamples[JUCirceLike.Adt] = cl[JUCirceLike.Adt](
+    JUCirceLike.AdtObject,
+    JUCirceLike.AdtClass(1),
+    JUCirceLike.NestedAdtObject,
+    JUCirceLike.NestedAdtClass(2)
+  )(
+    """{"AdtObject":{}}""",
+    """{"AdtObject":{"x":1}}""",
+    """{"AdtClass":{"x":1}}""",
+    """{"AdtClass":{"x":1,"x":2}}""",
+    """{"AdtClass":{"x":1,"y":2}}""",
+    """{"AdtClass":{}}""",
+    """{"NestedAdtObject":{}}""",
+    """{"NestedAdtClass":{"y":2}}""",
+    """{"Unknown":{}}""",
+    """{"AdtObject":1}""",
+    """{"AdtObject":[]}""",
+    """{"type":"AdtObject"}""",
+    "\"AdtObject\"",
+    "{}",
+    "null",
+    """{"AdtObject":{},"AdtClass":{"x":1}}""",
+    """{"AdtObject":null}"""
+  )
+
+  val circeLikeOuter: JoSamples[JUCirceLike.Outer] = cl(
+    JUCirceLike.Outer(JUCirceLike.AdtClass(1), JUCirceLike.Empty(), Some(JUCirceLike.AdtObject)),
+    JUCirceLike.Outer(JUCirceLike.AdtObject, JUCirceLike.Empty(), None)
+  )(
+    """{"a":{"AdtObject":{}},"e":{},"o":null}""",
+    """{"a":{"AdtObject":{}},"e":{}}""",
+    """{"a":{"AdtClass":{"x":1}},"e":{},"o":{"AdtObject":{}}}""",
+    """{"a":null,"e":{},"o":null}""",
+    """{"a":{"AdtObject":{}},"e":null,"o":null}""",
+    """{"e":{},"o":null}"""
+  )
 }
