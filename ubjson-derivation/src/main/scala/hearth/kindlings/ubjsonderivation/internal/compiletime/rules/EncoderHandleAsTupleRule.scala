@@ -32,12 +32,7 @@ trait EncoderHandleAsTupleRuleImpl {
                 deriveEncoderRecursively[E](using ectx.nest(elementExpr))
               }
               .map { encoded =>
-                val body = encoded.foldLeft(Expr.quote(()): Expr[Unit]) { (acc, e) =>
-                  Expr.quote {
-                    Expr.splice(acc)
-                    Expr.splice(e)
-                  }
-                }
+                val body = statementsBlock(encoded)
                 Rule.matched(Expr.quote {
                   Expr.splice(ectx.writer).writeArrayStart()
                   Expr.splice(body)

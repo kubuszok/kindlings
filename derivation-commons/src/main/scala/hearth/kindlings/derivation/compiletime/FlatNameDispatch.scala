@@ -112,6 +112,27 @@ trait FlatNameDispatch { this: MacroCommons =>
     balanced(parts.toVector)
   }
 
+  /** `{ s1; s2; ...; sN }`: the statements in order, as a balanced tree of blocks (depth `log2(n)`).
+    *
+    * Not a `foldLeft` with `{ acc; s }`: that puts every earlier statement one block deeper, so the tree is as deep as
+    * there are statements (one per field) - the depth that made wide types overflow the compiler's stack and Scala
+    * 3.10's recursion limit with `::`. Nested blocks of statements compile to the same bytecode as a flat block.
+    */
+  def statementsBlock(statements: List[Expr[Unit]]): Expr[Unit] = {
+    implicit val UnitT: Type[Unit] = Type.of[Unit]
+    def balanced(parts: Vector[Expr[Unit]]): Expr[Unit] = parts.size match {
+      case 0 => Expr.quote(())
+      case 1 => parts.head
+      case n =>
+        val (left, right) = parts.splitAt(n / 2)
+        Expr.quote {
+          Expr.splice(balanced(left))
+          Expr.splice(balanced(right))
+        }
+    }
+    balanced(statements.toVector)
+  }
+
   /** `List(e1, e2, ..., eN)`: FLAT code, with the items evaluated in order.
     *
     * Not a `foldRight` with `::`: `x :: rest` is desugared to `{ val elem = x; rest.::(elem) }`, so every item puts the
