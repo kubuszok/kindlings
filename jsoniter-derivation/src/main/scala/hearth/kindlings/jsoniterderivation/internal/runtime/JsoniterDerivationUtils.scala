@@ -1024,7 +1024,7 @@ object JsoniterDerivationUtils {
   def readMutableBitSet(in: JsonReader, limit: Int, stringified: Boolean): scala.collection.mutable.BitSet =
     scala.collection.mutable.BitSet.fromBitMaskNoCopy(readBitSetMask(in, limit, stringified))
 
-  /** [[readImmutableBitSet]] with the number options of the config (`allowStringifiedNumbers`,
+  /** `readImmutableBitSet` with the number options of the config (`allowStringifiedNumbers`,
     * `allowDecimalNotationForIntegers`), as jsoniter-scala reads bit set values as any other `Int`.
     */
   def readImmutableBitSet(
@@ -1036,7 +1036,7 @@ object JsoniterDerivationUtils {
       readBitSetMask(in, config.bitSetValueLimit, readIntValue(_, stringified, config))
     )
 
-  /** [[readMutableBitSet]] with the number options of the config, see the config-aware [[readImmutableBitSet]]. */
+  /** `readMutableBitSet` with the number options of the config, see the config-aware `readImmutableBitSet`. */
   def readMutableBitSet(in: JsonReader, stringified: Boolean, config: JsoniterConfig): scala.collection.mutable.BitSet =
     scala.collection.mutable.BitSet.fromBitMaskNoCopy(
       readBitSetMask(in, config.bitSetValueLimit, readIntValue(_, stringified, config))
