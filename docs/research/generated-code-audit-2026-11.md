@@ -166,6 +166,11 @@ method 2887 B), where the old shape ran the 3 GB sbt heap out of memory. Guarded
 - scalacheck re-evaluates field `Gen`s per sample and reads a `List` by index, which is O(n²).
 - yaml looks up fields with `collectFirst` per field, which is O(n²).
 
+## Follow-up survey (2026-12)
+
+`perf-survey-2026-12.md`: scope names, statement folds, cats-integration factories and size guards for six more
+modules changed; collection-encoder loops and typed ubjson decoder locals measured slower and were not kept.
+
 ## Plan
 
 1. **Remaining 0.4.0 regressions** (items 1-9), with a per-module bytecode-size guard test: compile a wide fixture

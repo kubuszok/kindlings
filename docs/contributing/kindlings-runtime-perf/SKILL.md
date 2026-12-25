@@ -86,6 +86,11 @@ val allVars = varDefsList.foldLeft(ValDefsTraverse.pure(List.empty)) { (acc, var
 allVars.use { fieldInfos => /* build loop + constructor */ }
 ```
 
+**Measure first**: in ubjson (whose reader spends half of the decode in a synchronized
+`ByteArrayInputStream.read()`), typed locals instead of its `Array[Any]` + closures measured 0.77-0.93x, because
+the closures, the array and the boxes were all scalar-replaced once the JIT inlined the small pieces (see
+`docs/research/perf-survey-2026-12.md`). The win is real where the codec spends its time in generated code (jsoniter).
+
 ---
 
 ## 3. Use the `l < 0` sentinel loop (NEVER duplicate the dispatch chain)
@@ -230,6 +235,11 @@ deriveEncoderRecursively[Item](using ectx.nest(dummyItem)).flatMap { _ =>
 
 **When to inline**: When `evaluatedConfig` is available (jsoniter) or unconditionally (avro). Keep the `LambdaBuilder` + runtime helper as a fallback for the non-optimized path.
 
+**Measure first.** For circe, yaml, sconfig, pureconfig, ubjson and xml the loop was *not* faster than their runtime
+helpers taking a `Function1` (0.88-0.97x in `CollectionEncodeBenchmark`, see `docs/research/perf-survey-2026-12.md`):
+with one item type per call site the lambda is monomorphic and the JIT inlines it. Convert a module only with a
+benchmark showing the win.
+
 **Reference**: `jsoniter-derivation/.../EncoderHandleAsCollectionRule.scala` (`encodeCollectionInline`), `jsoniter-derivation/.../DecoderHandleAsCollectionRule.scala` (`decodeCollectionInline`).
 
 ---
@@ -298,6 +308,9 @@ These are the lessons of the 0.4.0 regressions: #308, "Method too large" at 88 d
 
 - **No `try`/`if`/`match` inside argument lists.** A `try` in an argument list makes the compiler spill every argument evaluated before it. Branches nested in expressions need stack-map frames listing every live local. Both grow quadratically with the number of fields. Bind each field's result with a statement, or decode it in its own local `def`, then pass plain values to the constructor or builder.
 - **Per-field local defs and flat statements**, never one nesting level per field. Each field costs a fixed number of statements. Reference: `derivation-commons` `FlatFieldsConstruct`, for both fail-fast and accumulating decoding.
+- **A list of statements is `statementsBlock(stmts)`** (`derivation-commons` `FlatNameDispatch`: a balanced tree of
+  blocks, depth `log2(n)`), never `stmts.foldLeft(Expr.quote(()))((acc, s) => Expr.quote { Expr.splice(acc); Expr.splice(s) })`,
+  which nests the block once per statement (the bytecode is the same, the tree depth is not).
 - **Branch in the macro on what it knows** (`evaluatedConfig`, annotations, type shape). Emit a runtime `if (config.x)` only on the path where the config cannot be evaluated.
 - **Per-instance caching:** build schemas, tables, alias and expected-key sets, regexes and summoned instances once per instance (see #9, #10), never per call. No local `lazy val`s in per-call code.
 - **Size guard:** the `*BytecodeSizeSpec` of each module derives a 100-field fixture, reads the class files and fails when a method exceeds 8000 B. It covers both the compile-time and the runtime config where both exist. Keep it green and extend it when you touch a module. Benchmark wide types and the runtime-config path too, not only small models.
