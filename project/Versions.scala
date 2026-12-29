@@ -43,7 +43,7 @@ object versions {
   val tapir = "1.13.33"
   val refined = "0.11.4"
   val sttpApispec = "0.11.10"
-  val catsEffect = "3.7.1"
+  val catsEffect = "3.7.2"
   val fs2 = "3.16.0"
   // parser benchmark baselines
   val fastparse = "3.1.1"
