@@ -14,8 +14,8 @@ import internal.compiletime.ModifyMacrosImpl
 private[optics] trait OpticsSyntax {
 
   /** The path parameter of `modify`, `modifyAll`, `modifyLens` and `modifyAllLens`: a CONTEXT function
-    * `OpticsContext ?=> (S => A)`. The `?=>` injects a `given OpticsContext` into the path body, which is what makes the
-    * `.each`/`.at`/`.when`/... markers below applicable INSIDE `modify` and nowhere else (see [[OpticsContext]]). A
+    * `OpticsContext ?=> (S => A)`. The `?=>` injects a `given OpticsContext` into the path body, which is what makes
+    * the `.each`/`.at`/`.when`/... markers below applicable INSIDE `modify` and nowhere else (see [[OpticsContext]]). A
     * plain lambda like `_.a.b` is auto-wrapped into the context function by the expected type, so the call site is
     * unchanged. The macro peels the `OpticsContext` layer before parsing the path.
     */

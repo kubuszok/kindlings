@@ -4,7 +4,7 @@ import hearth.{CrossMacro, CrossMacroBundle}
 import internal.compiletime.DecoderMacros
 import io.circe.{Decoder, DecodingFailure, Json}
 
-private[circederivation] trait KindlingsDecoderCompanionCompat extends KindlingsDecoderCompanionPlatform {
+private[circederivation] trait KindlingsDecoderCompanionCompat {
   this: KindlingsDecoder.type =>
 
   @CrossMacro

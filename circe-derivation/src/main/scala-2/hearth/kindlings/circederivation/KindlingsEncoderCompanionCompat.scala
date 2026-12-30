@@ -4,7 +4,7 @@ import hearth.{CrossMacro, CrossMacroBundle}
 import internal.compiletime.EncoderMacros
 import io.circe.{Encoder, Json}
 
-private[circederivation] trait KindlingsEncoderCompanionCompat extends KindlingsEncoderCompanionPlatform {
+private[circederivation] trait KindlingsEncoderCompanionCompat {
   this: KindlingsEncoder.type =>
 
   @CrossMacro

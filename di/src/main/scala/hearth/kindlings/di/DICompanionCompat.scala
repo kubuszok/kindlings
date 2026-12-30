@@ -86,33 +86,53 @@ private[di] trait DICompanionCompat {
   def wireWith[A, B, C, D, E, F, G, H, I, J, K, L, RES](factory: (A, B, C, D, E, F, G, H, I, J, K, L) => RES): RES =
     CrossMacroBundle[WiringMacrosImpl](_.wireWith[RES](factory))
   @CrossMacro
-  def wireWith[A, B, C, D, E, F, G, H, I, J, K, L, M, RES](factory: (A, B, C, D, E, F, G, H, I, J, K, L, M) => RES): RES =
+  def wireWith[A, B, C, D, E, F, G, H, I, J, K, L, M, RES](
+      factory: (A, B, C, D, E, F, G, H, I, J, K, L, M) => RES
+  ): RES =
     CrossMacroBundle[WiringMacrosImpl](_.wireWith[RES](factory))
   @CrossMacro
-  def wireWith[A, B, C, D, E, F, G, H, I, J, K, L, M, N, RES](factory: (A, B, C, D, E, F, G, H, I, J, K, L, M, N) => RES): RES =
+  def wireWith[A, B, C, D, E, F, G, H, I, J, K, L, M, N, RES](
+      factory: (A, B, C, D, E, F, G, H, I, J, K, L, M, N) => RES
+  ): RES =
     CrossMacroBundle[WiringMacrosImpl](_.wireWith[RES](factory))
   @CrossMacro
-  def wireWith[A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, RES](factory: (A, B, C, D, E, F, G, H, I, J, K, L, M, N, O) => RES): RES =
+  def wireWith[A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, RES](
+      factory: (A, B, C, D, E, F, G, H, I, J, K, L, M, N, O) => RES
+  ): RES =
     CrossMacroBundle[WiringMacrosImpl](_.wireWith[RES](factory))
   @CrossMacro
-  def wireWith[A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, RES](factory: (A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P) => RES): RES =
+  def wireWith[A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, RES](
+      factory: (A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P) => RES
+  ): RES =
     CrossMacroBundle[WiringMacrosImpl](_.wireWith[RES](factory))
   @CrossMacro
-  def wireWith[A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, RES](factory: (A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q) => RES): RES =
+  def wireWith[A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, RES](
+      factory: (A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q) => RES
+  ): RES =
     CrossMacroBundle[WiringMacrosImpl](_.wireWith[RES](factory))
   @CrossMacro
-  def wireWith[A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, RES](factory: (A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R) => RES): RES =
+  def wireWith[A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, RES](
+      factory: (A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R) => RES
+  ): RES =
     CrossMacroBundle[WiringMacrosImpl](_.wireWith[RES](factory))
   @CrossMacro
-  def wireWith[A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, RES](factory: (A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S) => RES): RES =
+  def wireWith[A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, RES](
+      factory: (A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S) => RES
+  ): RES =
     CrossMacroBundle[WiringMacrosImpl](_.wireWith[RES](factory))
   @CrossMacro
-  def wireWith[A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, RES](factory: (A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T) => RES): RES =
+  def wireWith[A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, RES](
+      factory: (A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T) => RES
+  ): RES =
     CrossMacroBundle[WiringMacrosImpl](_.wireWith[RES](factory))
   @CrossMacro
-  def wireWith[A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, RES](factory: (A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U) => RES): RES =
+  def wireWith[A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, RES](
+      factory: (A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U) => RES
+  ): RES =
     CrossMacroBundle[WiringMacrosImpl](_.wireWith[RES](factory))
   @CrossMacro
-  def wireWith[A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V, RES](factory: (A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V) => RES): RES =
+  def wireWith[A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V, RES](
+      factory: (A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V) => RES
+  ): RES =
     CrossMacroBundle[WiringMacrosImpl](_.wireWith[RES](factory))
 }

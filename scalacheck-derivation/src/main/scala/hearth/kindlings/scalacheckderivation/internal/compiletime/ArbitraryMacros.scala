@@ -15,5 +15,6 @@ private[scalacheckderivation] trait ArbitraryMacros extends ArbitraryMacrosImpl 
 
   def deriveArbitraryEntry[A: Type]: Expr[Arbitrary[A]] = deriveArbitrary[A]
 
-  def deriveArbitraryOnCompanion[A: Type](@unused companion: Expr[Arbitrary.type]): Expr[Arbitrary[A]] = deriveArbitrary[A]
+  def deriveArbitraryOnCompanion[A: Type](@unused companion: Expr[Arbitrary.type]): Expr[Arbitrary[A]] =
+    deriveArbitrary[A]
 }

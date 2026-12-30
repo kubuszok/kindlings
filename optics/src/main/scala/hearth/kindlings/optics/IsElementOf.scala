@@ -5,11 +5,11 @@ import internal.compiletime.ModifyMacrosImpl
 
 /** Compile-time evidence that `_.xs.each` type-checks, with the type member `Elem` set to the traversed element type.
   *
-  * It is **materialized by a whitebox macro** (a `transparent inline` implicit on Scala 3) that consults Hearth's `IsCollection`/`IsMap`/`IsOption` SPI: `.each`
-  * type-checks ONLY when the container actually has a provider (the built-ins, or anything on the classpath such as
-  * cats `NonEmpty*` via `kindlings-cats-integration`), and `Elem` is taken from that provider. There are no
-  * per-container instances — a new provider jar lights `.each` up automatically; a non-container fails to compile right
-  * at the `.each`.
+  * It is **materialized by a whitebox macro** (a `transparent inline` implicit on Scala 3) that consults Hearth's
+  * `IsCollection`/`IsMap`/`IsOption` SPI: `.each` type-checks ONLY when the container actually has a provider (the
+  * built-ins, or anything on the classpath such as cats `NonEmpty*` via `kindlings-cats-integration`), and `Elem` is
+  * taken from that provider. There are no per-container instances — a new provider jar lights `.each` up automatically;
+  * a non-container fails to compile right at the `.each`.
   */
 sealed trait IsElementOf[C] { type Elem }
 
