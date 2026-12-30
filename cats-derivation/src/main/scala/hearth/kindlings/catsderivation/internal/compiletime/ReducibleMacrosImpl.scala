@@ -19,28 +19,20 @@ import hearth.kindlings.catsderivation.LogDerivation
 trait ReducibleMacrosImpl extends CatsDerivationTimeout with CatsDerivationErrorSupport with WrappedFieldsSupport {
   this: MacroCommons & StdExtensions =>
 
-  /** `cats.Reducible.derived`: an extension of the companion, whose value the derivation does not need. */
-  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
-  def deriveReducibleViaCompanion[F[_]](companion: Expr[cats.Reducible.type])(implicit
-      FCtor: Type.Ctor1[F]
-  ): Expr[cats.Reducible[F]] =
-    deriveReducible[F](FCtor)
-
   @scala.annotation.nowarn("msg=is never used|unused explicit parameter")
-  def deriveReducible[F[_]](FCtor0: Type.Ctor1[F]): Expr[cats.Reducible[F]] = {
+  def deriveReducible[F[_]](implicit FCtor: Type.Ctor1[F]): Expr[cats.Reducible[F]] = {
     // `Type[cats.Reducible[F]]` built cross-platform from `F`'s constructor (Hearth `Type.CtorK1#apply`).
-    val ReducibleFType: Type[cats.Reducible[F]] = Type.CtorK1.of[cats.Reducible].apply[F](using FCtor0)
+    val ReducibleFType: Type[cats.Reducible[F]] = Type.CtorK1.of[cats.Reducible].apply[F](using FCtor)
     val macroName = "Reducible.derived"
     enforceDerivationPolicyOrAbort(ReducibleFType.prettyPrint)
-    enforceAccessibleCaseFieldsOfOrAbort(FCtor0)
+    enforceAccessibleCaseFieldsOfOrAbort(FCtor)
     // Fields wrapping the type parameter (`List[A]`, `Option[F[A]]`, ...): built field by field, like kittens.
-    if (hasWrappedFields[F](using FCtor0))
+    if (hasWrappedFields[F](using FCtor))
       return runWrappedFieldsDerivation[F, cats.Reducible[F]](WrappedTC.Reducible, "Reducible.derived")(using
         ReducibleFType,
-        FCtor0
+        FCtor
       )
 
-    implicit val FCtor: Type.Ctor1[F] = FCtor0
     implicit val ReducibleFT: Type[cats.Reducible[F]] = ReducibleFType
 
     Log

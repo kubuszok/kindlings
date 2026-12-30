@@ -1,7 +1,7 @@
 package hearth.kindlings.jsoniterderivation.internal.compiletime
 
 import hearth.fp.DirectStyle.runSafe
-import hearth.MacroCommons
+import hearth.{CrossMacroBundle, MacroCommons}
 import hearth.fp.data.NonEmptyVector
 import hearth.fp.effect.*
 import hearth.std.*
@@ -19,6 +19,7 @@ import com.github.plokhotnyuk.jsoniter_scala.core.{
   JsonWriter
 }
 
+@CrossMacroBundle
 trait CodecMacrosImpl
     extends hearth.kindlings.derivation.compiletime.DerivationTimeout
     with hearth.kindlings.derivation.compiletime.NullableUnions
@@ -58,7 +59,36 @@ trait CodecMacrosImpl
     with rules.HandleAsScalaEnumerationRulesImpl
     with rules.EncoderDerivationPolicyRuleImpl
     with rules.DecoderDerivationPolicyRuleImpl
-    with rules.NestedDerivationRulesImpl { this: MacroCommons & StdExtensions & AnnotationSupport =>
+    with rules.NestedDerivationRulesImpl {
+  this: MacroCommons & StdExtensions & AnnotationSupport & ConfigBinding & CodecMacrosPlatform =>
+
+  // Entry points: the config is bound first, see `ConfigBinding`.
+
+  def deriveCodecBound[A: Type](config: Expr[JsoniterConfig]): Expr[KindlingsJsonValueCodec[A]] =
+    withConfigBound(config)(deriveCodecTypeClass[A](_))
+
+  def deriveJsonCodecBound[A: Type](config: Expr[JsoniterConfig]): Expr[KindlingsJsonCodec[A]] =
+    withConfigBound(config)(deriveJsonCodecTypeClass[A](_))
+
+  def deriveKeyCodecBound[A: Type](config: Expr[JsoniterConfig]): Expr[JsonKeyCodec[A]] =
+    withConfigBound(config)(deriveKeyCodecTypeClass[A](_))
+
+  def writeToStringBound[A: Type](value: Expr[A])(config: Expr[JsoniterConfig]): Expr[String] =
+    withConfigAndArgBound(config, value)(deriveInlineWriteToString[A](_, _))
+
+  def readFromStringBound[A: Type](json: Expr[String])(
+      config: Expr[JsoniterConfig]
+  ): Expr[Either[JsonReaderException, A]] =
+    withConfigAndArgBound(config, json)(deriveInlineReadFromString[A](_, _))
+
+  def writeToStringBoundOps[A: Type](value: Expr[A], config: Expr[JsoniterConfig]): Expr[String] =
+    writeToStringBound[A](value)(config)
+
+  def readFromStringBoundOps[A: Type](
+      json: Expr[String],
+      config: Expr[JsoniterConfig]
+  ): Expr[Either[JsonReaderException, A]] =
+    readFromStringBound[A](json)(config)
 
   // $COVERAGE-OFF$
   override protected def derivationPolicyTypeClassName: String = "KindlingsJsonValueCodec"

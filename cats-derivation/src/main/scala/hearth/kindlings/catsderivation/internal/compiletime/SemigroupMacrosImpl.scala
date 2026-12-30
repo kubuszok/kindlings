@@ -22,12 +22,6 @@ trait SemigroupMacrosImpl
     with CatsDerivationErrorSupport {
   this: MacroCommons & StdExtensions =>
 
-  /** `cats.kernel.Semigroup.derived`: an extension of the companion, whose value the derivation does not need. */
-  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
-  def deriveSemigroupViaCompanion[A: Type](
-      companion: Expr[cats.kernel.Semigroup.type]
-  ): Expr[cats.kernel.Semigroup[A]] = deriveSemigroup[A]
-
   @scala.annotation.nowarn("msg=is never used")
   def deriveSemigroup[A: Type]: Expr[cats.kernel.Semigroup[A]] = {
     val macroName = "Semigroup.derived"

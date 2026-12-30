@@ -1,15 +1,16 @@
 package hearth.kindlings.circederivation.internal.compiletime
 
-import hearth.MacroCommons
+import hearth.{CrossMacroBundle, MacroCommons}
 import hearth.std.*
 
 import hearth.kindlings.circederivation.{Configuration, KindlingsCodecAsObject, KindlingsEncoderAsObject}
 import hearth.kindlings.circederivation.internal.runtime.CirceDerivationUtils
 import io.circe.Decoder
 
+@CrossMacroBundle
 trait CodecMacrosImpl {
-  this: MacroCommons & StdExtensions & AnnotationSupport & LoadStandardExtensionsOnce & EncoderMacrosImpl &
-    DecoderMacrosImpl =>
+  this: MacroCommons & StdExtensions & AnnotationSupport & LoadStandardExtensionsOnce & SemiEvalConfigPlatform &
+    EncoderMacrosImpl & DecoderMacrosImpl =>
 
   @scala.annotation.nowarn("msg=is never used")
   def deriveCodecAsObjectTypeClass[A: Type](configExpr: Expr[Configuration]): Expr[KindlingsCodecAsObject[A]] = {

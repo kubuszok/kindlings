@@ -1,7 +1,7 @@
 package hearth.kindlings.yamlderivation.internal.compiletime
 
 import hearth.fp.DirectStyle.runSafe
-import hearth.MacroCommons
+import hearth.{CrossMacroBundle, MacroCommons}
 import hearth.fp.effect.*
 import hearth.std.*
 
@@ -10,6 +10,7 @@ import hearth.kindlings.yamlderivation.annotations.{fieldName, transientField}
 import hearth.kindlings.yamlderivation.internal.runtime.YamlDerivationUtils
 import org.virtuslab.yaml.{Node, YamlEncoder}
 
+@CrossMacroBundle
 trait EncoderMacrosImpl
     extends YamlDerivationTimeout
     with hearth.kindlings.derivation.compiletime.UserInstances
@@ -36,7 +37,7 @@ trait EncoderMacrosImpl
 
   // Entrypoints
 
-  def deriveInlineEncode[A: Type](valueExpr: Expr[A], configExpr: Expr[YamlConfig]): Expr[Node] = {
+  def deriveInlineEncode[A: Type](valueExpr: Expr[A])(configExpr: Expr[YamlConfig]): Expr[Node] = {
     implicit val NodeT: Type[Node] = Types.Node
     implicit val ConfigT: Type[YamlConfig] = Types.YamlConfig
     val evConfig: Option[YamlConfig] = configExpr.semiEval.toOption
@@ -56,8 +57,11 @@ trait EncoderMacrosImpl
     }
   }
 
+  def deriveInlineToYamlStringOps[A: Type](valueExpr: Expr[A], configExpr: Expr[YamlConfig]): Expr[String] =
+    deriveInlineToYamlString[A](valueExpr)(configExpr)
+
   @scala.annotation.nowarn("msg=is never used")
-  def deriveInlineToYamlString[A: Type](valueExpr: Expr[A], configExpr: Expr[YamlConfig]): Expr[String] = {
+  def deriveInlineToYamlString[A: Type](valueExpr: Expr[A])(configExpr: Expr[YamlConfig]): Expr[String] = {
     implicit val ConfigT: Type[YamlConfig] = Types.YamlConfig
     implicit val StringT: Type[String] = Types.String
     val evConfig: Option[YamlConfig] = configExpr.semiEval.toOption

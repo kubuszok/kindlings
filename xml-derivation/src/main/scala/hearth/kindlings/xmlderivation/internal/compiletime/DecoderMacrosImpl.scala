@@ -1,13 +1,14 @@
 package hearth.kindlings.xmlderivation.internal.compiletime
 
 import hearth.fp.DirectStyle.runSafe
-import hearth.MacroCommons
+import hearth.{CrossMacroBundle, MacroCommons}
 import hearth.fp.effect.*
 import hearth.std.*
 
 import hearth.kindlings.xmlderivation.{KindlingsXmlDecoder, XmlConfig, XmlDecodingError}
 import hearth.kindlings.xmlderivation.internal.runtime.XmlDerivationUtils
 
+@CrossMacroBundle
 trait DecoderMacrosImpl
     extends XmlDerivationTimeout
     with hearth.kindlings.derivation.compiletime.UserInstances
@@ -36,9 +37,8 @@ trait DecoderMacrosImpl
 
   @scala.annotation.nowarn("msg=is never used")
   def deriveInlineDecode[A: Type](
-      elemExpr: Expr[scala.xml.Elem],
-      configExpr: Expr[XmlConfig]
-  ): Expr[Either[XmlDecodingError, A]] = {
+      elemExpr: Expr[scala.xml.Elem]
+  )(configExpr: Expr[XmlConfig]): Expr[Either[XmlDecodingError, A]] = {
     implicit val EitherT: Type[Either[XmlDecodingError, A]] = DTypes.DecoderResult[A]
 
     deriveDecoderAndAdaptForEntrypoint[A, Either[XmlDecodingError, A]](
@@ -48,11 +48,16 @@ trait DecoderMacrosImpl
     )(decode => decode(elemExpr, configExpr))
   }
 
-  @scala.annotation.nowarn("msg=is never used")
-  def deriveInlineFromXmlString[A: Type](
+  def deriveInlineFromXmlStringOps[A: Type](
       xmlExpr: Expr[String],
       configExpr: Expr[XmlConfig]
-  ): Expr[Either[XmlDecodingError, A]] = {
+  ): Expr[Either[XmlDecodingError, A]] =
+    deriveInlineFromXmlString[A](xmlExpr)(configExpr)
+
+  @scala.annotation.nowarn("msg=is never used")
+  def deriveInlineFromXmlString[A: Type](
+      xmlExpr: Expr[String]
+  )(configExpr: Expr[XmlConfig]): Expr[Either[XmlDecodingError, A]] = {
     implicit val EitherT: Type[Either[XmlDecodingError, A]] = DTypes.DecoderResult[A]
     implicit val ElemT: Type[scala.xml.Elem] = DTypes.Elem
     implicit val ConfigT: Type[XmlConfig] = DTypes.XmlConfig

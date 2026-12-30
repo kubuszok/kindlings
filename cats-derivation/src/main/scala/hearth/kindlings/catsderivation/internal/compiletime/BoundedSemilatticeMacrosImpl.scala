@@ -8,11 +8,6 @@ trait BoundedSemilatticeMacrosImpl extends MonoidMacrosImpl { this: MacroCommons
 
   /** `cats.kernel.BoundedSemilattice.derived`: an extension of the companion, whose value the derivation does not need.
     */
-  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
-  def deriveBoundedSemilatticeViaCompanion[A: Type](
-      companion: Expr[cats.kernel.BoundedSemilattice.type]
-  ): Expr[cats.kernel.BoundedSemilattice[A]] = deriveBoundedSemilattice[A]
-
   @scala.annotation.nowarn("msg=is never used")
   def deriveBoundedSemilattice[A: Type]: Expr[cats.kernel.BoundedSemilattice[A]] = {
     val macroName = "BoundedSemilattice.derived"

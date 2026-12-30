@@ -23,28 +23,20 @@ import hearth.kindlings.catsderivation.LogDerivation
 trait AlternativeMacrosImpl extends CatsDerivationTimeout with CatsDerivationErrorSupport with WrappedFieldsSupport {
   this: MacroCommons & StdExtensions =>
 
-  /** `cats.Alternative.derived`: an extension of the companion, whose value the derivation does not need. */
-  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
-  def deriveAlternativeViaCompanion[F[_]](companion: Expr[cats.Alternative.type])(implicit
-      FCtor: Type.Ctor1[F]
-  ): Expr[cats.Alternative[F]] =
-    deriveAlternative[F](FCtor)
-
   @scala.annotation.nowarn("msg=is never used|unused explicit parameter")
-  def deriveAlternative[F[_]](FCtor0: Type.Ctor1[F]): Expr[cats.Alternative[F]] = {
+  def deriveAlternative[F[_]](implicit FCtor: Type.Ctor1[F]): Expr[cats.Alternative[F]] = {
     // `Type[cats.Alternative[F]]` built cross-platform from `F`'s constructor (Hearth `Type.CtorK1#apply`).
-    val AltFType: Type[cats.Alternative[F]] = Type.CtorK1.of[cats.Alternative].apply[F](using FCtor0)
+    val AltFType: Type[cats.Alternative[F]] = Type.CtorK1.of[cats.Alternative].apply[F](using FCtor)
     val macroName = "Alternative.derived"
     enforceDerivationPolicyOrAbort(AltFType.prettyPrint)
-    enforceAccessibleCaseFieldsOfOrAbort(FCtor0)
+    enforceAccessibleCaseFieldsOfOrAbort(FCtor)
     // Fields wrapping the type parameter (`List[A]`, `Option[F[A]]`, ...): built field by field, like kittens.
-    if (hasWrappedFields[F](using FCtor0))
+    if (hasWrappedFields[F](using FCtor))
       return runWrappedFieldsDerivation[F, cats.Alternative[F]](WrappedTC.Alternative, "Alternative.derived")(using
         AltFType,
-        FCtor0
+        FCtor
       )
 
-    implicit val FCtor: Type.Ctor1[F] = FCtor0
     implicit val AltFT: Type[cats.Alternative[F]] = AltFType
 
     Log

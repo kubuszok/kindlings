@@ -121,21 +121,13 @@ trait BifunctorMacrosImpl
     }
   }
 
-  /** `cats.Bifunctor.derived`: an extension of the companion, whose value the derivation does not need. */
-  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
-  def deriveBifunctorViaCompanion[F[_, _]](companion: Expr[cats.Bifunctor.type])(implicit
-      FCtor: Type.Ctor2[F]
-  ): Expr[cats.Bifunctor[F]] =
-    deriveBifunctor[F](FCtor)
-
   @scala.annotation.nowarn("msg=is never used|unused explicit parameter|unused local definition")
-  def deriveBifunctor[F[_, _]](FCtor0: Type.Ctor2[F]): Expr[cats.Bifunctor[F]] = {
-    val BifunctorFType: Type[cats.Bifunctor[F]] = BifunctorCtor[F](FCtor0)
+  def deriveBifunctor[F[_, _]](implicit FCtor: Type.Ctor2[F]): Expr[cats.Bifunctor[F]] = {
+    val BifunctorFType: Type[cats.Bifunctor[F]] = BifunctorCtor[F](FCtor)
     val macroName = "Bifunctor.derived"
     enforceDerivationPolicyOrAbort(BifunctorFType.prettyPrint)
-    enforceAccessibleCaseFieldsOfOrAbort2(FCtor0)
+    enforceAccessibleCaseFieldsOfOrAbort2(FCtor)
 
-    implicit val FCtor: Type.Ctor2[F] = FCtor0
     implicit val BifunctorFT: Type[cats.Bifunctor[F]] = BifunctorFType
 
     Log

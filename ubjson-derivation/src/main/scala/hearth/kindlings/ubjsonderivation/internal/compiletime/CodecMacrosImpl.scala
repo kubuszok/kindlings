@@ -1,7 +1,7 @@
 package hearth.kindlings.ubjsonderivation.internal.compiletime
 
 import hearth.fp.DirectStyle.runSafe
-import hearth.MacroCommons
+import hearth.{CrossMacroBundle, MacroCommons}
 import hearth.fp.effect.*
 import hearth.fp.syntax.*
 import hearth.std.*
@@ -10,6 +10,7 @@ import hearth.kindlings.ubjsonderivation.{UBJsonConfig, UBJsonReader, UBJsonValu
 import hearth.kindlings.ubjsonderivation.annotations.{fieldName as fieldNameAnn, named, stringified, transientField}
 import hearth.kindlings.ubjsonderivation.internal.runtime.UBJsonDerivationUtils
 
+@CrossMacroBundle
 trait CodecMacrosImpl
     extends hearth.kindlings.derivation.compiletime.DerivationTimeout
     with hearth.kindlings.derivation.compiletime.NullableUnions
@@ -41,7 +42,12 @@ trait CodecMacrosImpl
     with rules.DecoderHandleAsEnumRuleImpl
     with rules.DecoderAbsentFieldSupport
     with rules.EncoderDerivationPolicyRuleImpl
-    with rules.DecoderDerivationPolicyRuleImpl { this: MacroCommons & StdExtensions & AnnotationSupport =>
+    with rules.DecoderDerivationPolicyRuleImpl {
+  this: MacroCommons & StdExtensions & AnnotationSupport & ConfigBinding & CodecMacrosPlatform =>
+
+  // The entry point: the config is bound first, see `ConfigBinding`.
+  def deriveCodecBound[A: Type](config: Expr[UBJsonConfig]): Expr[UBJsonValueCodec[A]] =
+    withConfigBound(config)(deriveCodecTypeClass[A](_))
 
   // $COVERAGE-OFF$
   override protected def derivationPolicyTypeClassName: String = "UBJsonValueCodec"

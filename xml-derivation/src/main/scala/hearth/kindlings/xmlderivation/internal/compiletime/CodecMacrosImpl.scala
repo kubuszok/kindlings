@@ -1,11 +1,12 @@
 package hearth.kindlings.xmlderivation.internal.compiletime
 
-import hearth.MacroCommons
+import hearth.{CrossMacroBundle, MacroCommons}
 import hearth.std.*
 
 import hearth.kindlings.xmlderivation.{KindlingsXmlCodec, XmlConfig}
 import hearth.kindlings.xmlderivation.internal.runtime.XmlDerivationUtils
 
+@CrossMacroBundle
 trait CodecMacrosImpl {
   this: MacroCommons & StdExtensions & AnnotationSupport & EncoderMacrosImpl & DecoderMacrosImpl =>
 

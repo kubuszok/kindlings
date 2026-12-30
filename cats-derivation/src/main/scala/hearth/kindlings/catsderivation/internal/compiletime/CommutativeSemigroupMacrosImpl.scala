@@ -10,11 +10,6 @@ trait CommutativeSemigroupMacrosImpl extends SemigroupMacrosImpl { this: MacroCo
   /** `cats.kernel.CommutativeSemigroup.derived`: an extension of the companion, whose value the derivation does not
     * need.
     */
-  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
-  def deriveCommutativeSemigroupViaCompanion[A: Type](
-      companion: Expr[cats.kernel.CommutativeSemigroup.type]
-  ): Expr[cats.kernel.CommutativeSemigroup[A]] = deriveCommutativeSemigroup[A]
-
   @scala.annotation.nowarn("msg=is never used")
   def deriveCommutativeSemigroup[A: Type]: Expr[cats.kernel.CommutativeSemigroup[A]] = {
     val macroName = "CommutativeSemigroup.derived"

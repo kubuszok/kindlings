@@ -1,12 +1,12 @@
 package hearth.kindlings.ubjsonderivation
 
 import hearth.{CrossMacro, CrossMacroBundle}
-import internal.compiletime.CodecMacros
+import internal.compiletime.CodecMacrosImpl
 
 private[ubjsonderivation] trait UBJsonValueCodecCompanionCompat {
   this: UBJsonValueCodec.type =>
 
   @CrossMacro
   implicit def derived[A](implicit config: UBJsonConfig): UBJsonValueCodec[A] =
-    CrossMacroBundle[CodecMacros](_.derived[A](config))
+    CrossMacroBundle[CodecMacrosImpl](_.deriveCodecBound[A](config))
 }

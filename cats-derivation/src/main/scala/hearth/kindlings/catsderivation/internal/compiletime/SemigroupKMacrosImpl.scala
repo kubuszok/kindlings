@@ -18,22 +18,14 @@ trait SemigroupKMacrosImpl
     with ErasedHktSupport {
   this: MacroCommons & StdExtensions =>
 
-  /** `cats.SemigroupK.derived`: an extension of the companion, whose value the derivation does not need. */
-  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
-  def deriveSemigroupKViaCompanion[F[_]](companion: Expr[cats.SemigroupK.type])(implicit
-      FCtor: Type.Ctor1[F]
-  ): Expr[cats.SemigroupK[F]] =
-    deriveSemigroupK[F](FCtor)
-
   @scala.annotation.nowarn("msg=is never used|unused explicit parameter")
-  def deriveSemigroupK[F[_]](FCtor0: Type.Ctor1[F]): Expr[cats.SemigroupK[F]] = {
+  def deriveSemigroupK[F[_]](implicit FCtor: Type.Ctor1[F]): Expr[cats.SemigroupK[F]] = {
     // `Type[cats.SemigroupK[F]]` built cross-platform from `F`'s constructor (Hearth `Type.CtorK1#apply`).
-    val SemigroupKFType: Type[cats.SemigroupK[F]] = Type.CtorK1.of[cats.SemigroupK].apply[F](using FCtor0)
+    val SemigroupKFType: Type[cats.SemigroupK[F]] = Type.CtorK1.of[cats.SemigroupK].apply[F](using FCtor)
     val macroName = "SemigroupK.derived"
     enforceDerivationPolicyOrAbort(SemigroupKFType.prettyPrint)
-    enforceAccessibleCaseFieldsOfOrAbort(FCtor0)
+    enforceAccessibleCaseFieldsOfOrAbort(FCtor)
 
-    implicit val FCtor: Type.Ctor1[F] = FCtor0
     implicit val SemigroupKFT: Type[cats.SemigroupK[F]] = SemigroupKFType
     implicit val AnyType: Type[Any] = SemigroupKTypes.Any
     implicit val FAnyType: Type[F[Any]] = FCtor.apply[Any]

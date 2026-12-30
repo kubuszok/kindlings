@@ -1,7 +1,7 @@
 package hearth.kindlings.jsoniterderivation
 
 import hearth.{CrossMacro, CrossMacroBundle}
-import internal.compiletime.CodecMacros
+import internal.compiletime.CodecMacrosImpl
 import com.github.plokhotnyuk.jsoniter_scala.core.JsonReaderException
 
 private[jsoniterderivation] trait KindlingsJsonValueCodecCompanionCompat {
@@ -9,13 +9,13 @@ private[jsoniterderivation] trait KindlingsJsonValueCodecCompanionCompat {
 
   @CrossMacro
   implicit def derived[A](implicit config: JsoniterConfig): KindlingsJsonValueCodec[A] =
-    CrossMacroBundle[CodecMacros](_.derived[A](config))
+    CrossMacroBundle[CodecMacrosImpl](_.deriveCodecBound[A](config))
 
   @CrossMacro
   def writeToString[A](value: A)(implicit config: JsoniterConfig): String =
-    CrossMacroBundle[CodecMacros](_.writeToString[A](value)(config))
+    CrossMacroBundle[CodecMacrosImpl](_.writeToStringBound[A](value)(config))
 
   @CrossMacro
   def readFromString[A](json: String)(implicit config: JsoniterConfig): Either[JsonReaderException, A] =
-    CrossMacroBundle[CodecMacros](_.readFromString[A](json)(config))
+    CrossMacroBundle[CodecMacrosImpl](_.readFromStringBound[A](json)(config))
 }

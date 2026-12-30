@@ -21,5 +21,5 @@ object DeriveCogen {
     *   a Cogen[A] instance
     */
   @CrossMacro
-  def derived[A]: ScalaCheckCogen[A] = CrossMacroBundle[CogenMacros](_.deriveCogenEntry[A])
+  def derived[A]: ScalaCheckCogen[A] = CrossMacroBundle[CogenMacros](_.deriveCogen[A])
 }

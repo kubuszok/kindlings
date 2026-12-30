@@ -185,22 +185,14 @@ trait FunctorMacrosImpl
     }
   }
 
-  /** `cats.Functor.derived`: an extension of the companion, whose value the derivation does not need. */
-  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
-  def deriveFunctorViaCompanion[F[_]](companion: Expr[cats.Functor.type])(implicit
-      FCtor: Type.Ctor1[F]
-  ): Expr[cats.Functor[F]] =
-    deriveFunctor[F](FCtor)
-
   @scala.annotation.nowarn("msg=is never used|unused explicit parameter|unused local definition")
-  def deriveFunctor[F[_]](FCtor0: Type.Ctor1[F]): Expr[cats.Functor[F]] = {
+  def deriveFunctor[F[_]](implicit FCtor: Type.Ctor1[F]): Expr[cats.Functor[F]] = {
     // `Type[cats.Functor[F]]` built cross-platform from `F`'s constructor (Hearth `Type.CtorK1#apply`).
-    val FunctorFType: Type[cats.Functor[F]] = Type.CtorK1.of[cats.Functor].apply[F](using FCtor0)
+    val FunctorFType: Type[cats.Functor[F]] = Type.CtorK1.of[cats.Functor].apply[F](using FCtor)
     val macroName = "Functor.derived"
     enforceDerivationPolicyOrAbort(FunctorFType.prettyPrint)
-    enforceAccessibleCaseFieldsOfOrAbort(FCtor0)
+    enforceAccessibleCaseFieldsOfOrAbort(FCtor)
 
-    implicit val FCtor: Type.Ctor1[F] = FCtor0
     implicit val FunctorFT: Type[cats.Functor[F]] = FunctorFType
 
     Log

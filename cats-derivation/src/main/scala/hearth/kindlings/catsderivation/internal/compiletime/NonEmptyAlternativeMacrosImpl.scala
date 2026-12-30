@@ -25,28 +25,20 @@ trait NonEmptyAlternativeMacrosImpl
     with WrappedFieldsSupport {
   this: MacroCommons & StdExtensions =>
 
-  /** `cats.NonEmptyAlternative.derived`: an extension of the companion, whose value the derivation does not need. */
-  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
-  def deriveNonEmptyAlternativeViaCompanion[F[_]](companion: Expr[cats.NonEmptyAlternative.type])(implicit
-      FCtor: Type.Ctor1[F]
-  ): Expr[cats.NonEmptyAlternative[F]] =
-    deriveNonEmptyAlternative[F](FCtor)
-
   @scala.annotation.nowarn("msg=is never used|unused explicit parameter")
-  def deriveNonEmptyAlternative[F[_]](FCtor0: Type.Ctor1[F]): Expr[cats.NonEmptyAlternative[F]] = {
+  def deriveNonEmptyAlternative[F[_]](implicit FCtor: Type.Ctor1[F]): Expr[cats.NonEmptyAlternative[F]] = {
     // `Type[cats.NonEmptyAlternative[F]]` built cross-platform from `F`'s constructor (Hearth `Type.CtorK1#apply`).
-    val NEAFType: Type[cats.NonEmptyAlternative[F]] = Type.CtorK1.of[cats.NonEmptyAlternative].apply[F](using FCtor0)
+    val NEAFType: Type[cats.NonEmptyAlternative[F]] = Type.CtorK1.of[cats.NonEmptyAlternative].apply[F](using FCtor)
     val macroName = "NonEmptyAlternative.derived"
     enforceDerivationPolicyOrAbort(NEAFType.prettyPrint)
-    enforceAccessibleCaseFieldsOfOrAbort(FCtor0)
+    enforceAccessibleCaseFieldsOfOrAbort(FCtor)
     // Fields wrapping the type parameter (`List[A]`, `Option[F[A]]`, ...): built field by field, like kittens.
-    if (hasWrappedFields[F](using FCtor0))
+    if (hasWrappedFields[F](using FCtor))
       return runWrappedFieldsDerivation[F, cats.NonEmptyAlternative[F]](
         WrappedTC.NonEmptyAlternative,
         "NonEmptyAlternative.derived"
-      )(using NEAFType, FCtor0)
+      )(using NEAFType, FCtor)
 
-    implicit val FCtor: Type.Ctor1[F] = FCtor0
     implicit val NEAFT: Type[cats.NonEmptyAlternative[F]] = NEAFType
 
     Log

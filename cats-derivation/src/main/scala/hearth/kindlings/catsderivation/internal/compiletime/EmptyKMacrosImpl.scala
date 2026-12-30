@@ -18,21 +18,13 @@ trait EmptyKMacrosImpl
     with ErasedHktSupport {
   this: MacroCommons & StdExtensions =>
 
-  /** `alleycats.EmptyK.derived`: an extension of the companion, whose value the derivation does not need. */
-  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
-  def deriveEmptyKViaCompanion[F[_]](companion: Expr[alleycats.EmptyK.type])(implicit
-      FCtor: Type.Ctor1[F]
-  ): Expr[alleycats.EmptyK[F]] =
-    deriveEmptyK[F](FCtor)
-
   @scala.annotation.nowarn("msg=is never used|unused explicit parameter")
-  def deriveEmptyK[F[_]](FCtor0: Type.Ctor1[F]): Expr[alleycats.EmptyK[F]] = {
+  def deriveEmptyK[F[_]](implicit FCtor: Type.Ctor1[F]): Expr[alleycats.EmptyK[F]] = {
     // `Type[alleycats.EmptyK[F]]` built cross-platform from `F`'s constructor (Hearth `Type.CtorK1#apply`).
-    val EmptyKFType: Type[alleycats.EmptyK[F]] = Type.CtorK1.of[alleycats.EmptyK].apply[F](using FCtor0)
+    val EmptyKFType: Type[alleycats.EmptyK[F]] = Type.CtorK1.of[alleycats.EmptyK].apply[F](using FCtor)
     val macroName = "EmptyK.derived"
     enforceDerivationPolicyOrAbort(EmptyKFType.prettyPrint)
 
-    implicit val FCtor: Type.Ctor1[F] = FCtor0
     implicit val EmptyKFT: Type[alleycats.EmptyK[F]] = EmptyKFType
     implicit val AnyType: Type[Any] = EmptyKTypes.Any
     implicit val FAnyType: Type[F[Any]] = FCtor.apply[Any]

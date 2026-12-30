@@ -62,22 +62,14 @@ trait TraverseMacrosImpl extends CatsDerivationTimeout with CatsDerivationErrorS
       }
     }
 
-  /** `cats.Traverse.derived`: an extension of the companion, whose value the derivation does not need. */
-  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
-  def deriveTraverseViaCompanion[F[_]](companion: Expr[cats.Traverse.type])(implicit
-      FCtor: Type.Ctor1[F]
-  ): Expr[cats.Traverse[F]] =
-    deriveTraverse[F](FCtor)
-
   @scala.annotation.nowarn("msg=is never used|unused explicit parameter")
-  def deriveTraverse[F[_]](FCtor0: Type.Ctor1[F]): Expr[cats.Traverse[F]] = {
+  def deriveTraverse[F[_]](implicit FCtor: Type.Ctor1[F]): Expr[cats.Traverse[F]] = {
     // `Type[cats.Traverse[F]]` built cross-platform from `F`'s constructor (Hearth `Type.CtorK1#apply`).
-    val TraverseFType: Type[cats.Traverse[F]] = Type.CtorK1.of[cats.Traverse].apply[F](using FCtor0)
+    val TraverseFType: Type[cats.Traverse[F]] = Type.CtorK1.of[cats.Traverse].apply[F](using FCtor)
     val macroName = "Traverse.derived"
     enforceDerivationPolicyOrAbort(TraverseFType.prettyPrint)
-    enforceAccessibleCaseFieldsOfOrAbort(FCtor0)
+    enforceAccessibleCaseFieldsOfOrAbort(FCtor)
 
-    implicit val FCtor: Type.Ctor1[F] = FCtor0
     implicit val TraverseFT: Type[cats.Traverse[F]] = TraverseFType
     implicit val AnyType: Type[Any] = TraverseTypes.Any
     implicit val FAnyType: Type[F[Any]] = FCtor.apply[Any]

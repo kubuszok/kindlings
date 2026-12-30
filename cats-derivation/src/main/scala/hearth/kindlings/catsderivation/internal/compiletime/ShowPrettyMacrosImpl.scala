@@ -14,12 +14,6 @@ trait ShowPrettyMacrosImpl
     with rules.ShowPrettyCaseClassRuleImpl
     with rules.ShowPrettyEnumRuleImpl { this: MacroCommons & StdExtensions =>
 
-  /** `ShowPretty.derived`: an extension of the companion, whose value the derivation does not need. */
-  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
-  def deriveShowPrettyViaCompanion[A: Type](
-      companion: Expr[hearth.kindlings.catsderivation.ShowPretty.type]
-  ): Expr[hearth.kindlings.catsderivation.ShowPretty[A]] = deriveShowPretty[A]
-
   @scala.annotation.nowarn("msg=is never used")
   def deriveShowPretty[A: Type]: Expr[hearth.kindlings.catsderivation.ShowPretty[A]] = {
     val macroName = "ShowPretty.derived"

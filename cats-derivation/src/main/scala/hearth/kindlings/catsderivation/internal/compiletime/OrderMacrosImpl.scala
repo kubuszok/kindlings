@@ -23,11 +23,6 @@ trait OrderMacrosImpl
     with InstanceScopeSupport
     with CatsDerivationTimeout { this: MacroCommons & StdExtensions =>
 
-  /** `cats.kernel.Order.derived`: an extension of the companion, whose value the derivation does not need. */
-  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
-  def deriveOrderViaCompanion[A: Type](companion: Expr[cats.kernel.Order.type]): Expr[cats.kernel.Order[A]] =
-    deriveOrder[A]
-
   @scala.annotation.nowarn("msg=is never used")
   def deriveOrder[A: Type]: Expr[cats.kernel.Order[A]] = {
     val macroName = "Order.derived"

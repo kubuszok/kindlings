@@ -21,10 +21,6 @@ trait EmptyMacrosImpl
     with CatsDerivationTimeout
     with CatsDerivationErrorSupport { this: MacroCommons & StdExtensions =>
 
-  /** `alleycats.Empty.derived`: an extension of the companion, whose value the derivation does not need. */
-  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
-  def deriveEmptyViaCompanion[A: Type](companion: Expr[alleycats.Empty.type]): Expr[alleycats.Empty[A]] = deriveEmpty[A]
-
   @scala.annotation.nowarn("msg=is never used")
   def deriveEmpty[A: Type]: Expr[alleycats.Empty[A]] = {
     val macroName = "Empty.derived"

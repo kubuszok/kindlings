@@ -21,12 +21,6 @@ trait PartialOrderMacrosImpl
     with rules.PartialOrderCollectionRuleImpl {
   this: MacroCommons & StdExtensions =>
 
-  /** `cats.kernel.PartialOrder.derived`: an extension of the companion, whose value the derivation does not need. */
-  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
-  def derivePartialOrderViaCompanion[A: Type](
-      companion: Expr[cats.kernel.PartialOrder.type]
-  ): Expr[cats.kernel.PartialOrder[A]] = derivePartialOrder[A]
-
   @scala.annotation.nowarn("msg=is never used")
   def derivePartialOrder[A: Type]: Expr[cats.kernel.PartialOrder[A]] = {
     val macroName = "PartialOrder.derived"

@@ -76,5 +76,5 @@ object DeriveArbitrary {
     *   an Arbitrary[A] instance
     */
   @CrossMacro
-  def derived[A]: ScalaCheckArbitrary[A] = CrossMacroBundle[ArbitraryMacros](_.deriveArbitraryEntry[A])
+  def derived[A]: ScalaCheckArbitrary[A] = CrossMacroBundle[ArbitraryMacros](_.deriveArbitrary[A])
 }

@@ -23,28 +23,20 @@ trait NonEmptyTraverseMacrosImpl
     with WrappedFieldsSupport {
   this: MacroCommons & StdExtensions =>
 
-  /** `cats.NonEmptyTraverse.derived`: an extension of the companion, whose value the derivation does not need. */
-  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
-  def deriveNonEmptyTraverseViaCompanion[F[_]](companion: Expr[cats.NonEmptyTraverse.type])(implicit
-      FCtor: Type.Ctor1[F]
-  ): Expr[cats.NonEmptyTraverse[F]] =
-    deriveNonEmptyTraverse[F](FCtor)
-
   @scala.annotation.nowarn("msg=is never used|unused explicit parameter")
-  def deriveNonEmptyTraverse[F[_]](FCtor0: Type.Ctor1[F]): Expr[cats.NonEmptyTraverse[F]] = {
+  def deriveNonEmptyTraverse[F[_]](implicit FCtor: Type.Ctor1[F]): Expr[cats.NonEmptyTraverse[F]] = {
     // `Type[cats.NonEmptyTraverse[F]]` built cross-platform from `F`'s constructor (Hearth `Type.CtorK1#apply`).
-    val NETFType: Type[cats.NonEmptyTraverse[F]] = Type.CtorK1.of[cats.NonEmptyTraverse].apply[F](using FCtor0)
+    val NETFType: Type[cats.NonEmptyTraverse[F]] = Type.CtorK1.of[cats.NonEmptyTraverse].apply[F](using FCtor)
     val macroName = "NonEmptyTraverse.derived"
     enforceDerivationPolicyOrAbort(NETFType.prettyPrint)
-    enforceAccessibleCaseFieldsOfOrAbort(FCtor0)
+    enforceAccessibleCaseFieldsOfOrAbort(FCtor)
     // Fields wrapping the type parameter (`List[A]`, `Option[F[A]]`, ...): built field by field, like kittens.
-    if (hasWrappedFields[F](using FCtor0))
+    if (hasWrappedFields[F](using FCtor))
       return runWrappedFieldsDerivation[F, cats.NonEmptyTraverse[F]](
         WrappedTC.NonEmptyTraverse,
         "NonEmptyTraverse.derived"
-      )(using NETFType, FCtor0)
+      )(using NETFType, FCtor)
 
-    implicit val FCtor: Type.Ctor1[F] = FCtor0
     implicit val NETFT: Type[cats.NonEmptyTraverse[F]] = NETFType
     implicit val AnyType: Type[Any] = NETTypes.Any
     implicit val FAnyType: Type[F[Any]] = FCtor.apply[Any]

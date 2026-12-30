@@ -67,11 +67,6 @@ trait MonoidMacrosImpl
       }
     }
 
-  /** `cats.kernel.Monoid.derived`: an extension of the companion, whose value the derivation does not need. */
-  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
-  def deriveMonoidViaCompanion[A: Type](companion: Expr[cats.kernel.Monoid.type]): Expr[cats.kernel.Monoid[A]] =
-    deriveMonoid[A]
-
   @scala.annotation.nowarn("msg=is never used")
   def deriveMonoid[A: Type]: Expr[cats.kernel.Monoid[A]] = {
     val macroName = "Monoid.derived"

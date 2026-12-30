@@ -64,11 +64,6 @@ trait GroupMacrosImpl
       }
     }
 
-  /** `cats.kernel.Group.derived`: an extension of the companion, whose value the derivation does not need. */
-  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
-  def deriveGroupViaCompanion[A: Type](companion: Expr[cats.kernel.Group.type]): Expr[cats.kernel.Group[A]] =
-    deriveGroup[A]
-
   @scala.annotation.nowarn("msg=is never used")
   def deriveGroup[A: Type]: Expr[cats.kernel.Group[A]] = {
     val macroName = "Group.derived"

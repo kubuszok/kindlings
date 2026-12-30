@@ -3,7 +3,7 @@ package hearth.kindlings.scalacheckderivation
 import org.scalacheck.Shrink as ScalaCheckShrink
 
 import hearth.{CrossMacro, CrossMacroBundle}
-import internal.compiletime.ShrinkMacros
+import internal.compiletime.ShrinkMacrosImpl
 
 object DeriveShrink {
 
@@ -21,5 +21,5 @@ object DeriveShrink {
     *   a Shrink[A] instance
     */
   @CrossMacro
-  def derived[A]: ScalaCheckShrink[A] = CrossMacroBundle[ShrinkMacros](_.deriveShrinkEntry[A])
+  def derived[A]: ScalaCheckShrink[A] = CrossMacroBundle[ShrinkMacrosImpl](_.deriveShrink[A])
 }

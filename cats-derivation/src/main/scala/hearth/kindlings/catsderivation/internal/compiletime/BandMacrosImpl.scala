@@ -6,10 +6,6 @@ import hearth.std.*
 @CrossMacroBundle
 trait BandMacrosImpl extends SemigroupMacrosImpl { this: MacroCommons & StdExtensions =>
 
-  /** `cats.kernel.Band.derived`: an extension of the companion, whose value the derivation does not need. */
-  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
-  def deriveBandViaCompanion[A: Type](companion: Expr[cats.kernel.Band.type]): Expr[cats.kernel.Band[A]] = deriveBand[A]
-
   @scala.annotation.nowarn("msg=is never used")
   def deriveBand[A: Type]: Expr[cats.kernel.Band[A]] = {
     val macroName = "Band.derived"

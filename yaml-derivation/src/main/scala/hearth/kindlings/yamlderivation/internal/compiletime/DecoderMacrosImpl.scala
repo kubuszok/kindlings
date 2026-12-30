@@ -1,7 +1,7 @@
 package hearth.kindlings.yamlderivation.internal.compiletime
 
 import hearth.fp.DirectStyle.runSafe
-import hearth.MacroCommons
+import hearth.{CrossMacroBundle, MacroCommons}
 import hearth.fp.effect.*
 import hearth.fp.syntax.*
 import hearth.std.*
@@ -11,6 +11,7 @@ import hearth.kindlings.yamlderivation.annotations.{fieldName, transientField}
 import hearth.kindlings.yamlderivation.internal.runtime.YamlDerivationUtils
 import org.virtuslab.yaml.{ConstructError, Node, YamlDecoder, YamlError}
 
+@CrossMacroBundle
 trait DecoderMacrosImpl
     extends YamlDerivationTimeout
     with hearth.kindlings.derivation.compiletime.UserInstances
@@ -41,9 +42,8 @@ trait DecoderMacrosImpl
 
   @scala.annotation.nowarn("msg=is never used")
   def deriveInlineDecode[A: Type](
-      nodeExpr: Expr[Node],
-      configExpr: Expr[YamlConfig]
-  ): Expr[Either[ConstructError, A]] = {
+      nodeExpr: Expr[Node]
+  )(configExpr: Expr[YamlConfig]): Expr[Either[ConstructError, A]] = {
     implicit val EitherT: Type[Either[ConstructError, A]] = DTypes.DecoderResult[A]
     implicit val NodeT: Type[Node] = DTypes.Node
     implicit val ConfigT: Type[YamlConfig] = DTypes.YamlConfig
@@ -65,11 +65,16 @@ trait DecoderMacrosImpl
     }
   }
 
-  @scala.annotation.nowarn("msg=is never used")
-  def deriveInlineFromYamlString[A: Type](
+  def deriveInlineFromYamlStringOps[A: Type](
       yamlExpr: Expr[String],
       configExpr: Expr[YamlConfig]
-  ): Expr[Either[YamlError, A]] = {
+  ): Expr[Either[YamlError, A]] =
+    deriveInlineFromYamlString[A](yamlExpr)(configExpr)
+
+  @scala.annotation.nowarn("msg=is never used")
+  def deriveInlineFromYamlString[A: Type](
+      yamlExpr: Expr[String]
+  )(configExpr: Expr[YamlConfig]): Expr[Either[YamlError, A]] = {
     implicit val EitherCEA: Type[Either[ConstructError, A]] = DTypes.DecoderResult[A]
     implicit val EitherYEA: Type[Either[YamlError, A]] = DTypes.YamlErrorResult[A]
     implicit val NodeT: Type[Node] = DTypes.Node

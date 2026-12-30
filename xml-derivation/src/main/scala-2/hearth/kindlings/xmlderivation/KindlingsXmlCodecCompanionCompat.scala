@@ -1,11 +1,11 @@
 package hearth.kindlings.xmlderivation
 
 import hearth.{CrossMacro, CrossMacroBundle}
-import internal.compiletime.CodecMacros
+import internal.compiletime.CodecMacrosImpl
 
 private[xmlderivation] trait KindlingsXmlCodecCompanionCompat { this: KindlingsXmlCodec.type =>
 
   @CrossMacro
   implicit def derived[A](implicit config: XmlConfig): KindlingsXmlCodec[A] =
-    CrossMacroBundle[CodecMacros](_.derived[A](config))
+    CrossMacroBundle[CodecMacrosImpl](_.deriveCodecTypeClass[A](config))
 }

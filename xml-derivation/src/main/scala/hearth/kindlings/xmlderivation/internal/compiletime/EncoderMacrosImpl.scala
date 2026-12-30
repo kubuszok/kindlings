@@ -1,13 +1,14 @@
 package hearth.kindlings.xmlderivation.internal.compiletime
 
 import hearth.fp.DirectStyle.runSafe
-import hearth.MacroCommons
+import hearth.{CrossMacroBundle, MacroCommons}
 import hearth.fp.effect.*
 import hearth.std.*
 
 import hearth.kindlings.xmlderivation.{KindlingsXmlEncoder, XmlConfig}
 import hearth.kindlings.xmlderivation.internal.runtime.XmlDerivationUtils
 
+@CrossMacroBundle
 trait EncoderMacrosImpl
     extends XmlDerivationTimeout
     with hearth.kindlings.derivation.compiletime.UserInstances
@@ -34,9 +35,8 @@ trait EncoderMacrosImpl
 
   def deriveInlineEncode[A: Type](
       valueExpr: Expr[A],
-      elementNameExpr: Expr[String],
-      configExpr: Expr[XmlConfig]
-  ): Expr[scala.xml.Elem] = {
+      elementNameExpr: Expr[String]
+  )(configExpr: Expr[XmlConfig]): Expr[scala.xml.Elem] = {
     implicit val ElemT: Type[scala.xml.Elem] = Types.Elem
 
     deriveEncoderAndAdaptForEntrypoint[A, scala.xml.Elem]("KindlingsXmlEncoder.encode", configExpr, derivedType = None) {
@@ -47,9 +47,8 @@ trait EncoderMacrosImpl
   @scala.annotation.nowarn("msg=is never used")
   def deriveInlineToXmlString[A: Type](
       valueExpr: Expr[A],
-      elementNameExpr: Expr[String],
-      configExpr: Expr[XmlConfig]
-  ): Expr[String] = {
+      elementNameExpr: Expr[String]
+  )(configExpr: Expr[XmlConfig]): Expr[String] = {
     implicit val ElemT: Type[scala.xml.Elem] = Types.Elem
     implicit val StringT: Type[String] = Types.String
 

@@ -59,22 +59,14 @@ trait FoldableMacrosImpl extends CatsDerivationTimeout with CatsDerivationErrorS
       }
     }
 
-  /** `cats.Foldable.derived`: an extension of the companion, whose value the derivation does not need. */
-  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
-  def deriveFoldableViaCompanion[F[_]](companion: Expr[cats.Foldable.type])(implicit
-      FCtor: Type.Ctor1[F]
-  ): Expr[cats.Foldable[F]] =
-    deriveFoldable[F](FCtor)
-
   @scala.annotation.nowarn("msg=is never used|unused explicit parameter")
-  def deriveFoldable[F[_]](FCtor0: Type.Ctor1[F]): Expr[cats.Foldable[F]] = {
+  def deriveFoldable[F[_]](implicit FCtor: Type.Ctor1[F]): Expr[cats.Foldable[F]] = {
     // `Type[cats.Foldable[F]]` built cross-platform from `F`'s constructor (Hearth `Type.CtorK1#apply`).
-    val FoldableFType: Type[cats.Foldable[F]] = Type.CtorK1.of[cats.Foldable].apply[F](using FCtor0)
+    val FoldableFType: Type[cats.Foldable[F]] = Type.CtorK1.of[cats.Foldable].apply[F](using FCtor)
     val macroName = "Foldable.derived"
     enforceDerivationPolicyOrAbort(FoldableFType.prettyPrint)
-    enforceAccessibleCaseFieldsOfOrAbort(FCtor0)
+    enforceAccessibleCaseFieldsOfOrAbort(FCtor)
 
-    implicit val FCtor: Type.Ctor1[F] = FCtor0
     implicit val FoldableFT: Type[cats.Foldable[F]] = FoldableFType
 
     Log

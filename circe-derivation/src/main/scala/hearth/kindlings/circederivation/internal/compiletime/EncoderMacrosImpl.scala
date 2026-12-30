@@ -1,7 +1,7 @@
 package hearth.kindlings.circederivation.internal.compiletime
 
 import hearth.fp.DirectStyle.runSafe
-import hearth.MacroCommons
+import hearth.{CrossMacroBundle, MacroCommons}
 import hearth.fp.effect.*
 import hearth.std.*
 
@@ -10,6 +10,7 @@ import hearth.kindlings.circederivation.annotations.{fieldName, transientField}
 import hearth.kindlings.circederivation.internal.runtime.CirceDerivationUtils
 import io.circe.{Encoder, Json, JsonObject, KeyEncoder}
 
+@CrossMacroBundle
 trait EncoderMacrosImpl
     extends CirceDerivationTimeout
     with CirceDerivationPolicy
@@ -29,7 +30,7 @@ trait EncoderMacrosImpl
     with rules.EncoderHandleAsCaseClassRuleImpl
     with rules.EncoderHandleAsEnumRuleImpl
     with rules.EncoderDerivationPolicyRuleImpl {
-  this: MacroCommons & StdExtensions & AnnotationSupport & LoadStandardExtensionsOnce =>
+  this: MacroCommons & StdExtensions & AnnotationSupport & LoadStandardExtensionsOnce & SemiEvalConfigPlatform =>
 
   // $COVERAGE-OFF$
   override protected def derivationPolicyTypeClassName: String = "KindlingsEncoder"
@@ -37,7 +38,7 @@ trait EncoderMacrosImpl
 
   // Entrypoints
 
-  def deriveInlineEncode[A: Type](valueExpr: Expr[A], configExpr: Expr[Configuration]): Expr[Json] = {
+  def deriveInlineEncode[A: Type](valueExpr: Expr[A])(configExpr: Expr[Configuration]): Expr[Json] = {
     implicit val JsonT: Type[Json] = Types.Json
     implicit val ConfigT: Type[Configuration] = Types.Configuration
     val evConfig: Option[Configuration] = semiEvalConfig(configExpr)

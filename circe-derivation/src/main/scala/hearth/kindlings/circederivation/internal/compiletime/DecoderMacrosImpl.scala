@@ -1,7 +1,7 @@
 package hearth.kindlings.circederivation.internal.compiletime
 
 import hearth.fp.DirectStyle.runSafe
-import hearth.MacroCommons
+import hearth.{CrossMacroBundle, MacroCommons}
 import hearth.fp.effect.*
 import hearth.fp.syntax.*
 import hearth.fp.instances.*
@@ -13,6 +13,7 @@ import hearth.kindlings.circederivation.internal.runtime.CirceDerivationUtils
 import cats.data.ValidatedNel
 import io.circe.{Decoder, DecodingFailure, HCursor, Json, KeyDecoder}
 
+@CrossMacroBundle
 trait DecoderMacrosImpl
     extends CirceDerivationTimeout
     with CirceDerivationPolicy
@@ -34,7 +35,7 @@ trait DecoderMacrosImpl
     with rules.DecoderHandleAsCaseClassRuleImpl
     with rules.DecoderHandleAsEnumRuleImpl
     with rules.DecoderDerivationPolicyRuleImpl {
-  this: MacroCommons & StdExtensions & AnnotationSupport & LoadStandardExtensionsOnce =>
+  this: MacroCommons & StdExtensions & AnnotationSupport & LoadStandardExtensionsOnce & SemiEvalConfigPlatform =>
 
   /** Decoders call the primary constructor, so it must be accessible where the macro expands (a smart constructor is
     * never bypassed).
@@ -53,9 +54,8 @@ trait DecoderMacrosImpl
 
   @scala.annotation.nowarn("msg=is never used")
   def deriveInlineDecode[A: Type](
-      jsonExpr: Expr[Json],
-      configExpr: Expr[Configuration]
-  ): Expr[Either[DecodingFailure, A]] = {
+      jsonExpr: Expr[Json]
+  )(configExpr: Expr[Configuration]): Expr[Either[DecodingFailure, A]] = {
     implicit val EitherT: Type[Either[DecodingFailure, A]] = DTypes.DecoderResult[A]
     implicit val JsonT: Type[Json] = DTypes.Json
     implicit val HCursorT: Type[HCursor] = DTypes.HCursor

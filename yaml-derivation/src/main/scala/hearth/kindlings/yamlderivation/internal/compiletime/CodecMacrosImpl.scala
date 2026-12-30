@@ -1,12 +1,13 @@
 package hearth.kindlings.yamlderivation.internal.compiletime
 
-import hearth.MacroCommons
+import hearth.{CrossMacroBundle, MacroCommons}
 import hearth.std.*
 
 import hearth.kindlings.yamlderivation.{KindlingsYamlCodec, YamlConfig}
 import hearth.kindlings.yamlderivation.internal.runtime.YamlDerivationUtils
 import org.virtuslab.yaml.{YamlDecoder, YamlEncoder}
 
+@CrossMacroBundle
 trait CodecMacrosImpl {
   this: MacroCommons & StdExtensions & AnnotationSupport & LoadStandardExtensionsOnce & EncoderMacrosImpl &
     DecoderMacrosImpl =>

@@ -18,22 +18,14 @@ trait MonoidKMacrosImpl
     with ErasedHktSupport {
   this: MacroCommons & StdExtensions =>
 
-  /** `cats.MonoidK.derived`: an extension of the companion, whose value the derivation does not need. */
-  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
-  def deriveMonoidKViaCompanion[F[_]](companion: Expr[cats.MonoidK.type])(implicit
-      FCtor: Type.Ctor1[F]
-  ): Expr[cats.MonoidK[F]] =
-    deriveMonoidK[F](FCtor)
-
   @scala.annotation.nowarn("msg=is never used|unused explicit parameter")
-  def deriveMonoidK[F[_]](FCtor0: Type.Ctor1[F]): Expr[cats.MonoidK[F]] = {
+  def deriveMonoidK[F[_]](implicit FCtor: Type.Ctor1[F]): Expr[cats.MonoidK[F]] = {
     // `Type[cats.MonoidK[F]]` built cross-platform from `F`'s constructor (Hearth `Type.CtorK1#apply`).
-    val MonoidKFType: Type[cats.MonoidK[F]] = Type.CtorK1.of[cats.MonoidK].apply[F](using FCtor0)
+    val MonoidKFType: Type[cats.MonoidK[F]] = Type.CtorK1.of[cats.MonoidK].apply[F](using FCtor)
     val macroName = "MonoidK.derived"
     enforceDerivationPolicyOrAbort(MonoidKFType.prettyPrint)
-    enforceAccessibleCaseFieldsOfOrAbort(FCtor0)
+    enforceAccessibleCaseFieldsOfOrAbort(FCtor)
 
-    implicit val FCtor: Type.Ctor1[F] = FCtor0
     implicit val MonoidKFT: Type[cats.MonoidK[F]] = MonoidKFType
     implicit val AnyType: Type[Any] = MonoidKTypes.Any
     implicit val FAnyType: Type[F[Any]] = FCtor.apply[Any]

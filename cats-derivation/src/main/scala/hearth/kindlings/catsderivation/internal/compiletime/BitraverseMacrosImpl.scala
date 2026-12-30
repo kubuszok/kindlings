@@ -13,21 +13,13 @@ import hearth.kindlings.catsderivation.LogDerivation
 trait BitraverseMacrosImpl extends CatsDerivationTimeout with CatsDerivationErrorSupport with ErasedBiSupport {
   this: MacroCommons & StdExtensions =>
 
-  /** `cats.Bitraverse.derived`: an extension of the companion, whose value the derivation does not need. */
-  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
-  def deriveBitraverseViaCompanion[F[_, _]](companion: Expr[cats.Bitraverse.type])(implicit
-      FCtor: Type.Ctor2[F]
-  ): Expr[cats.Bitraverse[F]] =
-    deriveBitraverse[F](FCtor)
-
   @scala.annotation.nowarn("msg=is never used|unused explicit parameter")
-  def deriveBitraverse[F[_, _]](FCtor0: Type.Ctor2[F]): Expr[cats.Bitraverse[F]] = {
-    val BitraverseFType: Type[cats.Bitraverse[F]] = BitraverseCtor[F](FCtor0)
+  def deriveBitraverse[F[_, _]](implicit FCtor: Type.Ctor2[F]): Expr[cats.Bitraverse[F]] = {
+    val BitraverseFType: Type[cats.Bitraverse[F]] = BitraverseCtor[F](FCtor)
     val macroName = "Bitraverse.derived"
     enforceDerivationPolicyOrAbort(BitraverseFType.prettyPrint)
-    enforceAccessibleCaseFieldsOfOrAbort2(FCtor0)
+    enforceAccessibleCaseFieldsOfOrAbort2(FCtor)
 
-    implicit val FCtor: Type.Ctor2[F] = FCtor0
     implicit val BitraverseFT: Type[cats.Bitraverse[F]] = BitraverseFType
     implicit val AnyType: Type[Any] = BitraverseTypes.Any
     implicit val FAnyAnyType: Type[F[Any, Any]] = FCtor.apply[Any, Any]

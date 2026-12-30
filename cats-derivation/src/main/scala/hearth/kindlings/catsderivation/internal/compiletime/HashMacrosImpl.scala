@@ -47,10 +47,6 @@ trait HashMacrosImpl
     with rules.HashEnumRuleImpl
     with CatsDerivationTimeout { this: MacroCommons & StdExtensions =>
 
-  /** `cats.kernel.Hash.derived`: an extension of the companion, whose value the derivation does not need. */
-  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
-  def deriveHashViaCompanion[A: Type](companion: Expr[cats.kernel.Hash.type]): Expr[cats.kernel.Hash[A]] = deriveHash[A]
-
   @scala.annotation.nowarn("msg=is never used")
   def deriveHash[A: Type]: Expr[cats.kernel.Hash[A]] = {
     val macroName = "Hash.derived"

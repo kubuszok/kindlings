@@ -19,24 +19,16 @@ import hearth.kindlings.catsderivation.LogDerivation
 trait PureMacrosImpl extends CatsDerivationTimeout with CatsDerivationErrorSupport with WrappedFieldsSupport {
   this: MacroCommons & StdExtensions =>
 
-  /** `alleycats.Pure.derived`: an extension of the companion, whose value the derivation does not need. */
-  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
-  def derivePureViaCompanion[F[_]](companion: Expr[alleycats.Pure.type])(implicit
-      FCtor: Type.Ctor1[F]
-  ): Expr[alleycats.Pure[F]] =
-    derivePure[F](FCtor)
-
   @scala.annotation.nowarn("msg=is never used|unused explicit parameter")
-  def derivePure[F[_]](FCtor0: Type.Ctor1[F]): Expr[alleycats.Pure[F]] = {
+  def derivePure[F[_]](implicit FCtor: Type.Ctor1[F]): Expr[alleycats.Pure[F]] = {
     // `Type[alleycats.Pure[F]]` built cross-platform from `F`'s constructor (Hearth `Type.CtorK1#apply`).
-    val PureFType: Type[alleycats.Pure[F]] = Type.CtorK1.of[alleycats.Pure].apply[F](using FCtor0)
+    val PureFType: Type[alleycats.Pure[F]] = Type.CtorK1.of[alleycats.Pure].apply[F](using FCtor)
     val macroName = "Pure.derived"
     enforceDerivationPolicyOrAbort(PureFType.prettyPrint)
     // Fields wrapping the type parameter (`List[A]`, `Option[F[A]]`, ...): built field by field, like kittens.
-    if (hasWrappedFields[F](using FCtor0))
-      return runWrappedFieldsDerivation[F, alleycats.Pure[F]](WrappedTC.Pure, "Pure.derived")(using PureFType, FCtor0)
+    if (hasWrappedFields[F](using FCtor))
+      return runWrappedFieldsDerivation[F, alleycats.Pure[F]](WrappedTC.Pure, "Pure.derived")(using PureFType, FCtor)
 
-    implicit val FCtor: Type.Ctor1[F] = FCtor0
     implicit val PureFT: Type[alleycats.Pure[F]] = PureFType
 
     Log

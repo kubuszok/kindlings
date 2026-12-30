@@ -27,10 +27,6 @@ trait ShowMacrosImpl
 
   // Entrypoint
 
-  /** `cats.Show.derived`: an extension of the companion, whose value the derivation does not need. */
-  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
-  def deriveShowViaCompanion[A: Type](companion: Expr[cats.Show.type]): Expr[cats.Show[A]] = deriveShow[A]
-
   @scala.annotation.nowarn("msg=is never used")
   def deriveShow[A: Type]: Expr[cats.Show[A]] = {
     val macroName = "Show.derived"

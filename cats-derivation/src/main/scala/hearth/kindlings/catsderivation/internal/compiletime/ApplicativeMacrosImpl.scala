@@ -100,28 +100,20 @@ trait ApplicativeMacrosImpl
     }
   }
 
-  /** `cats.Applicative.derived`: an extension of the companion, whose value the derivation does not need. */
-  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
-  def deriveApplicativeViaCompanion[F[_]](companion: Expr[cats.Applicative.type])(implicit
-      FCtor: Type.Ctor1[F]
-  ): Expr[cats.Applicative[F]] =
-    deriveApplicative[F](FCtor)
-
   @scala.annotation.nowarn("msg=is never used|unused explicit parameter|unused local definition")
-  def deriveApplicative[F[_]](FCtor0: Type.Ctor1[F]): Expr[cats.Applicative[F]] = {
+  def deriveApplicative[F[_]](implicit FCtor: Type.Ctor1[F]): Expr[cats.Applicative[F]] = {
     // `Type[cats.Applicative[F]]` built cross-platform from `F`'s constructor (Hearth `Type.CtorK1#apply`).
-    val ApplicativeFType: Type[cats.Applicative[F]] = Type.CtorK1.of[cats.Applicative].apply[F](using FCtor0)
+    val ApplicativeFType: Type[cats.Applicative[F]] = Type.CtorK1.of[cats.Applicative].apply[F](using FCtor)
     val macroName = "Applicative.derived"
     enforceDerivationPolicyOrAbort(ApplicativeFType.prettyPrint)
-    enforceAccessibleCaseFieldsOfOrAbort(FCtor0)
+    enforceAccessibleCaseFieldsOfOrAbort(FCtor)
     // Fields wrapping the type parameter (`List[A]`, `Option[F[A]]`, ...): built field by field, like kittens.
-    if (hasWrappedFields[F](using FCtor0))
+    if (hasWrappedFields[F](using FCtor))
       return runWrappedFieldsDerivation[F, cats.Applicative[F]](WrappedTC.Applicative, "Applicative.derived")(using
         ApplicativeFType,
-        FCtor0
+        FCtor
       )
 
-    implicit val FCtor: Type.Ctor1[F] = FCtor0
     implicit val ApplicativeFT: Type[cats.Applicative[F]] = ApplicativeFType
 
     Log

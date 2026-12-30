@@ -11,21 +11,13 @@ import hearth.kindlings.catsderivation.LogDerivation
 trait BifoldableMacrosImpl extends CatsDerivationTimeout with CatsDerivationErrorSupport with ErasedBiSupport {
   this: MacroCommons & StdExtensions =>
 
-  /** `cats.Bifoldable.derived`: an extension of the companion, whose value the derivation does not need. */
-  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
-  def deriveBifoldableViaCompanion[F[_, _]](companion: Expr[cats.Bifoldable.type])(implicit
-      FCtor: Type.Ctor2[F]
-  ): Expr[cats.Bifoldable[F]] =
-    deriveBifoldable[F](FCtor)
-
   @scala.annotation.nowarn("msg=is never used|unused explicit parameter")
-  def deriveBifoldable[F[_, _]](FCtor0: Type.Ctor2[F]): Expr[cats.Bifoldable[F]] = {
-    val BifoldableFType: Type[cats.Bifoldable[F]] = BifoldableCtor[F](FCtor0)
+  def deriveBifoldable[F[_, _]](implicit FCtor: Type.Ctor2[F]): Expr[cats.Bifoldable[F]] = {
+    val BifoldableFType: Type[cats.Bifoldable[F]] = BifoldableCtor[F](FCtor)
     val macroName = "Bifoldable.derived"
     enforceDerivationPolicyOrAbort(BifoldableFType.prettyPrint)
-    enforceAccessibleCaseFieldsOfOrAbort2(FCtor0)
+    enforceAccessibleCaseFieldsOfOrAbort2(FCtor)
 
-    implicit val FCtor: Type.Ctor2[F] = FCtor0
     implicit val BifoldableFT: Type[cats.Bifoldable[F]] = BifoldableFType
 
     Log

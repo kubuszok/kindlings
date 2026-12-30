@@ -19,22 +19,14 @@ import hearth.kindlings.catsderivation.LogDerivation
 trait InvariantMacrosImpl extends CatsDerivationTimeout with CatsDerivationErrorSupport with ErasedHktSupport {
   this: MacroCommons & StdExtensions =>
 
-  /** `cats.Invariant.derived`: an extension of the companion, whose value the derivation does not need. */
-  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
-  def deriveInvariantViaCompanion[F[_]](companion: Expr[cats.Invariant.type])(implicit
-      FCtor: Type.Ctor1[F]
-  ): Expr[cats.Invariant[F]] =
-    deriveInvariant[F](FCtor)
-
   @scala.annotation.nowarn("msg=is never used|unused explicit parameter")
-  def deriveInvariant[F[_]](FCtor0: Type.Ctor1[F]): Expr[cats.Invariant[F]] = {
+  def deriveInvariant[F[_]](implicit FCtor: Type.Ctor1[F]): Expr[cats.Invariant[F]] = {
     // `Type[cats.Invariant[F]]` built cross-platform from `F`'s constructor (Hearth `Type.CtorK1#apply`).
-    val InvariantFType: Type[cats.Invariant[F]] = Type.CtorK1.of[cats.Invariant].apply[F](using FCtor0)
+    val InvariantFType: Type[cats.Invariant[F]] = Type.CtorK1.of[cats.Invariant].apply[F](using FCtor)
     val macroName = "Invariant.derived"
     enforceDerivationPolicyOrAbort(InvariantFType.prettyPrint)
-    enforceAccessibleCaseFieldsOfOrAbort(FCtor0)
+    enforceAccessibleCaseFieldsOfOrAbort(FCtor)
 
-    implicit val FCtor: Type.Ctor1[F] = FCtor0
     implicit val InvariantFT: Type[cats.Invariant[F]] = InvariantFType
 
     Log

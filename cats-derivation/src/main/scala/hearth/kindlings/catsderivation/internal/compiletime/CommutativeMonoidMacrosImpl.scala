@@ -9,11 +9,6 @@ trait CommutativeMonoidMacrosImpl extends MonoidMacrosImpl { this: MacroCommons 
 
   /** `cats.kernel.CommutativeMonoid.derived`: an extension of the companion, whose value the derivation does not need.
     */
-  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
-  def deriveCommutativeMonoidViaCompanion[A: Type](
-      companion: Expr[cats.kernel.CommutativeMonoid.type]
-  ): Expr[cats.kernel.CommutativeMonoid[A]] = deriveCommutativeMonoid[A]
-
   @scala.annotation.nowarn("msg=is never used")
   def deriveCommutativeMonoid[A: Type]: Expr[cats.kernel.CommutativeMonoid[A]] = {
     val macroName = "CommutativeMonoid.derived"

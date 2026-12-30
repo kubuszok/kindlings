@@ -252,8 +252,11 @@ val publishSettings = Seq(
 
 // `@hearth.CrossMacroBundle`, `@hearth.CrossMacro` (generated macro entry points) and `@hearth.GenerateCtor` (generated type
 // constructor evidences) are macro annotations on Scala 2: the modules declaring them need -Ymacro-annotations.
+// Only main sources define entry points. Tests are compiled without the flag, because with it scalac resolves a local
+// case class that shadows a local case class of an enclosing block to the outer one.
 val hearthMacroAnnotations = Seq(
-  scalacOptions ++= foldVersion(scalaVersion.value)(for3 = Seq.empty, for2_13 = Seq("-Ymacro-annotations"))
+  Compile / scalacOptions ++= foldVersion(scalaVersion.value)(for3 = Seq.empty, for2_13 = Seq("-Ymacro-annotations")),
+  Test / scalacOptions -= "-Ymacro-annotations"
 )
 
 val noPublishSettings =
@@ -467,7 +470,6 @@ lazy val parser = projectMatrix
     description := "Yacc-style BNF grammars compiled at compile time into LALR(1) parsers, using Hearth"
   )
   .settings(settings *)
-  .settings(hearthMacroAnnotations *)
   .settings(dependencies *)
   .settings(publishSettings *)
 
@@ -607,6 +609,7 @@ lazy val circeDerivation = projectMatrix
     macroExtensionTraits := Seq("hearth.kindlings.jsonschemaconfigs.JsonSchemaConfigExtension")
   )
   .settings(settings *)
+  .settings(hearthMacroAnnotations *)
   .settings(dependencies *)
   .settings(publishSettings *)
   .settings(
@@ -615,8 +618,8 @@ lazy val circeDerivation = projectMatrix
       "io.circe" %% "circe-parser" % versions.circe % Test
     ),
     // The Scala 2 @JsonCodec / @ConfiguredJsonCodec macro annotations are only recognized (definition) and expanded
-    // (use) with -Ymacro-annotations.
-    scalacOptions ++= (if (scalaVersion.value.startsWith("2.")) Seq("-Ymacro-annotations") else Nil)
+    // (use) with -Ymacro-annotations, also in the tests that use them.
+    Test / scalacOptions ++= (if (scalaVersion.value.startsWith("2.")) Seq("-Ymacro-annotations") else Nil)
   )
 
 lazy val jsoniterDerivation = projectMatrix
@@ -1134,7 +1137,6 @@ lazy val integrationTests = projectMatrix
   )
   .settings(noPublishSettings *)
   .settings(settings *)
-  .settings(hearthMacroAnnotations *)
   .settings(dependencies *)
   .settings(
     libraryDependencies ++= Seq(

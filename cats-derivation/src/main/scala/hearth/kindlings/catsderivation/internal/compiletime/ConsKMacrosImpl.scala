@@ -44,22 +44,14 @@ trait ConsKMacrosImpl extends CatsDerivationTimeout with CatsDerivationErrorSupp
       Expr.summonImplicit[alleycats.ConsK[AnyK]].toOption.map(_.asInstanceOf[Expr[Any]])
     }
 
-  /** `alleycats.ConsK.derived`: an extension of the companion, whose value the derivation does not need. */
-  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
-  def deriveConsKViaCompanion[F[_]](companion: Expr[alleycats.ConsK.type])(implicit
-      FCtor: Type.Ctor1[F]
-  ): Expr[alleycats.ConsK[F]] =
-    deriveConsK[F](FCtor)
-
   @scala.annotation.nowarn("msg=is never used|unused explicit parameter")
-  def deriveConsK[F[_]](FCtor0: Type.Ctor1[F]): Expr[alleycats.ConsK[F]] = {
+  def deriveConsK[F[_]](implicit FCtor: Type.Ctor1[F]): Expr[alleycats.ConsK[F]] = {
     // `Type[alleycats.ConsK[F]]` built cross-platform from `F`'s constructor (Hearth `Type.CtorK1#apply`).
-    val ConsKFType: Type[alleycats.ConsK[F]] = Type.CtorK1.of[alleycats.ConsK].apply[F](using FCtor0)
+    val ConsKFType: Type[alleycats.ConsK[F]] = Type.CtorK1.of[alleycats.ConsK].apply[F](using FCtor)
     val macroName = "ConsK.derived"
     enforceDerivationPolicyOrAbort(ConsKFType.prettyPrint)
-    enforceAccessibleCaseFieldsOfOrAbort(FCtor0)
+    enforceAccessibleCaseFieldsOfOrAbort(FCtor)
 
-    implicit val FCtor: Type.Ctor1[F] = FCtor0
     implicit val ConsKFT: Type[alleycats.ConsK[F]] = ConsKFType
     implicit val AnyType: Type[Any] = ConsKTypes.Any
     implicit val FAnyType: Type[F[Any]] = FCtor.apply[Any]

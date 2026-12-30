@@ -6,12 +6,6 @@ import hearth.std.*
 @CrossMacroBundle
 trait SemilatticeMacrosImpl extends SemigroupMacrosImpl { this: MacroCommons & StdExtensions =>
 
-  /** `cats.kernel.Semilattice.derived`: an extension of the companion, whose value the derivation does not need. */
-  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
-  def deriveSemilatticeViaCompanion[A: Type](
-      companion: Expr[cats.kernel.Semilattice.type]
-  ): Expr[cats.kernel.Semilattice[A]] = deriveSemilattice[A]
-
   @scala.annotation.nowarn("msg=is never used")
   def deriveSemilattice[A: Type]: Expr[cats.kernel.Semilattice[A]] = {
     val macroName = "Semilattice.derived"
