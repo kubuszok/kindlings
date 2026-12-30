@@ -1,7 +1,7 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 
 import hearth.fp.DirectStyle.runSafe
-import hearth.MacroCommons
+import hearth.{CrossMacroBundle, MacroCommons}
 import hearth.fp.effect.*
 import hearth.fp.instances.*
 import hearth.fp.syntax.*
@@ -9,8 +9,16 @@ import hearth.std.*
 
 import hearth.kindlings.catsderivation.LogDerivation
 
+@CrossMacroBundle
 trait BitraverseMacrosImpl extends CatsDerivationTimeout with CatsDerivationErrorSupport with ErasedBiSupport {
   this: MacroCommons & StdExtensions =>
+
+  /** `cats.Bitraverse.derived`: an extension of the companion, whose value the derivation does not need. */
+  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
+  def deriveBitraverseViaCompanion[F[_, _]](companion: Expr[cats.Bitraverse.type])(implicit
+      FCtor: Type.Ctor2[F]
+  ): Expr[cats.Bitraverse[F]] =
+    deriveBitraverse[F](FCtor)
 
   @scala.annotation.nowarn("msg=is never used|unused explicit parameter")
   def deriveBitraverse[F[_, _]](FCtor0: Type.Ctor2[F]): Expr[cats.Bitraverse[F]] = {

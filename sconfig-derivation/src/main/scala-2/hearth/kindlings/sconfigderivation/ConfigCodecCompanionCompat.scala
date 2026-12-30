@@ -1,10 +1,11 @@
 package hearth.kindlings.sconfigderivation
 
-import hearth.MacroAdapters
-import internal.compiletime.CodecMacros
+import hearth.{CrossMacro, CrossMacroBundle}
+import internal.compiletime.CodecMacrosImpl
 
-@MacroAdapters
 private[sconfigderivation] trait ConfigCodecCompanionCompat { this: ConfigCodec.type =>
 
-  def derived[A](implicit config: SConfig): ConfigCodec[A] = MacroAdapters.forward[CodecMacros]("deriveCodecTypeClass")
+  @CrossMacro
+  def derived[A](implicit config: SConfig): ConfigCodec[A] =
+    CrossMacroBundle[CodecMacrosImpl](_.deriveCodecTypeClass[A](config))
 }

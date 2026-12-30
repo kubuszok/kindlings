@@ -1,7 +1,7 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 
 import hearth.fp.DirectStyle.runSafe
-import hearth.MacroCommons
+import hearth.{CrossMacroBundle, MacroCommons}
 import hearth.fp.effect.*
 import hearth.std.*
 
@@ -18,6 +18,7 @@ import hearth.kindlings.catsderivation.LogDerivation
   *
   * Uses erased approach: builds body for F[Any] with Any, wraps with asInstanceOf.
   */
+@CrossMacroBundle
 trait ConsKMacrosImpl extends CatsDerivationTimeout with CatsDerivationErrorSupport with ErasedHktSupport {
   this: MacroCommons & StdExtensions =>
 
@@ -42,6 +43,13 @@ trait ConsKMacrosImpl extends CatsDerivationTimeout with CatsDerivationErrorSupp
         CatsConsKCtor.apply(using gCtor).asInstanceOf[Type[alleycats.ConsK[AnyK]]]
       Expr.summonImplicit[alleycats.ConsK[AnyK]].toOption.map(_.asInstanceOf[Expr[Any]])
     }
+
+  /** `alleycats.ConsK.derived`: an extension of the companion, whose value the derivation does not need. */
+  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
+  def deriveConsKViaCompanion[F[_]](companion: Expr[alleycats.ConsK.type])(implicit
+      FCtor: Type.Ctor1[F]
+  ): Expr[alleycats.ConsK[F]] =
+    deriveConsK[F](FCtor)
 
   @scala.annotation.nowarn("msg=is never used|unused explicit parameter")
   def deriveConsK[F[_]](FCtor0: Type.Ctor1[F]): Expr[alleycats.ConsK[F]] = {

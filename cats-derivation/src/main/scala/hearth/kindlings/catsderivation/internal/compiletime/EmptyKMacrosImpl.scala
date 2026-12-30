@@ -1,7 +1,7 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 
 import hearth.fp.DirectStyle.runSafe
-import hearth.MacroCommons
+import hearth.{CrossMacroBundle, MacroCommons}
 import hearth.fp.effect.*
 import hearth.fp.instances.*
 import hearth.fp.syntax.*
@@ -10,12 +10,20 @@ import hearth.std.*
 import hearth.kindlings.catsderivation.LogDerivation
 
 /** EmptyK derivation: constructs empty F[A] by summoning Empty for each field type in F[Any]. */
+@CrossMacroBundle
 trait EmptyKMacrosImpl
     extends CatsDerivationTimeout
     with CatsDerivationErrorSupport
     with KernelFromKSupport
     with ErasedHktSupport {
   this: MacroCommons & StdExtensions =>
+
+  /** `alleycats.EmptyK.derived`: an extension of the companion, whose value the derivation does not need. */
+  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
+  def deriveEmptyKViaCompanion[F[_]](companion: Expr[alleycats.EmptyK.type])(implicit
+      FCtor: Type.Ctor1[F]
+  ): Expr[alleycats.EmptyK[F]] =
+    deriveEmptyK[F](FCtor)
 
   @scala.annotation.nowarn("msg=is never used|unused explicit parameter")
   def deriveEmptyK[F[_]](FCtor0: Type.Ctor1[F]): Expr[alleycats.EmptyK[F]] = {

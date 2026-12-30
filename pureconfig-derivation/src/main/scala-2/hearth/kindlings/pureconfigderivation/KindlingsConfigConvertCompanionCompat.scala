@@ -1,11 +1,11 @@
 package hearth.kindlings.pureconfigderivation
 
-import hearth.MacroAdapters
-import internal.compiletime.ConvertMacros
+import hearth.{CrossMacro, CrossMacroBundle}
+import internal.compiletime.ConvertMacrosImpl
 
-@MacroAdapters
 private[pureconfigderivation] trait KindlingsConfigConvertCompanionCompat { this: KindlingsConfigConvert.type =>
 
+  @CrossMacro
   implicit def derived[A](implicit config: PureConfig): KindlingsConfigConvert[A] =
-    MacroAdapters.forward[ConvertMacros]("deriveConvertTypeClass")
+    CrossMacroBundle[ConvertMacrosImpl](_.deriveConvertTypeClass[A](config))
 }

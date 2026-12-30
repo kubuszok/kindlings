@@ -1,7 +1,7 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 
 import hearth.fp.DirectStyle.runSafe
-import hearth.MacroCommons
+import hearth.{CrossMacroBundle, MacroCommons}
 import hearth.fp.effect.*
 import hearth.fp.instances.*
 import hearth.fp.syntax.*
@@ -10,12 +10,20 @@ import hearth.std.*
 import hearth.kindlings.catsderivation.LogDerivation
 
 /** MonoidK derivation: combines EmptyK + SemigroupK by summoning Monoid for each field type in F[Any]. */
+@CrossMacroBundle
 trait MonoidKMacrosImpl
     extends CatsDerivationTimeout
     with CatsDerivationErrorSupport
     with KernelFromKSupport
     with ErasedHktSupport {
   this: MacroCommons & StdExtensions =>
+
+  /** `cats.MonoidK.derived`: an extension of the companion, whose value the derivation does not need. */
+  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
+  def deriveMonoidKViaCompanion[F[_]](companion: Expr[cats.MonoidK.type])(implicit
+      FCtor: Type.Ctor1[F]
+  ): Expr[cats.MonoidK[F]] =
+    deriveMonoidK[F](FCtor)
 
   @scala.annotation.nowarn("msg=is never used|unused explicit parameter")
   def deriveMonoidK[F[_]](FCtor0: Type.Ctor1[F]): Expr[cats.MonoidK[F]] = {

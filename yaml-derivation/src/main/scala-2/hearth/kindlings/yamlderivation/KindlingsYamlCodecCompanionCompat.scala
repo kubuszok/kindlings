@@ -1,9 +1,11 @@
 package hearth.kindlings.yamlderivation
 
-import scala.language.experimental.macros
+import hearth.{CrossMacro, CrossMacroBundle}
+import internal.compiletime.CodecMacros
 
 private[yamlderivation] trait KindlingsYamlCodecCompanionCompat { this: KindlingsYamlCodec.type =>
 
+  @CrossMacro
   implicit def derived[A](implicit config: YamlConfig): KindlingsYamlCodec[A] =
-    macro internal.compiletime.CodecMacros.deriveKindlingsCodecImpl[A]
+    CrossMacroBundle[CodecMacros](_.derived[A](config))
 }

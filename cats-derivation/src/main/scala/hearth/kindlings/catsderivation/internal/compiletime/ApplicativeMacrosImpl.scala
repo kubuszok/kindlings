@@ -1,7 +1,7 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 
 import hearth.fp.DirectStyle.runSafe
-import hearth.MacroCommons
+import hearth.{CrossMacroBundle, MacroCommons}
 import hearth.fp.effect.*
 import hearth.fp.instances.*
 import hearth.fp.syntax.*
@@ -15,6 +15,7 @@ import hearth.kindlings.catsderivation.LogDerivation
   * cross-quotes support for method-level type parameters inside Expr.quote/Expr.splice. For ap, uses an erased approach
   * since both ff: F[A => B] and fa: F[A] must be treated as F[Any] for field extraction.
   */
+@CrossMacroBundle
 trait ApplicativeMacrosImpl
     extends rules.ApplicativeCaseClassRuleImpl
     with CatsDerivationTimeout
@@ -98,6 +99,13 @@ trait ApplicativeMacrosImpl
       )
     }
   }
+
+  /** `cats.Applicative.derived`: an extension of the companion, whose value the derivation does not need. */
+  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
+  def deriveApplicativeViaCompanion[F[_]](companion: Expr[cats.Applicative.type])(implicit
+      FCtor: Type.Ctor1[F]
+  ): Expr[cats.Applicative[F]] =
+    deriveApplicative[F](FCtor)
 
   @scala.annotation.nowarn("msg=is never used|unused explicit parameter|unused local definition")
   def deriveApplicative[F[_]](FCtor0: Type.Ctor1[F]): Expr[cats.Applicative[F]] = {

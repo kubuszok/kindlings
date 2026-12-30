@@ -1,7 +1,7 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 
 import hearth.fp.DirectStyle.runSafe
-import hearth.MacroCommons
+import hearth.{CrossMacroBundle, MacroCommons}
 import hearth.fp.effect.*
 import hearth.std.*
 
@@ -32,6 +32,7 @@ import hearth.std.*
   * No `LambdaBuilder` is involved. This is the same pattern that `circe-derivation/.../DecoderMacrosImpl.scala` already
   * uses for its two-method `KindlingsDecoder` instance (`apply` + `decodeAccumulating`).
   */
+@CrossMacroBundle
 trait HashMacrosImpl
     extends EqMacrosImpl
     with hearth.kindlings.derivation.compiletime.UserInstances
@@ -45,6 +46,10 @@ trait HashMacrosImpl
     with rules.HashCaseClassRuleImpl
     with rules.HashEnumRuleImpl
     with CatsDerivationTimeout { this: MacroCommons & StdExtensions =>
+
+  /** `cats.kernel.Hash.derived`: an extension of the companion, whose value the derivation does not need. */
+  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
+  def deriveHashViaCompanion[A: Type](companion: Expr[cats.kernel.Hash.type]): Expr[cats.kernel.Hash[A]] = deriveHash[A]
 
   @scala.annotation.nowarn("msg=is never used")
   def deriveHash[A: Type]: Expr[cats.kernel.Hash[A]] = {

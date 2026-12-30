@@ -1,7 +1,7 @@
 package hearth.kindlings.avroderivation.internal.compiletime
 
 import hearth.fp.DirectStyle.runSafe
-import hearth.MacroCommons
+import hearth.{CrossMacroBundle, MacroCommons}
 import hearth.fp.effect.*
 import hearth.std.*
 
@@ -9,6 +9,7 @@ import hearth.kindlings.avroderivation.{AvroConfig, AvroEncoder, DecimalConfig}
 import hearth.kindlings.avroderivation.annotations.{avroFixed, fieldName, transientField}
 import org.apache.avro.Schema
 
+@CrossMacroBundle
 trait EncoderMacrosImpl
     extends AvroDerivationTimeout
     with hearth.kindlings.derivation.compiletime.UserInstances
@@ -27,13 +28,22 @@ trait EncoderMacrosImpl
     with rules.AvroEncoderHandleAsCaseClassRuleImpl
     with rules.AvroEncoderHandleAsEnumRuleImpl
     with rules.AvroEncoderDerivationPolicyRuleImpl {
-  this: MacroCommons & StdExtensions & SchemaForMacrosImpl & AnnotationSupport & LoadStandardExtensionsOnce =>
+  this: MacroCommons & StdExtensions & SchemaForMacrosImpl & AnnotationSupport & LoadStandardExtensionsOnce &
+    NotNestedInAvroDerivation =>
 
   // $COVERAGE-OFF$
   override protected def derivationPolicyTypeClassName: String = "AvroEncoder"
   // $COVERAGE-ON$
 
   // Entrypoints
+
+  def deriveEncoderEntryPoint[A: Type](configExpr: Expr[AvroConfig]): Expr[AvroEncoder[A]] = {
+    abortWhenNestedInAvroDerivation("AvroEncoder.derived")
+    deriveEncoderTypeClass[A](configExpr)
+  }
+
+  def deriveInlineEncodeEntryPoint[A: Type](valueExpr: Expr[A])(configExpr: Expr[AvroConfig]): Expr[Any] =
+    deriveInlineEncode[A](valueExpr, configExpr)
 
   def deriveInlineEncode[A: Type](valueExpr: Expr[A], configExpr: Expr[AvroConfig]): Expr[Any] = {
     implicit val AnyT: Type[Any] = EncTypes.Any

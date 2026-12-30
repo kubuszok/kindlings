@@ -250,8 +250,8 @@ val publishSettings = Seq(
   projectType := ProjectType.ScalaLibrary
 )
 
-// `@hearth.MacroAdapters` (generated macro entry points) and `@hearth.GenerateCtor` (generated type constructor evidences)
-// are macro annotations on Scala 2: the modules declaring them need -Ymacro-annotations.
+// `@hearth.CrossMacroBundle`, `@hearth.CrossMacro` (generated macro entry points) and `@hearth.GenerateCtor` (generated type
+// constructor evidences) are macro annotations on Scala 2: the modules declaring them need -Ymacro-annotations.
 val hearthMacroAnnotations = Seq(
   scalacOptions ++= foldVersion(scalaVersion.value)(for3 = Seq.empty, for2_13 = Seq("-Ymacro-annotations"))
 )
@@ -395,6 +395,7 @@ lazy val di = projectMatrix
     description := "Compile-time dependency injection (macwire-style) using Hearth's enclosingScope"
   )
   .settings(settings *)
+  .settings(hearthMacroAnnotations *)
   .settings(dependencies *)
   .settings(publishSettings *)
   .settings(
@@ -419,6 +420,7 @@ lazy val diCats = projectMatrix
     description := "F-agnostic Cats-Effect Resource[F, _] dependency injection wiring using Hearth"
   )
   .settings(settings *)
+  .settings(hearthMacroAnnotations *)
   .settings(dependencies *)
   .settings(publishSettings *)
   .settings(
@@ -465,6 +467,7 @@ lazy val parser = projectMatrix
     description := "Yacc-style BNF grammars compiled at compile time into LALR(1) parsers, using Hearth"
   )
   .settings(settings *)
+  .settings(hearthMacroAnnotations *)
   .settings(dependencies *)
   .settings(publishSettings *)
 
@@ -525,6 +528,7 @@ lazy val mock = projectMatrix
     description := "Pure-macro mocking framework (scalamock-style) using Hearth's AnonymousInstance"
   )
   .settings(settings *)
+  .settings(hearthMacroAnnotations *)
   .settings(dependencies *)
   .settings(publishSettings *)
 
@@ -628,6 +632,7 @@ lazy val jsoniterDerivation = projectMatrix
     macroExtensionTraits := Seq("hearth.kindlings.jsonschemaconfigs.JsonSchemaConfigExtension")
   )
   .settings(settings *)
+  .settings(hearthMacroAnnotations *)
   .settings(dependencies *)
   .settings(publishSettings *)
   .settings(
@@ -682,6 +687,7 @@ lazy val ubjsonDerivation = projectMatrix
     description := "UBJson (Universal Binary JSON) ValueCodec derivation using Hearth macros"
   )
   .settings(settings *)
+  .settings(hearthMacroAnnotations *)
   .settings(dependencies *)
   .settings(publishSettings *)
 
@@ -697,6 +703,7 @@ lazy val yamlDerivation = projectMatrix
     description := "Scala-YAML YamlEncoder/YamlDecoder derivation using Hearth macros"
   )
   .settings(settings *)
+  .settings(hearthMacroAnnotations *)
   .settings(dependencies *)
   .settings(publishSettings *)
   .settings(
@@ -717,6 +724,7 @@ lazy val xmlDerivation = projectMatrix
     description := "Scala XML Encoder/Decoder derivation using Hearth macros"
   )
   .settings(settings *)
+  .settings(hearthMacroAnnotations *)
   .settings(dependencies *)
   .settings(publishSettings *)
   .settings(
@@ -739,6 +747,7 @@ lazy val avroDerivation = projectMatrix
     description := "Apache Avro AvroSchemaFor/AvroEncoder/AvroDecoder derivation using Hearth macros"
   )
   .settings(settings *)
+  .settings(hearthMacroAnnotations *)
   .settings(dependencies *)
   .settings(publishSettings *)
   .settings(
@@ -1027,6 +1036,7 @@ lazy val scalacheckDerivation = projectMatrix
     description := "ScalaCheck Arbitrary, Cogen, and Shrink derivation using Hearth macros"
   )
   .settings(settings *)
+  .settings(hearthMacroAnnotations *)
   .settings(dependencies *)
   .settings(publishSettings *)
   .settings(
@@ -1124,6 +1134,7 @@ lazy val integrationTests = projectMatrix
   )
   .settings(noPublishSettings *)
   .settings(settings *)
+  .settings(hearthMacroAnnotations *)
   .settings(dependencies *)
   .settings(
     libraryDependencies ++= Seq(

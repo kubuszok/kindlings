@@ -1,11 +1,11 @@
 package hearth.kindlings.sconfigderivation
 
-import hearth.MacroAdapters
-import internal.compiletime.WriterMacros
+import hearth.{CrossMacro, CrossMacroBundle}
+import internal.compiletime.WriterMacrosImpl
 
-@MacroAdapters
 private[sconfigderivation] trait ConfigWriterCompanionCompat { this: ConfigWriter.type =>
 
-  inline given derived[A](using config: SConfig): ConfigWriter[A] =
-    MacroAdapters.forward[WriterMacros]("deriveWriterTypeClass")
+  @CrossMacro
+  implicit def derived[A](implicit config: SConfig): ConfigWriter[A] =
+    CrossMacroBundle[WriterMacrosImpl](_.deriveWriterTypeClass[A](config))
 }

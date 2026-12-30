@@ -1,7 +1,7 @@
 package hearth.kindlings.avroderivation.internal.compiletime
 
 import hearth.fp.DirectStyle.runSafe
-import hearth.MacroCommons
+import hearth.{CrossMacroBundle, MacroCommons}
 import hearth.fp.effect.*
 import hearth.std.*
 
@@ -9,6 +9,7 @@ import hearth.kindlings.avroderivation.{AvroConfig, AvroDecoder, DecimalConfig}
 import hearth.kindlings.avroderivation.annotations.{avroAlias, avroFixed, fieldName, transientField}
 import org.apache.avro.Schema
 
+@CrossMacroBundle
 trait DecoderMacrosImpl
     extends AvroDerivationTimeout
     with hearth.kindlings.derivation.compiletime.UserInstances
@@ -28,13 +29,22 @@ trait DecoderMacrosImpl
     with rules.AvroDecoderHandleAsCaseClassRuleImpl
     with rules.AvroDecoderHandleAsEnumRuleImpl
     with rules.AvroDecoderDerivationPolicyRuleImpl {
-  this: MacroCommons & StdExtensions & SchemaForMacrosImpl & AnnotationSupport & LoadStandardExtensionsOnce =>
+  this: MacroCommons & StdExtensions & SchemaForMacrosImpl & AnnotationSupport & LoadStandardExtensionsOnce &
+    NotNestedInAvroDerivation =>
 
   // $COVERAGE-OFF$
   override protected def derivationPolicyTypeClassName: String = "AvroDecoder"
   // $COVERAGE-ON$
 
   // Entrypoints
+
+  def deriveDecoderEntryPoint[A: Type](configExpr: Expr[AvroConfig]): Expr[AvroDecoder[A]] = {
+    abortWhenNestedInAvroDerivation("AvroDecoder.derived")
+    deriveDecoderTypeClass[A](configExpr)
+  }
+
+  def deriveInlineDecodeEntryPoint[A: Type](avroValueExpr: Expr[Any])(configExpr: Expr[AvroConfig]): Expr[A] =
+    deriveInlineDecode[A](avroValueExpr, configExpr)
 
   @scala.annotation.nowarn("msg=is never used")
   def deriveInlineDecode[A: Type](

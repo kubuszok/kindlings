@@ -1,0 +1,3 @@
+package hearth.kindlings.circederivation
+
+private[circederivation] trait KindlingsDecoderCompanionPlatform

@@ -1,7 +1,7 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 
 import hearth.fp.DirectStyle.runSafe
-import hearth.MacroCommons
+import hearth.{CrossMacroBundle, MacroCommons}
 import hearth.fp.effect.*
 import hearth.fp.instances.*
 import hearth.fp.syntax.*
@@ -15,8 +15,16 @@ import hearth.kindlings.catsderivation.LogDerivation
   * method-level type parameters inside Expr.quote/Expr.splice. All type-parameter-dependent fields are filled with the
   * provided value. Invariant fields cause a derivation error.
   */
+@CrossMacroBundle
 trait PureMacrosImpl extends CatsDerivationTimeout with CatsDerivationErrorSupport with WrappedFieldsSupport {
   this: MacroCommons & StdExtensions =>
+
+  /** `alleycats.Pure.derived`: an extension of the companion, whose value the derivation does not need. */
+  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
+  def derivePureViaCompanion[F[_]](companion: Expr[alleycats.Pure.type])(implicit
+      FCtor: Type.Ctor1[F]
+  ): Expr[alleycats.Pure[F]] =
+    derivePure[F](FCtor)
 
   @scala.annotation.nowarn("msg=is never used|unused explicit parameter")
   def derivePure[F[_]](FCtor0: Type.Ctor1[F]): Expr[alleycats.Pure[F]] = {

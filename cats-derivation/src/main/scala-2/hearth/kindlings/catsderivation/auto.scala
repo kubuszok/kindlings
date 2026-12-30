@@ -1,40 +1,49 @@
 package hearth.kindlings.catsderivation
 
-import scala.language.experimental.macros
+import hearth.{CrossMacro, CrossMacroBundle}
+import internal.compiletime.*
 
 object auto {
 
   object show {
-    implicit def deriveShow[A]: cats.Show[A] = macro internal.compiletime.ShowMacros.deriveShowImpl[A]
+    @CrossMacro
+    implicit def deriveShow[A]: cats.Show[A] = CrossMacroBundle[ShowMacrosImpl](_.deriveShow[A])
   }
 
   object eq {
-    implicit def deriveEq[A]: cats.kernel.Eq[A] = macro internal.compiletime.EqMacros.deriveEqImpl[A]
+    @CrossMacro
+    implicit def deriveEq[A]: cats.kernel.Eq[A] = CrossMacroBundle[EqMacrosImpl](_.deriveEq[A])
   }
 
   object order {
-    implicit def deriveOrder[A]: cats.kernel.Order[A] = macro internal.compiletime.OrderMacros.deriveOrderImpl[A]
+    @CrossMacro
+    implicit def deriveOrder[A]: cats.kernel.Order[A] = CrossMacroBundle[OrderMacrosImpl](_.deriveOrder[A])
   }
 
   object partialOrder {
+    @CrossMacro
     implicit def derivePartialOrder[A]: cats.kernel.PartialOrder[A] =
-      macro internal.compiletime.PartialOrderMacros.derivePartialOrderImpl[A]
+      CrossMacroBundle[PartialOrderMacrosImpl](_.derivePartialOrder[A])
   }
 
   object hash {
-    implicit def deriveHash[A]: cats.kernel.Hash[A] = macro internal.compiletime.HashMacros.deriveHashImpl[A]
+    @CrossMacro
+    implicit def deriveHash[A]: cats.kernel.Hash[A] = CrossMacroBundle[HashMacrosImpl](_.deriveHash[A])
   }
 
   object semigroup {
+    @CrossMacro
     implicit def deriveSemigroup[A]: cats.kernel.Semigroup[A] =
-      macro internal.compiletime.SemigroupMacros.deriveSemigroupImpl[A]
+      CrossMacroBundle[SemigroupMacrosImpl](_.deriveSemigroup[A])
   }
 
   object monoid {
-    implicit def deriveMonoid[A]: cats.kernel.Monoid[A] = macro internal.compiletime.MonoidMacros.deriveMonoidImpl[A]
+    @CrossMacro
+    implicit def deriveMonoid[A]: cats.kernel.Monoid[A] = CrossMacroBundle[MonoidMacrosImpl](_.deriveMonoid[A])
   }
 
   object empty {
-    implicit def deriveEmpty[A]: alleycats.Empty[A] = macro internal.compiletime.EmptyMacros.deriveEmptyImpl[A]
+    @CrossMacro
+    implicit def deriveEmpty[A]: alleycats.Empty[A] = CrossMacroBundle[EmptyMacrosImpl](_.deriveEmpty[A])
   }
 }

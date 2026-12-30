@@ -1,7 +1,7 @@
 package hearth.kindlings.sconfigderivation.internal.compiletime
 
 import hearth.fp.DirectStyle.runSafe
-import hearth.MacroCommons
+import hearth.{CrossMacroBundle, MacroCommons}
 import hearth.fp.effect.*
 import hearth.std.*
 
@@ -17,6 +17,7 @@ import hearth.kindlings.sconfigderivation.annotations.{configKey, transientField
 import hearth.kindlings.sconfigderivation.internal.runtime.SConfigDerivationUtils
 import org.ekrich.config.{ConfigList, ConfigObject, ConfigValue}
 
+@CrossMacroBundle
 trait ReaderMacrosImpl
     extends SconfigDerivationTimeout
     with hearth.kindlings.derivation.compiletime.UserInstances

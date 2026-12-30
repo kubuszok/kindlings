@@ -1,7 +1,7 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 
 import hearth.fp.DirectStyle.runSafe
-import hearth.MacroCommons
+import hearth.{CrossMacroBundle, MacroCommons}
 import hearth.fp.data.NonEmptyList
 import hearth.fp.effect.*
 import hearth.fp.syntax.*
@@ -13,12 +13,19 @@ import hearth.kindlings.catsderivation.LogDerivation
   * order, e.g. a `Set`, is supported) lexicographically - the first result other than `0.0` (including `NaN`) wins -
   * and values of different subtypes of a sealed trait are incomparable (`NaN`).
   */
+@CrossMacroBundle
 trait PartialOrderMacrosImpl
     extends StrictDerivationSupport
     with InstanceScopeSupport
     with CatsDerivationTimeout
     with rules.PartialOrderCollectionRuleImpl {
   this: MacroCommons & StdExtensions =>
+
+  /** `cats.kernel.PartialOrder.derived`: an extension of the companion, whose value the derivation does not need. */
+  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
+  def derivePartialOrderViaCompanion[A: Type](
+      companion: Expr[cats.kernel.PartialOrder.type]
+  ): Expr[cats.kernel.PartialOrder[A]] = derivePartialOrder[A]
 
   @scala.annotation.nowarn("msg=is never used")
   def derivePartialOrder[A: Type]: Expr[cats.kernel.PartialOrder[A]] = {

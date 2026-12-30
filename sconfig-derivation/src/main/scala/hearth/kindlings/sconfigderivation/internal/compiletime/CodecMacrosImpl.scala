@@ -1,11 +1,12 @@
 package hearth.kindlings.sconfigderivation.internal.compiletime
 
-import hearth.MacroCommons
+import hearth.{CrossMacroBundle, MacroCommons}
 import hearth.std.*
 
 import hearth.kindlings.sconfigderivation.{ConfigCodec, ConfigReader, ConfigWriter, SConfig}
 import hearth.kindlings.sconfigderivation.internal.runtime.SConfigDerivationUtils
 
+@CrossMacroBundle
 trait CodecMacrosImpl {
   this: MacroCommons & StdExtensions & AnnotationSupport & LoadStandardExtensionsOnce & ReaderMacrosImpl &
     WriterMacrosImpl =>

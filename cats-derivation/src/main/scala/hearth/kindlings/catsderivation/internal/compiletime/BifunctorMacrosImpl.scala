@@ -1,12 +1,13 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 
 import hearth.fp.DirectStyle.runSafe
-import hearth.MacroCommons
+import hearth.{CrossMacroBundle, MacroCommons}
 import hearth.fp.effect.*
 import hearth.std.*
 
 import hearth.kindlings.catsderivation.LogDerivation
 
+@CrossMacroBundle
 trait BifunctorMacrosImpl
     extends rules.BifunctorCaseClassRuleImpl
     with CatsDerivationTimeout
@@ -119,6 +120,13 @@ trait BifunctorMacrosImpl
           .map(constructExpr => constructExpr.value.asInstanceOf[Expr[F[C, D]]])
     }
   }
+
+  /** `cats.Bifunctor.derived`: an extension of the companion, whose value the derivation does not need. */
+  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
+  def deriveBifunctorViaCompanion[F[_, _]](companion: Expr[cats.Bifunctor.type])(implicit
+      FCtor: Type.Ctor2[F]
+  ): Expr[cats.Bifunctor[F]] =
+    deriveBifunctor[F](FCtor)
 
   @scala.annotation.nowarn("msg=is never used|unused explicit parameter|unused local definition")
   def deriveBifunctor[F[_, _]](FCtor0: Type.Ctor2[F]): Expr[cats.Bifunctor[F]] = {

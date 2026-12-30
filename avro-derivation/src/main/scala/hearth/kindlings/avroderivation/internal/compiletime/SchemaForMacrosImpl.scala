@@ -1,7 +1,7 @@
 package hearth.kindlings.avroderivation.internal.compiletime
 
 import hearth.fp.DirectStyle.runSafe
-import hearth.MacroCommons
+import hearth.{CrossMacroBundle, MacroCommons}
 import hearth.fp.effect.*
 import hearth.std.*
 
@@ -29,6 +29,7 @@ import hearth.kindlings.avroderivation.annotations.{
 import hearth.kindlings.avroderivation.internal.runtime.AvroDerivationUtils
 import org.apache.avro.Schema
 
+@CrossMacroBundle
 trait SchemaForMacrosImpl
     extends AvroDerivationTimeout
     with hearth.kindlings.derivation.compiletime.UserInstances
@@ -49,13 +50,19 @@ trait SchemaForMacrosImpl
     with rules.AvroSchemaForHandleAsEnumRuleImpl
     with rules.AvroSchemaForDerivationPolicyRuleImpl
     with hearth.kindlings.derivation.compiletime.MethodFolds {
-  this: MacroCommons & StdExtensions & AnnotationSupport & LoadStandardExtensionsOnce =>
+  this: MacroCommons & StdExtensions & AnnotationSupport & LoadStandardExtensionsOnce &
+    NotNestedInAvroDerivation =>
 
   // $COVERAGE-OFF$
   override protected def derivationPolicyTypeClassName: String = "AvroSchemaFor"
   // $COVERAGE-ON$
 
   // Entrypoints
+
+  def deriveSchemaForEntryPoint[A: Type](configExpr: Expr[AvroConfig]): Expr[AvroSchemaFor[A]] = {
+    abortWhenNestedInAvroDerivation("AvroSchemaFor.derived")
+    deriveSchemaForTypeClass[A](configExpr)
+  }
 
   def deriveInlineSchema[A: Type](configExpr: Expr[AvroConfig]): Expr[Schema] = {
     implicit val SchemaT: Type[Schema] = SfTypes.Schema

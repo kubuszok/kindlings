@@ -1,7 +1,7 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 
 import hearth.fp.DirectStyle.runSafe
-import hearth.MacroCommons
+import hearth.{CrossMacroBundle, MacroCommons}
 import hearth.fp.effect.*
 import hearth.std.*
 
@@ -15,8 +15,16 @@ import hearth.kindlings.catsderivation.LogDerivation
   *
   * Requires at least one direct field (non-empty guarantee).
   */
+@CrossMacroBundle
 trait ReducibleMacrosImpl extends CatsDerivationTimeout with CatsDerivationErrorSupport with WrappedFieldsSupport {
   this: MacroCommons & StdExtensions =>
+
+  /** `cats.Reducible.derived`: an extension of the companion, whose value the derivation does not need. */
+  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
+  def deriveReducibleViaCompanion[F[_]](companion: Expr[cats.Reducible.type])(implicit
+      FCtor: Type.Ctor1[F]
+  ): Expr[cats.Reducible[F]] =
+    deriveReducible[F](FCtor)
 
   @scala.annotation.nowarn("msg=is never used|unused explicit parameter")
   def deriveReducible[F[_]](FCtor0: Type.Ctor1[F]): Expr[cats.Reducible[F]] = {

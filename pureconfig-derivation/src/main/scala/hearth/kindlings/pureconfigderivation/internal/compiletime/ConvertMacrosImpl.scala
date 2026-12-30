@@ -1,12 +1,13 @@
 package hearth.kindlings.pureconfigderivation.internal.compiletime
 
-import hearth.MacroCommons
+import hearth.{CrossMacroBundle, MacroCommons}
 import hearth.std.*
 
 import hearth.kindlings.pureconfigderivation.{KindlingsConfigConvert, PureConfig}
 import hearth.kindlings.pureconfigderivation.internal.runtime.PureConfigDerivationUtils
 import pureconfig.{ConfigReader, ConfigWriter}
 
+@CrossMacroBundle
 trait ConvertMacrosImpl {
   this: MacroCommons & StdExtensions & AnnotationSupport & LoadStandardExtensionsOnce & ReaderMacrosImpl &
     WriterMacrosImpl =>

@@ -1,11 +1,12 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 
-import hearth.MacroCommons
+import hearth.{CrossMacroBundle, MacroCommons}
 import hearth.fp.effect.*
 import hearth.std.*
 
 import hearth.kindlings.catsderivation.LogDerivation
 
+@CrossMacroBundle
 trait EqMacrosImpl
     extends StrictDerivationSupport
     with hearth.kindlings.derivation.compiletime.UserInstances
@@ -21,6 +22,10 @@ trait EqMacrosImpl
     with rules.EqEnumRuleImpl
     with InstanceScopeSupport
     with CatsDerivationTimeout { this: MacroCommons & StdExtensions =>
+
+  /** `cats.kernel.Eq.derived`: an extension of the companion, whose value the derivation does not need. */
+  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
+  def deriveEqViaCompanion[A: Type](companion: Expr[cats.kernel.Eq.type]): Expr[cats.kernel.Eq[A]] = deriveEq[A]
 
   @scala.annotation.nowarn("msg=is never used")
   def deriveEq[A: Type]: Expr[cats.kernel.Eq[A]] = {

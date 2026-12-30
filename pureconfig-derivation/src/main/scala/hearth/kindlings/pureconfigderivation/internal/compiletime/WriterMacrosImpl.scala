@@ -1,7 +1,7 @@
 package hearth.kindlings.pureconfigderivation.internal.compiletime
 
 import hearth.fp.DirectStyle.runSafe
-import hearth.MacroCommons
+import hearth.{CrossMacroBundle, MacroCommons}
 import hearth.fp.effect.*
 import hearth.std.*
 
@@ -16,6 +16,7 @@ import hearth.kindlings.pureconfigderivation.{
 import hearth.kindlings.pureconfigderivation.annotations.{configKey, transientField}
 import pureconfig.ConfigWriter
 
+@CrossMacroBundle
 trait WriterMacrosImpl
     extends PureconfigDerivationTimeout
     with hearth.kindlings.derivation.compiletime.UserInstances

@@ -1,7 +1,7 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 
 import hearth.fp.DirectStyle.runSafe
-import hearth.MacroCommons
+import hearth.{CrossMacroBundle, MacroCommons}
 import hearth.fp.effect.*
 import hearth.fp.instances.*
 import hearth.fp.syntax.*
@@ -17,6 +17,7 @@ import hearth.kindlings.catsderivation.LogDerivation
   * (apply f) and nested fields (delegate to Traverse[G].traverse). A LambdaBuilder-built reconstruction lambda rebuilds
   * the case class from the resulting List[Any] + original invariant field values.
   */
+@CrossMacroBundle
 trait TraverseMacrosImpl extends CatsDerivationTimeout with CatsDerivationErrorSupport with ErasedHktSupport {
   this: MacroCommons & StdExtensions =>
 
@@ -60,6 +61,13 @@ trait TraverseMacrosImpl extends CatsDerivationTimeout with CatsDerivationErrorS
           }
       }
     }
+
+  /** `cats.Traverse.derived`: an extension of the companion, whose value the derivation does not need. */
+  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
+  def deriveTraverseViaCompanion[F[_]](companion: Expr[cats.Traverse.type])(implicit
+      FCtor: Type.Ctor1[F]
+  ): Expr[cats.Traverse[F]] =
+    deriveTraverse[F](FCtor)
 
   @scala.annotation.nowarn("msg=is never used|unused explicit parameter")
   def deriveTraverse[F[_]](FCtor0: Type.Ctor1[F]): Expr[cats.Traverse[F]] = {

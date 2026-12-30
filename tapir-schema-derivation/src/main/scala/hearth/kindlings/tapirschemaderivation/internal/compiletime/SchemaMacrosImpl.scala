@@ -1,7 +1,7 @@
 package hearth.kindlings.tapirschemaderivation.internal.compiletime
 
 import hearth.fp.DirectStyle.runSafe
-import hearth.MacroCommons
+import hearth.{CrossMacroBundle, MacroCommons}
 import hearth.fp.effect.*
 import hearth.std.*
 
@@ -12,6 +12,7 @@ import hearth.kindlings.tapirschemaderivation.internal.runtime.TapirSchemaUtils
 import sttp.tapir.{Schema, SchemaType}
 import sttp.tapir.Schema.SName
 
+@CrossMacroBundle
 trait SchemaMacrosImpl
     extends hearth.kindlings.derivation.compiletime.DerivationTimeout
     with hearth.kindlings.derivation.compiletime.NullableUnions

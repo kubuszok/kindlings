@@ -1,10 +1,19 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 
-import hearth.MacroCommons
+import hearth.{CrossMacroBundle, MacroCommons}
 import hearth.std.*
 
 /** CommutativeSemigroup derivation: delegates to Semigroup derivation and wraps in CommutativeSemigroup. */
+@CrossMacroBundle
 trait CommutativeSemigroupMacrosImpl extends SemigroupMacrosImpl { this: MacroCommons & StdExtensions =>
+
+  /** `cats.kernel.CommutativeSemigroup.derived`: an extension of the companion, whose value the derivation does not
+    * need.
+    */
+  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
+  def deriveCommutativeSemigroupViaCompanion[A: Type](
+      companion: Expr[cats.kernel.CommutativeSemigroup.type]
+  ): Expr[cats.kernel.CommutativeSemigroup[A]] = deriveCommutativeSemigroup[A]
 
   @scala.annotation.nowarn("msg=is never used")
   def deriveCommutativeSemigroup[A: Type]: Expr[cats.kernel.CommutativeSemigroup[A]] = {

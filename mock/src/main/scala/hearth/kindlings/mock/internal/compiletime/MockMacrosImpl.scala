@@ -1,13 +1,14 @@
 package hearth.kindlings.mock
 package internal.compiletime
 
-import hearth.MacroCommons
+import hearth.{CrossMacroBundle, MacroCommons}
 
 /** Shared, macro-platform-agnostic implementation of the mocking macros.
   *
   * Uses Hearth's [[hearth.typed.Classes.AnonymousInstance]] to synthesize an anonymous subtype of the mocked type whose
   * every abstract member forwards into the runtime [[MockContext]] supplied at the call site.
   */
+@CrossMacroBundle
 private[mock] trait MockMacrosImpl extends hearth.kindlings.macros.compiletime.GenerationLogging { this: MacroCommons =>
 
   protected val generationLoggingNamespace: String = "mock"
@@ -111,22 +112,25 @@ private[mock] trait MockMacrosImpl extends hearth.kindlings.macros.compiletime.G
     * scope at the call site (the same context the mock was created with). Mirrors ScalaMock's `expects`, but routes
     * into our name-keyed runtime rather than per-method `MockFunction` fields.
     */
-  def expectsType(f: Expr[Any], args: Expr[Seq[Any]]): Expr[CallHandler] =
+  def expectsType(f: Expr[Any], argsVarArgs: VarArgs[Any]): Expr[CallHandler] =
     withMockContext[CallHandler]("expects") { ctx =>
+      val args = VarArgs.asSeqExpr[Any](argsVarArgs)(Type.of[Any])
       val (name, arity) = extractMethodRef(f)
       Expr.quote(Expr.splice(ctx).expectingArity(Expr.splice(Expr(name)), Expr.splice(Expr(arity)), Expr.splice(args)))
     }
 
   /** Faithful `(s.method _).when(args...)` DSL — preset a stub's behaviour for the referenced method. */
-  def whenType(f: Expr[Any], args: Expr[Seq[Any]]): Expr[CallHandler] =
+  def whenType(f: Expr[Any], argsVarArgs: VarArgs[Any]): Expr[CallHandler] =
     withMockContext[CallHandler]("when") { ctx =>
+      val args = VarArgs.asSeqExpr[Any](argsVarArgs)(Type.of[Any])
       val (name, arity) = extractMethodRef(f)
       Expr.quote(Expr.splice(ctx).whenArity(Expr.splice(Expr(name)), Expr.splice(Expr(arity)), Expr.splice(args)))
     }
 
   /** Faithful `(s.method _).verify(args...)` DSL — post-hoc assert how often the referenced method was called. */
-  def verifyType(f: Expr[Any], args: Expr[Seq[Any]]): Expr[VerifyTarget] =
+  def verifyType(f: Expr[Any], argsVarArgs: VarArgs[Any]): Expr[VerifyTarget] =
     withMockContext[VerifyTarget]("verify") { ctx =>
+      val args = VarArgs.asSeqExpr[Any](argsVarArgs)(Type.of[Any])
       val (name, _) = extractMethodRef(f)
       Expr.quote(Expr.splice(ctx).verifySeq(Expr.splice(Expr(name)), Expr.splice(args)))
     }

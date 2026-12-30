@@ -1,7 +1,7 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 
 import hearth.fp.DirectStyle.runSafe
-import hearth.MacroCommons
+import hearth.{CrossMacroBundle, MacroCommons}
 import hearth.fp.effect.*
 import hearth.fp.instances.*
 import hearth.fp.syntax.*
@@ -15,8 +15,16 @@ import hearth.kindlings.catsderivation.LogDerivation
   * for method-level type parameters inside Expr.quote/Expr.splice. Supports Function1[A, R] fields where A is the type
   * parameter (contravariant position).
   */
+@CrossMacroBundle
 trait ContravariantMacrosImpl extends CatsDerivationTimeout with CatsDerivationErrorSupport with ErasedHktSupport {
   this: MacroCommons & StdExtensions =>
+
+  /** `cats.Contravariant.derived`: an extension of the companion, whose value the derivation does not need. */
+  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
+  def deriveContravariantViaCompanion[F[_]](companion: Expr[cats.Contravariant.type])(implicit
+      FCtor: Type.Ctor1[F]
+  ): Expr[cats.Contravariant[F]] =
+    deriveContravariant[F](FCtor)
 
   @scala.annotation.nowarn("msg=is never used|unused explicit parameter")
   def deriveContravariant[F[_]](FCtor0: Type.Ctor1[F]): Expr[cats.Contravariant[F]] = {

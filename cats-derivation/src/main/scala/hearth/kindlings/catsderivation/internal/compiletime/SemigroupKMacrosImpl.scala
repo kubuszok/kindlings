@@ -1,7 +1,7 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 
 import hearth.fp.DirectStyle.runSafe
-import hearth.MacroCommons
+import hearth.{CrossMacroBundle, MacroCommons}
 import hearth.fp.effect.*
 import hearth.fp.instances.*
 import hearth.fp.syntax.*
@@ -10,12 +10,20 @@ import hearth.std.*
 import hearth.kindlings.catsderivation.LogDerivation
 
 /** SemigroupK derivation: combines F[A] values field-wise by summoning Semigroup for each field type in F[Any]. */
+@CrossMacroBundle
 trait SemigroupKMacrosImpl
     extends CatsDerivationTimeout
     with CatsDerivationErrorSupport
     with KernelFromKSupport
     with ErasedHktSupport {
   this: MacroCommons & StdExtensions =>
+
+  /** `cats.SemigroupK.derived`: an extension of the companion, whose value the derivation does not need. */
+  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
+  def deriveSemigroupKViaCompanion[F[_]](companion: Expr[cats.SemigroupK.type])(implicit
+      FCtor: Type.Ctor1[F]
+  ): Expr[cats.SemigroupK[F]] =
+    deriveSemigroupK[F](FCtor)
 
   @scala.annotation.nowarn("msg=is never used|unused explicit parameter")
   def deriveSemigroupK[F[_]](FCtor0: Type.Ctor1[F]): Expr[cats.SemigroupK[F]] = {

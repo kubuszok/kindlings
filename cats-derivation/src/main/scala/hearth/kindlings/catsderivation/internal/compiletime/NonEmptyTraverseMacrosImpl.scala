@@ -1,7 +1,7 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 
 import hearth.fp.DirectStyle.runSafe
-import hearth.MacroCommons
+import hearth.{CrossMacroBundle, MacroCommons}
 import hearth.fp.effect.*
 import hearth.std.*
 
@@ -16,11 +16,19 @@ import hearth.kindlings.catsderivation.LogDerivation
   * For nonEmptyTraverse, instead of seeding with G.pure (which requires Applicative), we seed with the first field
   * mapped through f (giving G[B]), then combine remaining fields using G.map2.
   */
+@CrossMacroBundle
 trait NonEmptyTraverseMacrosImpl
     extends CatsDerivationTimeout
     with CatsDerivationErrorSupport
     with WrappedFieldsSupport {
   this: MacroCommons & StdExtensions =>
+
+  /** `cats.NonEmptyTraverse.derived`: an extension of the companion, whose value the derivation does not need. */
+  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
+  def deriveNonEmptyTraverseViaCompanion[F[_]](companion: Expr[cats.NonEmptyTraverse.type])(implicit
+      FCtor: Type.Ctor1[F]
+  ): Expr[cats.NonEmptyTraverse[F]] =
+    deriveNonEmptyTraverse[F](FCtor)
 
   @scala.annotation.nowarn("msg=is never used|unused explicit parameter")
   def deriveNonEmptyTraverse[F[_]](FCtor0: Type.Ctor1[F]): Expr[cats.NonEmptyTraverse[F]] = {

@@ -1,9 +1,17 @@
 package hearth.kindlings.catsderivation.internal.compiletime
 
-import hearth.MacroCommons
+import hearth.{CrossMacroBundle, MacroCommons}
 import hearth.std.*
 
+@CrossMacroBundle
 trait CommutativeGroupMacrosImpl extends GroupMacrosImpl { this: MacroCommons & StdExtensions =>
+
+  /** `cats.kernel.CommutativeGroup.derived`: an extension of the companion, whose value the derivation does not need.
+    */
+  @scala.annotation.nowarn("msg=unused explicit parameter|is never used")
+  def deriveCommutativeGroupViaCompanion[A: Type](
+      companion: Expr[cats.kernel.CommutativeGroup.type]
+  ): Expr[cats.kernel.CommutativeGroup[A]] = deriveCommutativeGroup[A]
 
   @scala.annotation.nowarn("msg=is never used")
   def deriveCommutativeGroup[A: Type]: Expr[cats.kernel.CommutativeGroup[A]] = {

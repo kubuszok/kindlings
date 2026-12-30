@@ -1,9 +1,11 @@
 package hearth.kindlings.xmlderivation
 
-import scala.language.experimental.macros
+import hearth.{CrossMacro, CrossMacroBundle}
+import internal.compiletime.CodecMacros
 
 private[xmlderivation] trait KindlingsXmlCodecCompanionCompat { this: KindlingsXmlCodec.type =>
 
+  @CrossMacro
   implicit def derived[A](implicit config: XmlConfig): KindlingsXmlCodec[A] =
-    macro internal.compiletime.CodecMacros.deriveKindlingsCodecImpl[A]
+    CrossMacroBundle[CodecMacros](_.derived[A](config))
 }

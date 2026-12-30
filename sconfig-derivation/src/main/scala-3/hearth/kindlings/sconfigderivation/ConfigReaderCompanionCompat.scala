@@ -1,11 +1,11 @@
 package hearth.kindlings.sconfigderivation
 
-import hearth.MacroAdapters
-import internal.compiletime.ReaderMacros
+import hearth.{CrossMacro, CrossMacroBundle}
+import internal.compiletime.ReaderMacrosImpl
 
-@MacroAdapters
 private[sconfigderivation] trait ConfigReaderCompanionCompat { this: ConfigReader.type =>
 
-  inline given derived[A](using config: SConfig): ConfigReader[A] =
-    MacroAdapters.forward[ReaderMacros]("deriveReaderTypeClass")
+  @CrossMacro
+  implicit def derived[A](implicit config: SConfig): ConfigReader[A] =
+    CrossMacroBundle[ReaderMacrosImpl](_.deriveReaderTypeClass[A](config))
 }
