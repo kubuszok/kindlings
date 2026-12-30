@@ -8,22 +8,22 @@ private[circederivation] trait KindlingsEncoderCompanionCompat {
   this: KindlingsEncoder.type =>
 
   @CrossMacro
-  def deriveAsObject[A](implicit config: Configuration): Encoder.AsObject[A] =
+  def deriveAsObject[A](using config: Configuration): Encoder.AsObject[A] =
     CrossMacroBundle[EncoderMacrosImpl](_.deriveEncoderAsObjectTypeClass[A](config))
 
   /** Explicit unwrapping (generic-extras' `deriveUnwrapped*`): a case class with exactly one field is coded as that
     * field's JSON. Automatic unwrapping only applies to `AnyVal` value classes.
     */
   @CrossMacro
-  def deriveUnwrapped[A](implicit config: Configuration): KindlingsEncoder[A] =
+  def deriveUnwrapped[A](using config: Configuration): KindlingsEncoder[A] =
     CrossMacroBundle[EncoderMacrosImpl](_.deriveUnwrappedEncoderTypeClass[A](config))
 
   @CrossMacro
-  def encode[A](value: A)(implicit config: Configuration): Json =
+  def encode[A](value: A)(using config: Configuration): Json =
     CrossMacroBundle[EncoderMacrosImpl](_.deriveInlineEncode[A](value)(config))
 
   @CrossMacro
-  implicit def derived[A](implicit config: Configuration): KindlingsEncoder[A] =
+  given derived[A](using config: Configuration): KindlingsEncoder[A] =
     CrossMacroBundle[EncoderMacrosImpl](_.deriveEncoderTypeClass[A](config))
 
   /** Like Scala 3 core circe's `ConfiguredEncoder.derive(...)`: the configuration given as named arguments. */

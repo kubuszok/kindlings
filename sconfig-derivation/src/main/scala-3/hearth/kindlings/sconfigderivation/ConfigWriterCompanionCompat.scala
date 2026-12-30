@@ -6,6 +6,6 @@ import internal.compiletime.WriterMacrosImpl
 private[sconfigderivation] trait ConfigWriterCompanionCompat { this: ConfigWriter.type =>
 
   @CrossMacro
-  implicit def derived[A](implicit config: SConfig): ConfigWriter[A] =
+  given derived[A](using config: SConfig): ConfigWriter[A] =
     CrossMacroBundle[WriterMacrosImpl](_.deriveWriterTypeClass[A](config))
 }

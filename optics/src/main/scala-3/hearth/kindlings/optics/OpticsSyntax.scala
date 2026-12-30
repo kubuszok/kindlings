@@ -21,7 +21,7 @@ private[optics] trait OpticsSyntax {
     */
   type ModifyPath[S, A] = OpticsContext ?=> (S => A)
 
-  implicit class ModifyOps[S](val obj: S) {
+  extension [S](obj: S) {
     @CrossMacro
     def modify[A](path: ModifyPath[S, A]): PathModify[S, A] =
       CrossMacroBundle[ModifyMacrosImpl](_.modifyPath[S, A](obj, path))
