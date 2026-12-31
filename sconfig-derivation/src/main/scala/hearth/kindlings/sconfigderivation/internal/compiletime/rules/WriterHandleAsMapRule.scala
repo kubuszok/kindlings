@@ -40,11 +40,13 @@ trait WriterHandleAsMapRuleImpl {
         case _              => true
       })
 
+    implicit private lazy val ConfigKeyWriterModule: Type[ConfigKeyWriter.type] = Type.of[ConfigKeyWriter.type]
+
     /** The built-in key writers of `ConfigKeyWriter`'s companion: not user-provided (the macro writes these types
       * itself).
       */
     private lazy val builtInKeyWriters: Seq[UntypedMethod] =
-      Type.of[ConfigKeyWriter.type].asUntyped.implicitMethods
+      Method.select[ConfigKeyWriter.type].implicitOnly.toUntypedList
 
     /** A user-provided `ConfigKeyWriter[K]` in scope (not one of the built-in ones). */
     private def userKeyWriter[K: Type]: Option[Expr[ConfigKeyWriter[K]]] =

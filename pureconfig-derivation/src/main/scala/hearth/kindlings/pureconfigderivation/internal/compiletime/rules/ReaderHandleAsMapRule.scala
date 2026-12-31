@@ -41,11 +41,14 @@ trait ReaderHandleAsMapRuleImpl {
       })
     }
 
+    implicit private lazy val KindlingsConfigKeyReaderModule: Type[KindlingsConfigKeyReader.type] =
+      Type.of[KindlingsConfigKeyReader.type]
+
     /** The built-in key readers of `KindlingsConfigKeyReader`'s companion: not user-provided (the macro reads these
       * types itself).
       */
     private lazy val builtInKeyReaders: Seq[UntypedMethod] =
-      Type.of[KindlingsConfigKeyReader.type].asUntyped.implicitMethods
+      Method.select[KindlingsConfigKeyReader.type].implicitOnly.toUntypedList
 
     /** A user-provided `KindlingsConfigKeyReader[K]` in scope (not one of the built-in ones). */
     private def userKeyReader[K: Type]: Option[Expr[KindlingsConfigKeyReader[K]]] =

@@ -23,6 +23,8 @@ trait CogenBuiltInRuleImpl { this: CogenMacrosImpl & MacroCommons & StdExtension
       * perturbs in iteration order, so it only takes over when those cannot be used (e.g. no `Cogen` for the element).
       */
     lazy val structurallyReplaced: Seq[UntypedMethod] = {
+      implicit val CogenModule: Type[Cogen.type] = Type.of[Cogen.type]
+
       val names = Set(
         "cogenOption",
         "cogenEither",
@@ -36,10 +38,10 @@ trait CogenBuiltInRuleImpl { this: CogenMacrosImpl & MacroCommons & StdExtension
         "cogenFunction0",
         "cogenPartialFunction"
       )
-      Type
-        .of[Cogen.type]
-        .asUntyped
-        .implicitMethods
+      Method
+        .select[Cogen.type]
+        .implicitOnly
+        .toUntypedList
         .filter(method => (names(method.name) || method.name.matches("(tuple|function)\\d+")))
     }
 

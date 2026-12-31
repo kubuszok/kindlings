@@ -14,6 +14,11 @@ trait ReaderUseImplicitWhenAvailableRuleImpl {
 
   object ReaderUseImplicitWhenAvailableRule extends ReaderDerivationRule("use implicit when available") {
 
+    implicit private lazy val KindlingsConfigReaderModule: Type[KindlingsConfigReader.type] =
+      Type.of[KindlingsConfigReader.type]
+    implicit private lazy val KindlingsConfigConvertModule: Type[KindlingsConfigConvert.type] =
+      Type.of[KindlingsConfigConvert.type]
+
     /** Methods to exclude from `summonExprIgnoring` so that the macro never finds and reuses its own auto-derivation
       * entry points (which would cause infinite expansion).
       *
@@ -28,10 +33,10 @@ trait ReaderUseImplicitWhenAvailableRuleImpl {
       * annotations / config knobs.
       */
     lazy val ignoredImplicits: Seq[UntypedMethod] =
-      Type.of[KindlingsConfigReader.type].asUntyped.implicitMethods ++ Type
-        .of[KindlingsConfigConvert.type]
-        .asUntyped
-        .implicitMethods
+      Method.select[KindlingsConfigReader.type].implicitOnly.toUntypedList ++ Method
+        .select[KindlingsConfigConvert.type]
+        .implicitOnly
+        .toUntypedList
 
     def apply[A: ReaderCtx]: MIO[Rule.Applicability[Expr[Either[ConfigReaderFailures, A]]]] =
       Log.info(s"Attempting to use implicit ConfigReader for ${Type[A].prettyPrint}") >> {

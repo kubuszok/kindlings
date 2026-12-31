@@ -28,11 +28,13 @@ trait DecoderHandleAsMapRuleImpl {
         }
       }
 
+    implicit private lazy val YamlKeyDecoderModule: Type[YamlKeyDecoder.type] = Type.of[YamlKeyDecoder.type]
+
     /** The built-in key decoders of `YamlKeyDecoder`'s companion: not user-provided (the macro reads these types
       * itself).
       */
     private lazy val builtInKeyDecoders: Seq[UntypedMethod] =
-      Type.of[YamlKeyDecoder.type].asUntyped.implicitMethods
+      Method.select[YamlKeyDecoder.type].implicitOnly.toUntypedList
 
     /** A user-provided `YamlKeyDecoder[K]` in scope (not one of the built-in ones). */
     private def userKeyDecoder[K: Type]: Option[Expr[YamlKeyDecoder[K]]] =

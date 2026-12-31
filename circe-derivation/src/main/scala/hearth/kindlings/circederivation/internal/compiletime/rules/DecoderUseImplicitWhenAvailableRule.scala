@@ -13,11 +13,15 @@ trait DecoderUseImplicitWhenAvailableRuleImpl {
 
   object DecoderUseImplicitWhenAvailableRule extends DecoderDerivationRule("use implicit when available") {
 
+    implicit private lazy val KindlingsDecoderModule: Type[KindlingsDecoder.type] = Type.of[KindlingsDecoder.type]
+    implicit private lazy val KindlingsCodecAsObjectModule: Type[KindlingsCodecAsObject.type] =
+      Type.of[KindlingsCodecAsObject.type]
+
     lazy val ignoredImplicits: Seq[UntypedMethod] =
-      Type
-        .of[KindlingsDecoder.type]
-        .asUntyped
-        .implicitMethods ++ Type.of[KindlingsCodecAsObject.type].asUntyped.implicitMethods ++ Type
+      Method
+        .select[KindlingsDecoder.type]
+        .implicitOnly
+        .toUntypedList ++ Method.select[KindlingsCodecAsObject.type].implicitOnly.toUntypedList ++ Type
         .of[Decoder.type]
         .asUntyped
         .unsortedMethods

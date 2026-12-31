@@ -42,11 +42,14 @@ trait WriterHandleAsMapRuleImpl {
       })
     }
 
+    implicit private lazy val KindlingsConfigKeyWriterModule: Type[KindlingsConfigKeyWriter.type] =
+      Type.of[KindlingsConfigKeyWriter.type]
+
     /** The built-in key writers of `KindlingsConfigKeyWriter`'s companion: not user-provided (the macro writes these
       * types itself).
       */
     private lazy val builtInKeyWriters: Seq[UntypedMethod] =
-      Type.of[KindlingsConfigKeyWriter.type].asUntyped.implicitMethods
+      Method.select[KindlingsConfigKeyWriter.type].implicitOnly.toUntypedList
 
     /** A user-provided `KindlingsConfigKeyWriter[K]` in scope (not one of the built-in ones). */
     private def userKeyWriter[K: Type]: Option[Expr[KindlingsConfigKeyWriter[K]]] =

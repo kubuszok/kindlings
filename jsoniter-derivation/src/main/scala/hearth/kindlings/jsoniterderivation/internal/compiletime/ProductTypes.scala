@@ -33,7 +33,9 @@ trait ProductTypes { this: MacroCommons & StdExtensions =>
 
     private def accessorValue(name: String, instance: Expr[A]): Option[Expr_??] =
       Method
-        .unsortedMethodsNamed[A](name)(tpe)
+        .select[A](tpe)
+        .named(name)
+        .toList
         .collectFirst {
           case oi: Method.OnInstance if oi.isNullary && !oi.asUntyped.isConstructor && oi.isAvailable(AtCallSite) => oi
         }

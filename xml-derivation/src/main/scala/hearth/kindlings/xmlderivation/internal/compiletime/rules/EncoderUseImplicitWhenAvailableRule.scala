@@ -12,11 +12,15 @@ trait EncoderUseImplicitWhenAvailableRuleImpl {
 
   object EncoderUseImplicitWhenAvailableRule extends EncoderDerivationRule("use implicit when available") {
 
+    implicit private lazy val KindlingsXmlEncoderModule: Type[KindlingsXmlEncoder.type] =
+      Type.of[KindlingsXmlEncoder.type]
+    implicit private lazy val KindlingsXmlCodecModule: Type[KindlingsXmlCodec.type] = Type.of[KindlingsXmlCodec.type]
+
     lazy val ignoredImplicits: Seq[UntypedMethod] =
-      Type.of[KindlingsXmlEncoder.type].asUntyped.implicitMethods ++ Type
-        .of[KindlingsXmlCodec.type]
-        .asUntyped
-        .implicitMethods
+      Method.select[KindlingsXmlEncoder.type].implicitOnly.toUntypedList ++ Method
+        .select[KindlingsXmlCodec.type]
+        .implicitOnly
+        .toUntypedList
 
     private val userEncoders = scala.collection.mutable.Map.empty[String, Boolean]
 

@@ -12,13 +12,15 @@ trait ArbitraryUseImplicitRuleImpl { this: ArbitraryMacrosImpl & MacroCommons & 
   @scala.annotation.nowarn("msg=is never used")
   object ArbitraryUseImplicitRule extends ArbitraryDerivationRule("use implicit Arbitrary when available") {
 
+    implicit private lazy val ArbitraryModule: Type[Arbitrary.type] = Type.of[Arbitrary.type]
+
     /** Every implicit ScalaCheck puts into `Arbitrary`'s implicit scope (its companion and the traits it mixes in) is
       * ignored here, so only instances the user (or another library) provides take precedence over derivation.
       * ScalaCheck's own instances are still used - by [[ArbitraryBuiltInRule]] - except for the combinators Kindlings
       * replaces with structural rules, which recurse through derivation for the nested types.
       */
     lazy val ignoredImplicits: Seq[UntypedMethod] =
-      Type.of[Arbitrary.type].asUntyped.implicitMethods
+      Method.select[Arbitrary.type].implicitOnly.toUntypedList
 
     def apply[A: ArbitraryCtx]: MIO[Rule.Applicability[Expr[Gen[A]]]] = {
       implicit val ArbitraryA: Type[Arbitrary[A]] = ArbitraryTypes.Arbitrary[A]

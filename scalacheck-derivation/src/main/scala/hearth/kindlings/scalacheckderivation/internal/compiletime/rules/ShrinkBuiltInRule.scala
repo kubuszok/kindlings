@@ -19,11 +19,13 @@ trait ShrinkBuiltInRuleImpl { this: ShrinkMacrosImpl & MacroCommons & StdExtensi
       * per-type whitelist, so this supports exactly what the used ScalaCheck version supports, on every platform.
       */
     lazy val structurallyReplaced: Seq[UntypedMethod] = {
+      implicit val ShrinkModule: Type[Shrink.type] = Type.of[Shrink.type]
+
       val names = Set("shrinkAny", "shrinkContainer", "shrinkContainer2", "shrinkOption", "shrinkEither")
-      Type
-        .of[Shrink.type]
-        .asUntyped
-        .implicitMethods
+      Method
+        .select[Shrink.type]
+        .implicitOnly
+        .toUntypedList
         .filter(method => (names(method.name) || method.name.startsWith("shrinkTuple")))
     }
 

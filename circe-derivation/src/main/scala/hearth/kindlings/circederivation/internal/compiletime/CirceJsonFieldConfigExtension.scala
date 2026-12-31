@@ -23,12 +23,15 @@ final class CirceJsonFieldConfigExtension extends JsonSchemaConfigExtension {
 
     val EncoderCtor: Type.Ctor1[io.circe.Encoder] = Type.Ctor1.of[io.circe.Encoder]
     val KeyEncoderCtor: Type.Ctor1[io.circe.KeyEncoder] = Type.Ctor1.of[io.circe.KeyEncoder]
+    implicit val KindlingsEncoderModule: Type[KindlingsEncoder.type] = Type.of[KindlingsEncoder.type]
+    implicit val KindlingsCodecAsObjectModule: Type[KindlingsCodecAsObject.type] = Type.of[KindlingsCodecAsObject.type]
+
     // The same implicits as the encoder derivation ignores (Kindlings' and circe's own auto-derivation).
     lazy val ignoredEncoderImplicits: Seq[UntypedMethod] =
-      Type
-        .of[KindlingsEncoder.type]
-        .asUntyped
-        .implicitMethods ++ Type.of[KindlingsCodecAsObject.type].asUntyped.implicitMethods ++ Type
+      Method
+        .select[KindlingsEncoder.type]
+        .implicitOnly
+        .toUntypedList ++ Method.select[KindlingsCodecAsObject.type].implicitOnly.toUntypedList ++ Type
         .of[io.circe.Encoder.type]
         .asUntyped
         .unsortedMethods

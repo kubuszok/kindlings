@@ -12,6 +12,8 @@ trait ShrinkUseImplicitRuleImpl { this: ShrinkMacrosImpl & MacroCommons & StdExt
   @scala.annotation.nowarn
   object ShrinkUseImplicitRule extends ShrinkDerivationRule("use implicit Shrink when available") {
 
+    implicit private lazy val ShrinkModule: Type[Shrink.type] = Type.of[Shrink.type]
+
     /** Every implicit ScalaCheck puts into `Shrink`'s implicit scope (its companion and `ShrinkLowPriority`) is ignored
       * here, so only instances the user (or another library) provides take precedence over derivation (issue
       * kubuszok/kindlings#219):
@@ -25,7 +27,7 @@ trait ShrinkUseImplicitRuleImpl { this: ShrinkMacrosImpl & MacroCommons & StdExt
       * A user-defined `implicit val noShrink: Shrink[X] = Shrink.shrinkAny[X]` is a different symbol, so it still wins.
       */
     lazy val ignoredImplicits: Seq[UntypedMethod] =
-      Type.of[Shrink.type].asUntyped.implicitMethods
+      Method.select[Shrink.type].implicitOnly.toUntypedList
 
     def apply[A: ShrinkCtx]: MIO[Rule.Applicability[Expr[Shrink[A]]]] = {
       implicit val ShrinkA: Type[Shrink[A]] = ShrinkTypes.Shrink[A]

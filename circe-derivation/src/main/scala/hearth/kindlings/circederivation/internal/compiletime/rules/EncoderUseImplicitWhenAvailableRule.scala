@@ -13,14 +13,18 @@ trait EncoderUseImplicitWhenAvailableRuleImpl {
 
   object EncoderUseImplicitWhenAvailableRule extends EncoderDerivationRule("use implicit when available") {
 
+    implicit private lazy val KindlingsEncoderModule: Type[KindlingsEncoder.type] = Type.of[KindlingsEncoder.type]
+    implicit private lazy val KindlingsCodecAsObjectModule: Type[KindlingsCodecAsObject.type] =
+      Type.of[KindlingsCodecAsObject.type]
+
     // Ignore ALL implicit/given methods from Kindlings companion objects (our auto-derivation).
     // For circe's own companions, only ignore specific auto-derivation methods (not built-in
     // instances like encodeInt, encodeString, etc.).
     lazy val ignoredImplicits: Seq[UntypedMethod] =
-      Type
-        .of[KindlingsEncoder.type]
-        .asUntyped
-        .implicitMethods ++ Type.of[KindlingsCodecAsObject.type].asUntyped.implicitMethods ++ Type
+      Method
+        .select[KindlingsEncoder.type]
+        .implicitOnly
+        .toUntypedList ++ Method.select[KindlingsCodecAsObject.type].implicitOnly.toUntypedList ++ Type
         .of[Encoder.type]
         .asUntyped
         .unsortedMethods

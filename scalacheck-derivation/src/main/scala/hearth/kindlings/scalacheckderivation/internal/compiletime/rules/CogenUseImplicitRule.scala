@@ -12,13 +12,15 @@ trait CogenUseImplicitRuleImpl { this: CogenMacrosImpl & MacroCommons & StdExten
   @scala.annotation.nowarn
   object CogenUseImplicitRule extends CogenDerivationRule("use implicit Cogen when available") {
 
+    implicit private lazy val CogenModule: Type[Cogen.type] = Type.of[Cogen.type]
+
     /** Every implicit ScalaCheck puts into `Cogen`'s implicit scope (its companion and the traits it mixes in) is
       * ignored here, so only instances the user (or another library) provides take precedence over derivation.
       * ScalaCheck's own instances are still used - by [[CogenBuiltInRule]] - except for the combinators Kindlings
       * replaces with structural rules, which recurse through derivation for the nested types.
       */
     lazy val ignoredImplicits: Seq[UntypedMethod] =
-      Type.of[Cogen.type].asUntyped.implicitMethods
+      Method.select[Cogen.type].implicitOnly.toUntypedList
 
     def apply[A: CogenCtx]: MIO[Rule.Applicability[Expr[Cogen[A]]]] = {
       implicit val CogenA: Type[Cogen[A]] = CogenTypes.Cogen[A]

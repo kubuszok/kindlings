@@ -14,14 +14,19 @@ trait WriterUseImplicitWhenAvailableRuleImpl {
 
   object WriterUseImplicitWhenAvailableRule extends WriterDerivationRule("use implicit when available") {
 
+    implicit private lazy val KindlingsConfigWriterModule: Type[KindlingsConfigWriter.type] =
+      Type.of[KindlingsConfigWriter.type]
+    implicit private lazy val KindlingsConfigConvertModule: Type[KindlingsConfigConvert.type] =
+      Type.of[KindlingsConfigConvert.type]
+
     /** See [[ReaderUseImplicitWhenAvailableRule.ignoredImplicits]] for the rationale on which auto-derivation surfaces
       * are filtered.
       */
     lazy val ignoredImplicits: Seq[UntypedMethod] =
-      Type.of[KindlingsConfigWriter.type].asUntyped.implicitMethods ++ Type
-        .of[KindlingsConfigConvert.type]
-        .asUntyped
-        .implicitMethods
+      Method.select[KindlingsConfigWriter.type].implicitOnly.toUntypedList ++ Method
+        .select[KindlingsConfigConvert.type]
+        .implicitOnly
+        .toUntypedList
 
     def apply[A: WriterCtx]: MIO[Rule.Applicability[Expr[ConfigValue]]] =
       Log.info(s"Attempting to use implicit ConfigWriter for ${Type[A].prettyPrint}") >> {

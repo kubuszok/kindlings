@@ -57,11 +57,13 @@ trait SchemaMacrosImpl
     lazy val IntType: Type[Int] = Type.of[Int]
   }
 
+  implicit private lazy val KindlingsSchemaModule: Type[KindlingsSchema.type] = Type.of[KindlingsSchema.type]
+
   // Methods to ignore during implicit search — prevents triggering expensive auto-derivation, and makes sure that
   // types which we derive structurally are handled consistently by our rules
 
   protected lazy val ignoredImplicits: Seq[UntypedMethod] =
-    Type.of[KindlingsSchema.type].asUntyped.implicitMethods ++ Type
+    Method.select[KindlingsSchema.type].implicitOnly.toUntypedList ++ Type
       .of[Schema.type]
       .asUntyped
       .unsortedMethods

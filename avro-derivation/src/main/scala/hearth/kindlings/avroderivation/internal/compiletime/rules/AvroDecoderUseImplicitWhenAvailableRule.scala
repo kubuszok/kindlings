@@ -12,6 +12,8 @@ trait AvroDecoderUseImplicitWhenAvailableRuleImpl {
 
   object AvroDecoderUseImplicitWhenAvailableRule extends DecoderDerivationRule("use implicit when available") {
 
+    implicit private lazy val AvroDecoderModule: Type[AvroDecoder.type] = Type.of[AvroDecoder.type]
+
     /** Methods to exclude from `summonExprIgnoring` to prevent infinite macro expansion when a user imports our own
       * auto-derivation methods (e.g. `AvroDecoder.derived`). The list intentionally only includes methods from the
       * kindlings `AvroDecoder` companion: avro-derivation depends solely on `org.apache.avro:avro` (the pure Java
@@ -21,7 +23,7 @@ trait AvroDecoderUseImplicitWhenAvailableRuleImpl {
       * must be added here.
       */
     lazy val ignoredImplicits: Seq[UntypedMethod] =
-      Type.of[AvroDecoder.type].asUntyped.implicitMethods
+      Method.select[AvroDecoder.type].implicitOnly.toUntypedList
 
     def apply[A: DecoderCtx]: MIO[Rule.Applicability[Expr[A]]] =
       Log.info(s"Attempting to use implicit AvroDecoder for ${Type[A].prettyPrint}") >> {

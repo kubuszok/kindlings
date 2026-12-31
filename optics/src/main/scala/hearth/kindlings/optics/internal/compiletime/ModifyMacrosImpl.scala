@@ -918,7 +918,7 @@ private[optics] trait ModifyMacrosImpl extends hearth.kindlings.macros.compileti
   private def rebuildsWithConstructor[S: Type](caseClass: CaseClass[S]): Boolean =
     caseClass.primaryConstructor.totalParameters.count(_.nonEmpty) <= 1 &&
       // a hand-written `copy` replaces the generated one: it is what quicklens calls, so we call it too
-      Method.unsortedMethodsNamed[S]("copy").forall(_.isSynthetic)
+      Method.select[S].named("copy").toList.forall(_.isSynthetic)
 
   /** Descend `fields` into a type that is neither a (plain) case class nor a sealed hierarchy, as quicklens does: read
     * each field with its accessor and rebuild the value with ONE `s.copy(field1 = ..., field2 = ...)`. This covers
@@ -943,7 +943,9 @@ private[optics] trait ModifyMacrosImpl extends hearth.kindlings.macros.compileti
     val names = fields.map(_._1)
     val rebuilt: Map[String, Expr_??] = fields.map { case (field, trees) =>
       val focused: Expr_?? = Method
-        .unsortedMethodsNamed[S](field)
+        .select[S]
+        .named(field)
+        .toList
         .iterator
         .filter(m => if (isExtension(m)) m.isUnary && m.totalParameters.size == 1 else m.isNullary)
         .flatMap(callWithReceiver[S](_, sExpr)(_ => Map.empty).toOption)
@@ -954,7 +956,9 @@ private[optics] trait ModifyMacrosImpl extends hearth.kindlings.macros.compileti
       field -> applyFieldTrees[S](focused, trees)(transformLeaf)
     }.toMap
     val copies = Method
-      .unsortedMethodsNamed[S]("copy")
+      .select[S]
+      .named("copy")
+      .toList
       .filter { m =>
         val fieldsList = if (isExtension(m)) m.totalParameters.drop(1).headOption else m.totalParameters.headOption
         m.isAvailable(AtCallSite) && fieldsList.exists(ps => names.forall(ps.contains))

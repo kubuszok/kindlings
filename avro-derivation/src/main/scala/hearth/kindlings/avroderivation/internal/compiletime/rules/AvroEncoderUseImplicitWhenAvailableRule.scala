@@ -12,12 +12,14 @@ trait AvroEncoderUseImplicitWhenAvailableRuleImpl {
 
   object AvroEncoderUseImplicitWhenAvailableRule extends EncoderDerivationRule("use implicit when available") {
 
+    implicit private lazy val AvroEncoderModule: Type[AvroEncoder.type] = Type.of[AvroEncoder.type]
+
     /** See [[AvroDecoderUseImplicitWhenAvailableRule.ignoredImplicits]] for the rationale: avro-derivation depends only
       * on the pure Java `org.apache.avro:avro` library, so no third-party Scala auto-derivation surface needs to be
       * excluded.
       */
     lazy val ignoredImplicits: Seq[UntypedMethod] =
-      Type.of[AvroEncoder.type].asUntyped.implicitMethods
+      Method.select[AvroEncoder.type].implicitOnly.toUntypedList
 
     def apply[A: EncoderCtx]: MIO[Rule.Applicability[Expr[Any]]] =
       Log.info(s"Attempting to use implicit AvroEncoder for ${Type[A].prettyPrint}") >> {

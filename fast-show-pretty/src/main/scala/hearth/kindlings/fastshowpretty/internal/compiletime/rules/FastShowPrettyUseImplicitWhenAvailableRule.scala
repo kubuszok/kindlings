@@ -11,8 +11,10 @@ trait FastShowPrettyUseImplicitWhenAvailableRuleImpl { this: FastShowPrettyMacro
 
   object FastShowPrettyUseImplicitWhenAvailableRule extends DerivationRule("use implicit when available") {
 
+    implicit private lazy val FastShowPrettyModule: Type[FastShowPretty.type] = Type.of[FastShowPretty.type]
+
     lazy val ignoredImplicits: Seq[UntypedMethod] =
-      Type.of[FastShowPretty.type].asUntyped.implicitMethods
+      Method.select[FastShowPretty.type].implicitOnly.toUntypedList
 
     def apply[A: DerivationCtx]: MIO[Rule.Applicability[Expr[StringBuilder]]] =
       Log.info(s"Attempting to use implicit support for ${Type[A].prettyPrint}") >> {

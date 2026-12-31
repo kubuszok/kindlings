@@ -13,12 +13,14 @@ trait AvroSchemaForUseImplicitWhenAvailableRuleImpl {
 
   object AvroSchemaForUseImplicitWhenAvailableRule extends SchemaDerivationRule("use implicit when available") {
 
+    implicit private lazy val AvroSchemaForModule: Type[AvroSchemaFor.type] = Type.of[AvroSchemaFor.type]
+
     /** See [[AvroDecoderUseImplicitWhenAvailableRule.ignoredImplicits]] for the rationale: avro-derivation depends only
       * on the pure Java `org.apache.avro:avro` library, so no third-party Scala auto-derivation surface needs to be
       * excluded.
       */
     lazy val ignoredImplicits: Seq[UntypedMethod] =
-      Type.of[AvroSchemaFor.type].asUntyped.implicitMethods
+      Method.select[AvroSchemaFor.type].implicitOnly.toUntypedList
 
     private lazy val ignoredCodecImplicits: Seq[UntypedMethod] =
       (Type.of[AvroEncoder.type].unsortedMethods ++ Type.of[AvroDecoder.type].unsortedMethods).collect {

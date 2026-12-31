@@ -13,11 +13,17 @@ trait DecoderUseImplicitWhenAvailableRuleImpl {
 
   object DecoderUseImplicitWhenAvailableRule extends DecoderDerivationRule("use implicit when available") {
 
+    implicit private lazy val KindlingsYamlDecoderModule: Type[KindlingsYamlDecoder.type] =
+      Type.of[KindlingsYamlDecoder.type]
+    implicit private lazy val KindlingsYamlCodecModule: Type[KindlingsYamlCodec.type] = Type.of[KindlingsYamlCodec.type]
+    implicit private lazy val YamlDecoderModule: Type[org.virtuslab.yaml.YamlDecoder.type] =
+      Type.of[org.virtuslab.yaml.YamlDecoder.type]
+
     lazy val ignoredImplicits: Seq[UntypedMethod] =
-      Type.of[KindlingsYamlDecoder.type].asUntyped.implicitMethods ++ Type
-        .of[KindlingsYamlCodec.type]
-        .asUntyped
-        .implicitMethods
+      Method.select[KindlingsYamlDecoder.type].implicitOnly.toUntypedList ++ Method
+        .select[KindlingsYamlCodec.type]
+        .implicitOnly
+        .toUntypedList
 
     /** scala-yaml's `YamlDecoder.forMap` is not used for a map: Kindlings derives maps itself, so that keys go through
       * their key codecs (`YamlKeyDecoder`) instead of scala-yaml's `YamlDecoder[K]` (a user-provided instance for the
@@ -29,7 +35,7 @@ trait DecoderUseImplicitWhenAvailableRuleImpl {
       */
     lazy val ignoredImplicitsAndScalaYamlMaps: Seq[UntypedMethod] =
       ignoredImplicits ++ List("forMap", "forList", "forSeq", "forSet").flatMap { name =>
-        Type.of[org.virtuslab.yaml.YamlDecoder.type].unsortedMethodsNamed(name).map(_.asUntyped)
+        Method.select[org.virtuslab.yaml.YamlDecoder.type].named(name).toUntypedList
       }
 
     def apply[A: DecoderCtx]: MIO[Rule.Applicability[Expr[Either[ConstructError, A]]]] =

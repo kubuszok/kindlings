@@ -227,7 +227,7 @@ trait CodecMacrosImpl
     // `scala.transient` targets fields (`@field`), so it is found on the case field rather than on the parameter.
     def onCaseField: Boolean = CaseClass.parse[A].toOption.exists { cc =>
       cc.caseFields.exists(f => f.name.trim == param.name && f.hasAnnotationOfType[scala.transient])
-    } || Type[A].unsortedMethodsNamed(param.name).exists(_.hasAnnotationOfType[scala.transient])
+    } || Method.select[A].named(param.name).toList.exists(_.hasAnnotationOfType[scala.transient])
     hasAnnotationType[scala.transient](param) || onCaseField || hasScalaTransientField[A](param.name)
   }
 
@@ -1660,6 +1660,10 @@ trait CodecMacrosImpl
   // Guard to ensure loadStandardExtensions() is called at most once per expansion,
   // since it is not idempotent (each call re-registers all providers).
   private var standardExtensionsLoaded: Boolean = false
+  implicit private lazy val KindlingsJsonValueCodecModule: Type[KindlingsJsonValueCodec.type] =
+    Type.of[KindlingsJsonValueCodec.type]
+  implicit private lazy val KindlingsJsonCodecModule: Type[KindlingsJsonCodec.type] = Type.of[KindlingsJsonCodec.type]
+
   private def ensureStandardExtensionsLoaded(): MIO[Unit] =
     if (standardExtensionsLoaded) MIO.pure(())
     else
@@ -1671,10 +1675,10 @@ trait CodecMacrosImpl
   // Shared ignored implicits for summonExprIgnoring — prevents infinite macro expansion
   // when summoning finds library auto-derivation methods (e.g., KindlingsJsonCodec.derived).
   private[compiletime] lazy val codecIgnoredImplicits: Seq[UntypedMethod] =
-    Type.of[KindlingsJsonValueCodec.type].asUntyped.implicitMethods ++ Type
-      .of[KindlingsJsonCodec.type]
-      .asUntyped
-      .implicitMethods
+    Method.select[KindlingsJsonValueCodec.type].implicitOnly.toUntypedList ++ Method
+      .select[KindlingsJsonCodec.type]
+      .implicitOnly
+      .toUntypedList
 
   // Cache for the implicit searches of JsonValueCodec[A] — avoids re-summoning the same type.
   private val summonCodecCache: scala.collection.mutable.Map[UntypedType, Any] =

@@ -146,7 +146,7 @@ trait CodecMacrosImpl
     // `scala.transient` targets fields (`@field`), so it is found on the case field rather than on the parameter.
     def onCaseField: Boolean = CaseClass.parse[A].toOption.exists { cc =>
       cc.caseFields.exists(f => f.name.trim == param.name && f.hasAnnotationOfType[scala.transient])
-    } || Type[A].unsortedMethodsNamed(param.name).exists(_.hasAnnotationOfType[scala.transient])
+    } || Method.select[A].named(param.name).toList.exists(_.hasAnnotationOfType[scala.transient])
     hasAnnotationType[scala.transient](param) || onCaseField
   }
 

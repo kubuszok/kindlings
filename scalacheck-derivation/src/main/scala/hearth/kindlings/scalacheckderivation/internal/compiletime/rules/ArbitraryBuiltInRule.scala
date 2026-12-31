@@ -19,6 +19,8 @@ trait ArbitraryBuiltInRuleImpl { this: ArbitraryMacrosImpl & MacroCommons & StdE
       * whitelist, so this supports exactly what the used ScalaCheck version supports, on every platform.
       */
     lazy val structurallyReplaced: Seq[UntypedMethod] = {
+      implicit val ArbitraryModule: Type[Arbitrary.type] = Type.of[Arbitrary.type]
+
       val names = Set(
         "arbContainer",
         "arbContainer2",
@@ -29,10 +31,10 @@ trait ArbitraryBuiltInRuleImpl { this: ArbitraryMacrosImpl & MacroCommons & StdE
         "arbFuture",
         "arbGen"
       )
-      Type
-        .of[Arbitrary.type]
-        .asUntyped
-        .implicitMethods
+      Method
+        .select[Arbitrary.type]
+        .implicitOnly
+        .toUntypedList
         .filter(method => (names(method.name) || method.name.matches("arb(Tuple|Function)\\d+")))
     }
 

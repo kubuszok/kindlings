@@ -12,6 +12,9 @@ trait ReaderUseImplicitWhenAvailableRuleImpl {
 
   object ReaderUseImplicitWhenAvailableRule extends ReaderDerivationRule("use implicit when available") {
 
+    implicit private lazy val ConfigReaderModule: Type[ConfigReader.type] = Type.of[ConfigReader.type]
+    implicit private lazy val ConfigCodecModule: Type[ConfigCodec.type] = Type.of[ConfigCodec.type]
+
     /** Filter out our own auto-derivation entry points (`derived` methods) so that the macro never finds and reuses
       * them, which would cause infinite expansion. We deliberately do NOT filter the built-in primitive / collection
       * instances on the companions — those are exactly what we want implicit search to find first.
@@ -20,11 +23,11 @@ trait ReaderUseImplicitWhenAvailableRuleImpl {
       * helper or one of the built-in instances.
       */
     lazy val ignoredImplicits: Seq[UntypedMethod] =
-      Type.of[ConfigReader.type].asUntyped.implicitMethods.filter(_.name == "derived") ++ Type
-        .of[ConfigCodec.type]
-        .asUntyped
-        .implicitMethods
-        .filter(_.name == "derived")
+      Method.select[ConfigReader.type].named("derived").implicitOnly.toUntypedList ++ Method
+        .select[ConfigCodec.type]
+        .named("derived")
+        .implicitOnly
+        .toUntypedList
 
     def apply[A: ReaderCtx]: MIO[Rule.Applicability[Expr[Either[ConfigDecodingError, A]]]] =
       Log.info(s"Attempting to use implicit ConfigReader for ${Type[A].prettyPrint}") >> {
